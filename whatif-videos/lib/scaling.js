@@ -46,12 +46,38 @@ function counterBonus(att, def) {
   return { bonus: Math.min(b, COUNTER_CAP), notes };
 }
 
-// Decide a fight. Deterministic. Returns winner, odds and the reasons.
-function decide(a, b) {
+// Raw head-to-head: base score + capped counters. Counters are matchup-specific,
+// so on their own they can form rock-paper-scissors loops (A>B>C>A).
+function rawDiff(a, b) {
   const ca = counterBonus(a, b), cb = counterBonus(b, a);
   const sa = baseScore(a) + ca.bonus, sb = baseScore(b) + cb.bonus;
   let d = sa - sb;
-  if (Math.abs(d) < 1e-6) d = (a.skill - b.skill) || (a.intel - b.intel) || 0.01; // tie-break on skill/IQ
+  if (Math.abs(d) < 1e-6) d = (a.skill - b.skill) || (a.intel - b.intel) || (a.id < b.id ? 0.01 : -0.01); // tie-break on skill/IQ
+  return { d, sa, sb, ca, cb };
+}
+
+// Loops are removed with one global order: fighters are ranked by how many
+// raw head-to-heads they win across the whole roster (Copeland ranking), ties
+// broken by base score. The higher-ranked fighter always wins, so the scale is
+// transitive by construction. A counter still flips a fight when that agrees
+// with the order; when it doesn't, the fight is shown as close (6/10).
+let RANK = null;
+function setRoster(chars) {
+  const wins = new Map(chars.map(c => [c.id, 0]));
+  for (const a of chars) for (const b of chars) if (a !== b && rawDiff(a, b).d > 0) wins.set(a.id, wins.get(a.id) + 1);
+  const order = [...chars].sort((x, y) => (wins.get(y.id) - wins.get(x.id)) || (baseScore(y) - baseScore(x)) || (x.id < y.id ? -1 : 1));
+  RANK = new Map(order.map((c, i) => [c.id, i]));
+  return order;
+}
+
+// Decide a fight. Deterministic. Returns winner, odds and the reasons.
+function decide(a, b) {
+  const { d: rd, sa, sb, ca, cb } = rawDiff(a, b);
+  let d = rd;
+  if (RANK && RANK.has(a.id) && RANK.has(b.id)) {
+    const aFirst = RANK.get(a.id) < RANK.get(b.id);
+    if (aFirst !== (rd > 0)) d = aFirst ? 0.01 : -0.01;   // the global order overrides a looping counter
+  }
   const W = d > 0 ? a : b, L = d > 0 ? b : a;
   const gap = Math.abs(d);
   // Can the loser even hurt the winner?
@@ -68,4 +94,4 @@ function decide(a, b) {
   };
 }
 
-module.exports = { AP_TIERS, SPEED_TIERS, apLabel, speedLabel, baseScore, decide, counterBonus, WEIGHTS };
+module.exports = { setRoster, AP_TIERS, SPEED_TIERS, apLabel, speedLabel, baseScore, decide, counterBonus, WEIGHTS };

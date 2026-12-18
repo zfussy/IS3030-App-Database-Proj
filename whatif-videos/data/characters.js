@@ -96,9 +96,9 @@ module.exports = [
   },
   {
     id: 'saitama', name: 'SAITAMA', short: 'SAITAMA', franchise: 'One Punch Man', color: '#ffd400', color2: '#ff3b3b',
-    version: ['Serious Mode', 'Boros fight (anime canon)'], source: 'One Punch Man (anime)',
-    ap: 8.5, dur: 8.5, spd: 6.5, hax: 2, skill: 5, intel: 4, stam: 10,
-    feats: { ap: 'Serious Punch outclasses Boros', dur: "Shrugs off Boros's planet-buster", spd: 'Moon-to-Earth leap in seconds', hax: 'Nothing fancy. Just punches.', skill: 'Untrained brawler', stam: 'Never gets tired' },
+    version: ['Serious Mode', 'vs Cosmic Garou (manga)'], source: 'One Punch Man (manga)',
+    ap: 9.5, dur: 9.5, spd: 8, hax: 4, skill: 6, intel: 4, stam: 10,
+    feats: { ap: 'Serious Punch splits Jupiter', dur: "Tanks Cosmic Garou's nuclear blasts", spd: 'Earth to Jupiter in seconds', hax: 'Speed so high he time-travels', skill: 'Learns mid-fight (copies Garou)', stam: 'Never gets tired' },
     tags: [],
     moves: {
       open: { name: 'CONSECUTIVE NORMAL PUNCHES', kind: 'rush', color: '#fff6c2' },

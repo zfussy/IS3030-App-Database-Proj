@@ -8,6 +8,8 @@ Everything is drawn and synthesized in code: no AI video credits, no stock asset
 ```bash
 node whatif.js naruto ironman          # render one matchup  → out/001-naruto-vs-ironman.mp4 (+ .txt post caption)
 node whatif.js random 5                # 5 new random matchups (never repeats; favors close cross-franchise fights)
+node whatif.js batch hot-2026.txt      # render a list of matchups; videos whose inputs didn't change are skipped (--force to redo)
+node lib/results.js hot-2026.txt       # results table (winner, odds, fight style, reasons) for a batch
 node whatif.js gojo sasuke --no-render # write the script only; preview live at engine.html?spec=gojo-vs-sasuke
 node whatif.js list                    # every fighter id + version
 node whatif.js rank                    # the full power ranking
@@ -16,10 +18,40 @@ node whatif.js naruto ironman --take=vo.mp3   # use an ElevenLabs narration take
 ```
 Requirements: Node + Playwright/Chromium, ffmpeg, Python 3 with numpy, `pip install kokoro-onnx soundfile`,
 and the Kokoro model files in `models/` (kokoro-v1.0.onnx + voices-v1.0.bin from the kokoro-onnx GitHub releases).
-~2–2.5 min render per video on CPU.
+About 1.5 min per video on a 4-core CPU.
+
+## Speed
+* Frames render in **4 parallel browser workers** (one per CPU core), 6 frames per round-trip; each worker encodes
+  its own segment, and the segments are joined without re-encoding. Measured: ~62 s of rendering for a 60 s video,
+  versus ~105 s before (≈1.7× faster).
+* Music/SFX mixing runs at the same time as the frame rendering.
+* In a batch, the next video's narration is voiced while the current one renders (each line is cached).
+* Every render writes a content hash (spec + engine + audio code). Re-running a batch skips videos that would come out identical.
+
+## Story structure (timeline in `lib/script.js → TL`)
+| Seconds | Beat |
+|---|---|
+| 0–3.5 | Hook: "What if X fought Y?" |
+| 3.5–7 | Which versions |
+| 7–11.5 | Quick stat summary ending in a neutral "ON PAPER" call (it never spoils the winner) |
+| 11.5–15 | **Face-off**: slow push-in, wind, an anime eye-lock, auras building, a tension line |
+| 15–44.7 | **The fight**: 22 beats played at 1.35× so every move winds up before it lands |
+| 44.7–53.7 | Verdict, reasons, "could it flip?", call to action |
+
+Narration can stretch any beat further (see below).
+
+## Fight choreography
+The style comes from the scaling result, so the fight looks like the odds:
+* **close** (6–7 out of 10): both fighters trade blows in the middle, the underdog lands a real hit, then a **beam clash**
+  (both have energy attacks) or a **blade/fist clash**; the winner's health bar drops low before the finish.
+* **standard** (8 out of 10): the winner takes the hits and answers.
+* **stomp** (9–10 out of 10, or "can't scratch"): one-sided.
+
+Every fight has a keyframed camera (push-ins on hits, pans toward whoever is acting, a dutch tilt on the finisher),
+letterbox bars in the final round, afterimage trails on dashes, and ground shockwaves on impacts.
 
 ## Narration
-* `lib/script.js` writes one spoken line per beat (hook, versions, 3 stat callouts, tally, every fight subtitle, verdict, CTA),
+* `lib/script.js` writes one spoken line per beat (hook, versions, the "on paper" summary, the face-off, every fight subtitle, verdict, CTA),
   made speakable (e.g. "10/10" → "10 out of 10", "FTL" → "faster than light").
 * `lib/narrate.py` voices each line with **Kokoro** (open-source neural TTS, runs locally, free, unlimited; a michael/fenrir
   blend at 1.18× speed), caching each line.
@@ -41,10 +73,13 @@ and the Kokoro model files in `models/` (kokoro-v1.0.onnx + voices-v1.0.bin from
   so they only swing fights that were already close.
 * If the loser's AP is more than 2 tiers below the winner's durability (and they have no durability-bypassing ability) → "can't even scratch" (10/10).
 * Odds shown on screen ("7/10 fights") come from the score gap.
+* Counters are matchup-specific, so on their own they could form rock-paper-scissors loops. To keep the scale strictly
+  consistent, fighters are also ranked by how many head-to-heads they win across the whole roster; the higher-ranked
+  fighter always wins. When that overrides a counter, the fight is shown as 6/10.
 
-`node whatif.js check` currently reports: 35 fighters · 39,270 triples · 0 cycles · 0 order-dependent results.
+`node whatif.js check` currently reports: 57 fighters · 175,560 triples · 0 cycles · 0 order-dependent results.
 
-## Adding a fighter (data/characters.js)
+## Adding a fighter (data/characters.js, or data/characters-2026.js for the 2026 additions)
 Copy an entry and set:
 * `version` / `source`: pin the exact version
 * `ap`, `dur`, `spd` on the shared scale, plus `hax`, `skill`, `intel`, `stam` (0–10)
@@ -58,6 +93,8 @@ Then run `node whatif.js check` to confirm the scale is still consistent.
 ## Files
 * `engine.html`: generic animation engine (every frame is a function of time)
 * `lib/script.js`: writes the hook, captions, verdict and sound cues from the data
+* `lib/results.js`: results table for a batch file
+* `hot-2026.txt` / `RESULTS-2026.md`: the 20 trending matchups and their results
 * `lib/narrate.py`: voiceover + time-warp
 * `lib/sfx.py`: procedural music bed + SFX + final mix with voice ducking
 * `lib/snap.js`: dev helper; contact sheet of chosen timestamps

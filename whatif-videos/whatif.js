@@ -7,11 +7,13 @@
 //   node whatif.js naruto ironman --take=vo.mp3  use an ElevenLabs narration take instead of local TTS
 //   node whatif.js list                    all fighters + ids
 //   node whatif.js rank                    the full power ranking
+//   node whatif.js batch pairs.txt          render a list of matchups (one "a b" per line); unchanged videos are skipped
 //   node whatif.js check                   verify the scaling is consistent (no A>B>C>A loops)
 // =====================================================================
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
-const CHARS = require('./data/characters.js');
+const CHARS = [...require('./data/characters.js'), ...require('./data/characters-2026.js')];
 const S = require('./lib/scaling.js');
+S.setRoster(CHARS);
 const { buildSpec } = require('./lib/script.js');
 const ROOT = __dirname, OUT = path.join(ROOT, 'out'), SPECS = path.join(ROOT, 'specs'), HIST = path.join(OUT, 'history.json');
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(SPECS, { recursive: true });
@@ -43,30 +45,61 @@ async function render(spec, opts = {}) {
   spec.timing = JSON.parse(fs.readFileSync(path.join(ndir, 'timing.json'), 'utf8'));
   fs.writeFileSync(path.join(SPECS, `${spec.id}.json`), JSON.stringify(spec, null, 2));
   fs.writeFileSync(path.join(SPECS, `${spec.id}.js`), `window.SPEC=${JSON.stringify(spec)};`);
-  // 2) music + SFX + voice mix
-  execFileSync('python3', [path.join(ROOT, 'lib/sfx.py'), path.join(SPECS, `${spec.id}.json`), audio, ndir], { stdio: 'inherit' });
-  // video frames → ffmpeg
+  // 2) music + SFX + voice mix runs in the background while the frames render
+  const sfx = spawn('python3', [path.join(ROOT, 'lib/sfx.py'), path.join(SPECS, `${spec.id}.json`), audio, ndir], { stdio: 'inherit' });
+  const sfxDone = new Promise((r, j) => sfx.on('close', c => c ? j(new Error('sfx ' + c)) : r()));
+  // 3) frames: split the timeline across parallel browser workers, each encoding its own segment
+  const workers = opts.workers || Math.max(1, Math.min(4, require('os').cpus().length));
+  const N = Math.round(spec.timing.total * fps), per = Math.ceil(N / workers), BATCH = 6;
   const browser = await chromium.launch();
-  const page = await browser.newPage({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-  await page.addInitScript(`window.SPEC=${JSON.stringify(spec)};`);
-  await page.goto('file://' + path.join(ROOT, 'engine.html') + '?render=1');
-  await page.evaluate(() => window.ready);
-  const dur = await page.evaluate(() => window.DURATION), N = Math.round(dur * fps);
-  const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-    '-i', audio, '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', final], { stdio: ['pipe', 'inherit', 'inherit'] });
-  const t0 = Date.now();
-  for (let i = 0; i < N; i++) {
-    const url = await page.evaluate(t => window.renderFrame(t), i / fps);
-    const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
-    if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r));
-    if (i % 150 === 0) process.stdout.write(`\r  ${spec.id}: frame ${i}/${N}  (${((Date.now() - t0) / 1000).toFixed(0)}s)`);
-  }
-  ff.stdin.end(); await new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg ' + c)) : r()));
+  const t0 = Date.now(); let doneFrames = 0;
+  const segFiles = [];
+  const worker = async w => {
+    const from = w * per, to = Math.min(N, from + per); if (from >= to) return;
+    const seg = `${base}.part${w}.mp4`; segFiles[w] = seg;
+    const ctxB = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
+    const page = await ctxB.newPage();
+    await page.addInitScript(`window.SPEC=${JSON.stringify(spec)};`);
+    await page.goto('file://' + path.join(ROOT, 'engine.html') + '?render=1');
+    await page.evaluate(() => window.ready);
+    const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
+      '-c:v', 'libx264', '-preset', 'faster', '-crf', '20', '-pix_fmt', 'yuv420p', '-threads', '1', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
+    for (let i = from; i < to; i += BATCH) {
+      const ts = []; for (let k = i; k < Math.min(to, i + BATCH); k++) ts.push(k / fps);
+      const urls = await page.evaluate(ts => ts.map(t => window.renderFrame(t)), ts);
+      for (const url of urls) { const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
+      doneFrames += urls.length;
+      if (w === 0) process.stdout.write(`\r  ${spec.id}: ${doneFrames}/${N} frames (${((Date.now() - t0) / 1000).toFixed(0)}s)   `);
+    }
+    ff.stdin.end(); await new Promise((r, j) => ff.on('close', c => c ? j(new Error('ffmpeg ' + c)) : r()));
+    await ctxB.close();
+  };
+  await Promise.all(Array.from({ length: workers }, (_, w) => worker(w)));
   await browser.close();
-  fs.rmSync(audio, { force: true });
+  await sfxDone;
+  // 4) join segments (no re-encode) and add the audio
+  const list = base + '.parts.txt';
+  fs.writeFileSync(list, segFiles.filter(Boolean).map(f => `file '${f.replace(/'/g, "'\\''")}'`).join('\n'));
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
+    '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', final]);
+  for (const f of [...segFiles.filter(Boolean), list, audio]) fs.rmSync(f, { force: true });
   fs.writeFileSync(base + '.txt', spec.post + '\n');
-  console.log(`\r  ✔ ${final}                         `);
+  fs.writeFileSync(base + '.hash', opts.hash || '');
+  console.log(`\r  ✔ ${final}  (${((Date.now() - t0) / 1000).toFixed(0)}s video)                `);
   return final;
+}
+
+// Content hash: spec (without timing) + engine + audio code. Unchanged → skip the render.
+function renderHash(spec, take) {
+  const h = require('crypto').createHash('sha1');
+  const { timing, ...rest } = spec; h.update(JSON.stringify(rest));
+  for (const f of ['engine.html', 'lib/sfx.py', 'lib/narrate.py']) h.update(fs.readFileSync(path.join(ROOT, f)));
+  if (take) h.update(fs.readFileSync(take));
+  return h.digest('hex');
+}
+function upToDate(spec, hash) {
+  const base = path.join(OUT, `${String(spec.episode).padStart(3, '0')}-${spec.id}`);
+  return fs.existsSync(base + '.mp4') && fs.existsSync(base + '.hash') && fs.readFileSync(base + '.hash', 'utf8') === hash;
 }
 
 // Pick fresh, watchable random matchups: cross-franchise, not too lopsided most of the time
@@ -103,14 +136,25 @@ function check() {
 
 (async () => {
   const args = process.argv.slice(2), noRender = args.includes('--no-render'), pos = args.filter(a => !a.startsWith('--'));
-  if (!pos.length || pos[0] === 'help') { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 10).join('\n')); return; }
+  if (!pos.length || pos[0] === 'help') { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 11).join('\n')); return; }
   if (pos[0] === 'list') { for (const c of CHARS) console.log(`${c.id.padEnd(14)} ${c.short.padEnd(16)} ${c.franchise.padEnd(18)} ${c.version.join(', ')}`); return; }
   if (pos[0] === 'rank') { CHARS.map(c => [S.baseScore(c), c]).sort((x, y) => y[0] - x[0]).forEach(([s, c], i) => console.log(`${String(i + 1).padStart(2)}. ${c.short.padEnd(16)} ${s.toFixed(1).padStart(5)}  AP ${S.apLabel(c.ap).padEnd(16)} SPD ${S.speedLabel(c.spd).padEnd(22)} (${c.version[0]})`)); return; }
   if (pos[0] === 'check') { process.exit(check() ? 0 : 1); }
-  const pairs = pos[0] === 'random' ? randomPairs(parseInt(pos[1] || '1', 10)) : [[byId(pos[0]), byId(pos[1])]];
-  for (const [a, b] of pairs) {
+  const pairs = pos[0] === 'random' ? randomPairs(parseInt(pos[1] || '1', 10))
+    : pos[0] === 'batch' ? fs.readFileSync(pos[1], 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean).map(l => l.split(/\s+/).map(byId))
+    : [[byId(pos[0]), byId(pos[1])]];
+  const take = (args.find(a => a.startsWith('--take=')) || '').slice(7) || null, force = args.includes('--force');
+  const specs = pairs.map(([a, b]) => {
     const spec = makeSpec(a, b, !noRender), v = spec.verdictInfo;
-    console.log(`#${spec.episode} ${a.short} vs ${b.short} → ${v.winner === a.id ? a.short : b.short} wins ${spec.verdict.odds}${v.cantScratch ? ' (can\'t scratch)' : ''}${v.close ? ' (close)' : ''}`);
-    if (!noRender) await render(spec, { take: (args.find(a => a.startsWith('--take=')) || '').slice(7) || null });
+    console.log(`#${spec.episode} ${a.short} vs ${b.short} → ${v.winner === a.id ? a.short : b.short} wins ${spec.verdict.odds}${v.cantScratch ? ' (can\'t scratch)' : ''}${v.close ? ' (close)' : ''} [${spec.fight.style}${spec.fight.clash ? ', ' + spec.fight.clash.type + ' clash' : ''}]`);
+    return spec;
+  });
+  if (noRender) return;
+  for (let i = 0; i < specs.length; i++) {
+    const spec = specs[i], hash = renderHash(spec, take);
+    if (!force && upToDate(spec, hash)) { console.log(`  = ${spec.id} unchanged, skipped (use --force to re-render)`); continue; }
+    // warm the narration cache for the next video while this one renders
+    const nx = specs[i + 1]; if (nx && !take) spawn('python3', [path.join(ROOT, 'lib/narrate.py'), path.join(SPECS, `${nx.id}.json`), path.join(OUT, 'narration', nx.id)], { stdio: 'ignore' });
+    await render(spec, { take, hash });
   }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -13,6 +13,7 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
   await b.close();
   if (errs.length) console.log('ERRORS:', errs);
   const out = path.join(dir, `sheet_${id}.jpg`);
+  if (files.length === 1) { fs.copyFileSync(files[0], out); console.log(out); return; }
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...files.flatMap(f => ['-i', f]), '-filter_complex', files.map((_, i) => `[${i}]scale=360:640[s${i}]`).join(';') + ';' + files.map((_, i) => `[s${i}]`).join('') + `xstack=inputs=${files.length}:layout=` + files.map((_, i) => `${(i % 6) * 360}_${Math.floor(i / 6) * 640}`).join('|'), out]);
   console.log(out);
 })();

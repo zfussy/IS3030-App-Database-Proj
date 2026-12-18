@@ -6,7 +6,7 @@ usage:
 
 writes  outdir/narration.wav   (mono, placed on the warped timeline)
         outdir/timing.json     {"knots": [[tau, T], ...], "total": T_end, "lines": [...]}
-tau = the fixed 52 s choreography time the engine is written in; T = real video time.
+tau = the choreography time (spec.tl, ~54 s) the engine is written in; T = real video time.
 """
 import hashlib, json, os, subprocess, sys, wave
 import numpy as np
@@ -81,7 +81,8 @@ def main():
 
     # --- time-warp: each line owns [t_i, t_{i+1}) of choreography time; stretch it if the voice needs longer ---
     starts = [l['t'] for l in lines]
-    bounds = starts[1:] + [BASE_LEN]
+    base_len = spec.get('tl', {}).get('end', BASE_LEN)
+    bounds = starts[1:] + [base_len]
     knots = [(0.0, 0.0)]
     T = 0.0; tau = 0.0
     placed = []
@@ -93,6 +94,7 @@ def main():
         stretch = max(1.0, need / win)
         placed.append((T, c, stretch))
         T += win * stretch; tau = b; knots.append((tau, T))
+    T += base_len - tau; knots.append((base_len, T))  # tail after the last line
     total = T + 0.0
     # --- place clips ---
     out = np.zeros(int((total + .5) * SR), np.float32)
@@ -105,7 +107,7 @@ def main():
               'lines': [{'T': round(T0, 3), 'dur': round(len(c) / SR, 3), 'stretch': round(s, 3), 'text': l['text']} for (T0, c, s), l in zip(placed, lines)]}
     json.dump(timing, open(os.path.join(outdir, 'timing.json'), 'w'), indent=1)
     slow = [x for x in timing['lines'] if x['stretch'] > 1.01]
-    print(f'narration: {len(lines)} lines, video {BASE_LEN:.0f}s -> {total:.1f}s, {len(slow)} beats stretched (max x{max([1] + [x["stretch"] for x in slow]):.2f})')
+    print(f'narration: {len(lines)} lines, video {base_len:.0f}s -> {total:.1f}s, {len(slow)} beats stretched (max x{max([1] + [x["stretch"] for x in slow]):.2f})')
 
 
 if __name__ == '__main__':

@@ -2,7 +2,9 @@
 //  SCRIPT WRITER: turns two database entries + the scaling verdict
 //  into a full video spec: hook, versions, stat rows, fight captions,
 //  verdict, sound cues, and a social post caption.
-//  Fixed timeline (seconds):  0 hook | 4 versions | 9 stats | 21 fight | 43 verdict | 52 end
+//  Timeline (choreography seconds, see TL below): hook → versions → quick stat summary →
+//  face-off (tension build) → fight (22 beat-units played at FS = 1.35x, so moves wind up
+//  before they land) → verdict. Narration can stretch any beat further (lib/narrate.py).
 // =====================================================================
 const S = require('./scaling');
 
@@ -10,6 +12,10 @@ function rng(seedStr) { // deterministic per matchup
   let h = 2166136261; for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
 }
+const FS = 1.35;                       // fight pacing: 1 beat-unit = 1.35 s
+const FIGHT0 = 15, FIGHT_LEN = 22 * FS, VERDICT0 = FIGHT0 + FIGHT_LEN;
+const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 9], fs: FS, end: VERDICT0 + 9 };
+const FT = x => FIGHT0 + x * FS;        // fight beat-unit → timeline seconds
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const star = s => s.split(' ').map(w => `*${w}*`).join(' '); // highlight every word of a name
 
@@ -81,7 +87,17 @@ function buildSpec(a, b, episode = 1) {
       ? [`${L.short} almost had it, but ${star(L.short + ' IS DOWN.')}`, `Closer than expected... ${star(L.short + ' IS DOWN.')}`]
       : [`${L.short} can't tank ${star(tierW.toUpperCase())} output. ${star(L.short + ' IS DOWN.')}`, `Not even close. ${star(L.short + ' IS DOWN.')}`];
 
+  // choreography style: stomps stay one-sided; close fights trade blows and clash
+  const style = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
+  const PROJ = ['beam', 'blasts', 'flames', 'lightning', 'force', 'megabeam'];
+  const wProj = [W.moves.big, W.moves.open].find(m => PROJ.includes(m.kind));
+  const clash = style !== 'close' ? null : PROJ.includes(big.kind) && wProj ? { type: 'beam', move: wProj } : { type: 'melee', move: { name: W.moves.melee, color: W.color } };
+  const clashLine = !clash ? null : clash.type === 'beam'
+    ? [`${W.short} answers with ${star(clash.move.name)}. They collide!`, `${star(clash.move.name)} meets it head-on. Neither one gives.`]
+    : [`${W.short} meets it head-on! Neither one backs down.`, `Point blank! ${W.short} won't give an inch.`];
+  const exchangeLine = [`They meet in the middle. Blow for blow!`, `Toe to toe! Nobody is backing up.`];
   const fight = {
+    style, clash,
     opener: { by: L === a ? 'a' : 'b', move: o, def: wd1 },
     counter: { by: v.close ? (L === a ? 'a' : 'b') : wSide, melee: v.close ? L.moves.melee : W.moves.melee },
     big: { by: L === a ? 'a' : 'b', move: big, def: wd2 },
@@ -89,10 +105,10 @@ function buildSpec(a, b, episode = 1) {
     captions: [
       { t0: 0, t1: 2.2, text: pick(r, opener), round: 'ROUND 1' },
       { t0: 2.2, t1: 4.0, text: pick(r, defLine[wd1.kind]) },
-      { t0: 4.0, t1: 5.7, text: v.close ? `${W.short} goes for the kill...` : `${W.short} doesn't wait.` , round: 'ROUND 2' },
+      { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : `${W.short} doesn't wait.`, round: 'ROUND 2' },
       { t0: 5.7, t1: 8.0, text: pick(r, counter) },
       { t0: 8.0, t1: 10.0, text: pick(r, bigLine), round: 'ROUND 3' },
-      { t0: 10.0, t1: 13.0, text: pick(r, bigDef[wd2.kind]) },
+      { t0: 10.0, t1: 13.0, text: clash ? pick(r, clashLine) : pick(r, bigDef[wd2.kind]) },
       { t0: 13.0, t1: 15.6, text: pick(r, ultLine), round: 'FINAL ROUND' },
       { t0: 15.6, t1: 18.0, text: pick(r, v.close
         ? [`${L.short} throws everything at it with ${star(L.moves.open.name)}...`, `${L.short} fires back! Can it stop this?`]
@@ -104,14 +120,19 @@ function buildSpec(a, b, episode = 1) {
   // ---------- verdict reasons from the biggest real gaps ----------
   const reasons = [];
   if (v.cantScratch) reasons.push(`${L.short} can't even scratch ${W.short}`);
-  if (W.ap - L.ap >= 0.5) reasons.push(`Power: ${S.apLabel(W.ap)} vs ${S.apLabel(L.ap)}`);
-  if (W.spd - L.spd >= 0.5) reasons.push(`Speed: ${S.speedLabel(W.spd)} vs ${S.speedLabel(L.spd)}`);
-  if (W.dur - L.dur >= 0.5) reasons.push(`Durability: ${S.apLabel(W.dur)} vs ${S.apLabel(L.dur)}`);
+  const cmp = (label, key, lab) => { // only claim a gap the labels actually show
+    const d = W[key] - L[key]; if (d < 0.5) return;
+    const lw = lab(W[key]), ll = lab(L[key]);
+    reasons.push(lw !== ll ? `${label}: ${lw} vs ${ll}` : `${label}: higher end of ${lw} (${W[key]} vs ${L[key]})`);
+  };
+  cmp('Power', 'ap', S.apLabel); cmp('Speed', 'spd', S.speedLabel); cmp('Durability', 'dur', S.apLabel);
   v.counters.filter(n => !/not enough/.test(n)).forEach(n => reasons.push(n.charAt(0).toUpperCase() + n.slice(1)));
   if (W.hax - L.hax >= 2) reasons.push(`Abilities: ${W.feats.hax}`);
   if (W.skill - L.skill >= 2) reasons.push(`Fight IQ: ${W.feats.skill}`);
   if (reasons.length < 3 && L.intel > W.intel) reasons.push(`${L.short} is smarter, but it isn't enough`);
-  if (reasons.length < 3) reasons.push(`${W.short} wins ${winsW} of 6 categories`);
+  if (reasons.length < 3 && winsW >= 4) reasons.push(`${W.short} wins ${winsW} of 6 categories`);
+  if (reasons.length < 3 && v.close) reasons.push(`Razor-thin margin: small edges decide it`);
+  if (reasons.length < 3) reasons.push(`Better overall record against the whole roster`);
   const shortReasons = reasons.slice(0, 3);
 
   const flip = v.close
@@ -119,6 +140,15 @@ function buildSpec(a, b, episode = 1) {
     : v.cantScratch
       ? [`COULD IT FLIP?`, `NO. DIFFERENT TIERS ENTIRELY.`]
       : [`COULD IT FLIP?`, `ONLY WITH A STRONGER VERSION OF ${L.short}`];
+  // stat summary: what the numbers say, without spoiling the winner
+  const paper = style === 'close' ? { banner: 'ON PAPER: DEAD EVEN', say: `On paper, these two are dead even. So it comes down to the fight.` }
+    : style === 'stomp' ? { banner: 'ON PAPER: A MISMATCH?', say: `On paper, this looks lopsided. But let's see it play out.` }
+      : { banner: 'ON PAPER: ONE HAS THE EDGE', say: `On paper, one of them has the edge. But fights aren't won on paper.` };
+  const faceoff = style === 'close'
+    ? pick(r, [`Neither one moves. One mistake ends this.`, `They lock eyes. Both of them know: one opening is all it takes.`])
+    : style === 'stomp'
+      ? pick(r, [`${L.short} feels it right away. Something is very wrong.`, `${W.short} hasn't even gotten serious yet. ${L.short} can feel it.`])
+      : pick(r, [`They size each other up. Then... silence.`, `The air goes still. Who blinks first?`]);
   const ctas = ['WHO SHOULD FIGHT NEXT?', 'COMMENT THE NEXT MATCHUP', 'AGREE? COMMENT BELOW', 'DROP YOUR NEXT MATCHUP'];
 
   const spec = {
@@ -128,7 +158,7 @@ function buildSpec(a, b, episode = 1) {
     rules: 'Random encounter · No prep · Fight to KO',
     disclaimer: 'Fan-made power-scaling analysis. Not affiliated with any rights holder.',
     a: pub(a), b: pub(b), winner: wSide, verdictInfo: v,
-    stats, winsW, fight,
+    tl: TL, stats, winsW, paper, faceoff, fight,
     verdict: { odds: v.odds, reasons: shortReasons, flip, cta: pick(r, ctas) },
   };
   spec.cues = cues(spec);
@@ -151,20 +181,17 @@ function say(s) { // make on-screen text speakable
 }
 function narration(spec, a, b, W, L, v) {
   const N = [], add = (t, end, text, tag = '') => N.push({ t, end, text: say(text), tag });
-  add(0.1, 4.35, `What if ${a.short} fought ${b.short}? ${spec.hook}`, '[excited]');
-  add(4.45, 8.95, `${a.short}: ${a.version[0]}. ${b.short}: ${b.version[0]}. Random encounter, no prep.`);
-  const st = spec.stats;
-  add(9.35, 12.85, `Attack potency: ${st[0].la} versus ${st[0].lb}.`);
-  add(12.95, 15.6, `Speed: ${st[1].la} versus ${st[1].lb}.`);
-  add(15.7, 18.3, `Durability: ${st[2].la} versus ${st[2].lb}.`);
-  const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
-  add(18.4, 21.0, `${W.short} takes ${words[spec.winsW]} of six.`);
-  spec.fight.captions.forEach((c, i, arr) => add(21 + c.t0 + .05, 21 + (arr[i + 1] ? arr[i + 1].t0 : 22.8), c.text, i === 8 ? '[shouting]' : i >= 6 ? '[intense]' : ''));
-  add(43.3, 45.5, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
+  const T = spec.tl, V = T.verdict[0];
+  add(0.1, T.hook[1] - .05, `What if ${a.short} fought ${b.short}? ${spec.hook}`, '[excited]');
+  add(T.versions[0] + .05, T.versions[1] - .05, `${a.short}: ${a.version[0]}. ${b.short}: ${b.version[0]}.`);
+  add(T.stats[0] + .3, T.stats[1] - .05, spec.paper.say);
+  add(T.faceoff[0] + .4, T.faceoff[1] - .1, spec.faceoff, '[whispers]');
+  spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, i === 8 ? '[shouting]' : i >= 6 ? '[intense]' : ''));
+  add(V + .3, V + 2.5, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
   const rs = spec.verdict.reasons, two = rs.slice(0, 2).join('. ');
-  add(45.6, 48.8, (say(two).split(' ').length <= 12 ? two : rs[0]).replace(/[.]?$/, '.'));
+  add(V + 2.6, V + 5.8, (say(two).split(' ').length <= 12 ? two : rs[0]).replace(/[.]?$/, '.'));
   const flipSay = v.close ? `${L.short} wins ${10 - v.tenths} in 10.` : v.cantScratch ? `Could it flip? No. Different tiers entirely.` : `Only a stronger ${L.short} flips this.`;
-  add(49.0, 51.8, `${flipSay} ${spec.verdict.cta.replace(/\?$/, '?').replace(/([^?])$/, '$1.')}`);
+  add(V + 6.0, V + 8.8, `${flipSay} ${spec.verdict.cta.replace(/\?$/, '?').replace(/([^?])$/, '$1.')}`);
   return N;
 }
 
@@ -175,29 +202,35 @@ function pub(c) { // what the renderer needs
 
 // Sound cues on the fixed timeline (absolute seconds)
 function cues(spec) {
-  const F = 21, c = [];
+  const c = [], T = spec.tl, V = T.verdict[0];
   const add = (t, type, extra = {}) => c.push({ t: +t.toFixed(3), type, ...extra });
+  const addF = (x, type, extra = {}) => add(FT(x), type, extra.dur ? { ...extra, dur: extra.dur * FS } : extra); // fight beat-units
   // hook
   add(0, 'riser', { dur: .4 }); add(.2, 'slam'); add(.75, 'whoosh'); add(1.35, 'boom'); add(1.65, 'whoosh'); add(2.45, 'tick');
   // versions
-  add(4, 'slam'); add(4.3, 'whoosh'); add(4.9, 'whoosh'); add(5.85, 'stamp');
-  // stats
-  add(9, 'slam'); const dur = (11.2 - .6) / 6;
-  for (let i = 0; i < 6; i++) { add(9 + .5 + i * dur, 'swish'); add(9 + 1.0 + i * dur, 'tick'); }
-  add(20.3, 'stamp'); add(20.4, 'riser', { dur: .6 });
+  add(T.versions[0], 'slam'); add(T.versions[0] + .3, 'whoosh'); add(T.versions[0] + .9, 'whoosh'); add(T.versions[0] + 1.85, 'stamp');
+  // stat summary
+  add(T.stats[0], 'slam');
+  for (let i = 0; i < 6; i++) add(T.stats[0] + .3 + i * .35, 'swish');
+  add(T.stats[0] + 3.0, 'stamp');
+  // face-off: low boom, wind, slow riser into ROUND 1
+  add(T.faceoff[0], 'boom'); add(T.faceoff[0] + .2, 'scan', { dur: 3 }); add(T.faceoff[0] + 1.9, 'whoosh'); add(T.faceoff[1] - 2.6, 'riser', { dur: 2.6 });
   // fight: generic per-kind sounds
   const kindSnd = { missiles: 'launch', blasts: 'pew', beam: 'beam', lightning: 'zap', slash: 'slash', force: 'pulse', web: 'thwip', throw: 'spin', rush: 'punches', flames: 'fire', bomb: 'charge', megabeam: 'beam', storm: 'zap' };
-  const f = spec.fight;
+  const f = spec.fight, F = 0; { const add = addF;
   add(F + .3, kindSnd[f.opener.move.kind] || 'whoosh', { dur: 1.6 });
   add(F + 2.0, 'explosion'); add(F + 2.5, f.opener.def.kind === 'clones' ? 'poof' : 'hit');
-  add(F + 4.3, 'scan', { dur: 1.3 }); add(F + 5.7, 'whoosh'); add(F + 6.0, 'impact'); add(F + 6.05, 'hit');
-  add(F + 8.3, 'charge', { dur: 1.2 }); add(F + 9.5, kindSnd[f.big.move.kind] || 'beam', { dur: 2.1 }); add(F + 9.6, 'hit'); add(F + 11.6, 'whoosh');
+  if (f.style === 'close') { add(F + 4.2, 'whoosh'); add(F + 4.6, 'punches', { dur: 1.1 }); add(F + 5.7, 'charge', { dur: .3 }); }
+  else { add(F + 4.3, 'scan', { dur: 1.3 }); add(F + 5.7, 'whoosh'); } add(F + 6.0, 'impact'); add(F + 6.05, 'hit');
+  add(F + 8.3, 'charge', { dur: 1.2 }); add(F + 9.5, kindSnd[f.big.move.kind] || 'beam', { dur: 2.1 }); add(F + 9.6, 'hit');
+  if (f.clash) { add(F + 9.55, f.clash.type === 'beam' ? (kindSnd[f.clash.move.kind] || 'beam') : 'slash', { dur: 2.0 }); add(F + 9.6, 'boom'); if (f.clash.type === 'melee') for (let i = 0; i < 7; i++) add(F + 9.6 + i * .22, i % 2 ? 'hit' : 'slash', { dur: .3 }); add(F + 11.5, 'explosion'); }
+  else add(F + 11.6, 'whoosh');
   add(F + 13, 'boom'); add(F + 13.2, 'charge', { dur: 4.0 }); add(F + 17.3, kindSnd[f.ult.move.kind] || 'whoosh', { dur: .7 });
-  add(F + 18, 'impact'); add(F + 18.05, 'explosion', { big: true }); add(F + 19.6, 'debris', { dur: 2 });
+  add(F + 18, 'impact'); add(F + 18.05, 'explosion', { big: true }); add(F + 19.6, 'debris', { dur: 2 }); }
   // verdict
-  add(43, 'riser', { dur: .3 }); add(43.3, 'slam'); add(43.8, 'boom'); add(44.8, 'stamp');
-  for (let i = 0; i < 3; i++) add(45.6 + i * .9, 'swish');
-  add(49, 'tick'); add(50.2, 'slam');
+  add(V, 'riser', { dur: .3 }); add(V + .3, 'slam'); add(V + .8, 'boom'); add(V + 1.8, 'stamp');
+  for (let i = 0; i < 3; i++) add(V + 2.6 + i * .9, 'swish');
+  add(V + 6, 'tick'); add(V + 7.2, 'slam');
   return c.sort((x, y) => x.t - y.t);
 }
 

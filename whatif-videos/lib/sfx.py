@@ -207,7 +207,8 @@ LEVEL = {'tick': .5, 'swish': .5, 'scan': .5, 'debris': .6, 'riser': .6, 'whoosh
 
 
 # ---------------- music bed (original, procedural) ----------------
-def music(total, seed, warp=lambda x: x):
+def music(total, seed, warp=lambda x: x, tl=None):
+    tl = tl or {'versions': [4, 9], 'stats': [9, 21], 'fight': [21, 43], 'faceoff': [21, 21], 'fs': 1.0}
     n = int(total * SR)
     out = np.zeros(n)
     r = np.random.default_rng(seed)
@@ -227,10 +228,11 @@ def music(total, seed, warp=lambda x: x):
 
     # section intensities
     def inten(t):
-        if t < warp(4): return .7
-        if t < warp(9): return .5
-        if t < warp(21): return .6
-        if t < warp(43): return 1.0
+        if t < warp(tl['versions'][0]): return .7
+        if t < warp(tl['stats'][0]): return .5
+        if t < warp(tl['faceoff'][0]): return .6
+        if t < warp(tl['fight'][0]): return .35   # face-off: hold back, let the tension build
+        if t < warp(tl['fight'][1]): return 1.0
         return .8
     t = 0.0
     step = 0
@@ -246,7 +248,7 @@ def music(total, seed, warp=lambda x: x):
         tt = np.arange(L) / SR
         bass = sum(np.sin(2 * np.pi * f * k * tt) / k for k in range(1, 6)) * env(L, .005, curve=3) * .25 * I
         place(bass, t)
-        if step % 16 == 0 and t >= 9:  # pad stab
+        if step % 16 == 0 and t >= warp(tl['stats'][0]):  # pad stab
             L2 = int(beat * 4 * SR)
             tt2 = np.arange(L2) / SR
             chord = sum(np.sin(2 * np.pi * mtof(roots[bar] + 24 + iv) * tt2) for iv in (0, 3, 7)) * env(L2, .05, curve=1.5) * .05 * I
@@ -256,7 +258,8 @@ def music(total, seed, warp=lambda x: x):
     # drop out briefly before the KO for impact
     def duck(a, b, g):
         out[int(a * SR):int(b * SR)] *= g
-    duck(warp(38.8), warp(39.4), .15)
+    ko = tl['fight'][0] + 18 * tl['fs']
+    duck(warp(ko - .45 * tl['fs']), warp(ko), .15)   # music drops out right before the KO
     return out * .55
 
 
@@ -265,7 +268,7 @@ def main():
     outp = sys.argv[2]
     ndir = sys.argv[3] if len(sys.argv) > 3 else None
     warp = lambda x: x
-    total = 52.0
+    total = spec.get('tl', {}).get('end', 52.0)
     voice = None
     if ndir:
         tm = json.load(open(ndir + '/timing.json'))
@@ -275,7 +278,7 @@ def main():
         with wave.open(ndir + '/narration.wav') as w:
             voice = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
     n = int(total * SR)
-    mix = music(total, sum(map(ord, spec['id'])), warp)[:n]
+    mix = music(total, sum(map(ord, spec['id'])), warp, spec.get('tl'))[:n]
     fx = np.zeros(n)
     for c in spec['cues']:
         f = LIB.get(c['type'])
