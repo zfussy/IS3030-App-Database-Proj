@@ -9,6 +9,7 @@
 //   node whatif.js rank                    the full power ranking
 //   node whatif.js batch pairs.txt          render a list of matchups (one "a b" per line); unchanged videos are skipped
 //   node whatif.js check                   verify the scaling is consistent (no A>B>C>A loops)
+//   node whatif.js captions                rewrite all caption .txt files (spoiler-free) without re-rendering
 // =====================================================================
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
 const CHARS = [...require('./data/characters.js'), ...require('./data/characters-2026.js')];
@@ -94,11 +95,13 @@ async function render(spec, opts = {}) {
 // Content hash: spec (without timing) + engine + audio code. Unchanged → skip the render.
 function renderHash(spec, take) {
   const h = require('crypto').createHash('sha1');
-  const { timing, ...rest } = spec; h.update(JSON.stringify(rest));
+  const { timing, post, ...rest } = spec; h.update(JSON.stringify(rest));   // caption text doesn't change the video
   for (const f of ['engine.html', 'lib/sfx.py', 'lib/narrate.py']) h.update(fs.readFileSync(path.join(ROOT, f)));
   if (take) h.update(fs.readFileSync(take));
   return h.digest('hex');
 }
+const outBase = spec => path.join(OUT, `${String(spec.episode).padStart(3, '0')}-${spec.id}`);
+const writeCaption = spec => fs.writeFileSync(outBase(spec) + '.txt', spec.post + '\n');
 function upToDate(spec, hash) {
   const base = path.join(OUT, `${String(spec.episode).padStart(3, '0')}-${spec.id}`);
   return fs.existsSync(base + '.mp4') && fs.existsSync(base + '.hash') && fs.readFileSync(base + '.hash', 'utf8') === hash;
@@ -138,10 +141,19 @@ function check() {
 
 (async () => {
   const args = process.argv.slice(2), noRender = args.includes('--no-render'), pos = args.filter(a => !a.startsWith('--'));
-  if (!pos.length || pos[0] === 'help') { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 11).join('\n')); return; }
+  if (!pos.length || pos[0] === 'help') { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 12).join('\n')); return; }
   if (pos[0] === 'list') { for (const c of CHARS) console.log(`${c.id.padEnd(14)} ${c.short.padEnd(16)} ${c.franchise.padEnd(18)} ${c.version.join(', ')}`); return; }
   if (pos[0] === 'rank') { CHARS.map(c => [S.baseScore(c), c]).sort((x, y) => y[0] - x[0]).forEach(([s, c], i) => console.log(`${String(i + 1).padStart(2)}. ${c.short.padEnd(16)} ${s.toFixed(1).padStart(5)}  AP ${S.apLabel(c.ap).padEnd(16)} SPD ${S.speedLabel(c.spd).padEnd(22)} (${c.version[0]})`)); return; }
   if (pos[0] === 'check') { process.exit(check() ? 0 : 1); }
+  if (pos[0] === 'captions') {   // rewrite every caption .txt (and re-stamp hashes after a caption-only change) without re-rendering
+    for (const h of history()) {
+      const [x, y] = h.id.split('-vs-'); const spec = makeSpec(byId(x), byId(y), false);
+      if (!fs.existsSync(outBase(spec) + '.mp4')) continue;
+      writeCaption(spec); fs.writeFileSync(outBase(spec) + '.hash', renderHash(spec, null));
+      console.log(`  ✎ ${path.basename(outBase(spec))}.txt`);
+    }
+    return;
+  }
   const pairs = pos[0] === 'random' ? randomPairs(parseInt(pos[1] || '1', 10))
     : pos[0] === 'batch' ? fs.readFileSync(pos[1], 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean).map(l => l.split(/\s+/).map(byId))
     : [[byId(pos[0]), byId(pos[1])]];
@@ -156,7 +168,7 @@ function check() {
   if (noRender) return;
   for (let i = 0; i < specs.length; i++) {
     const spec = specs[i], hash = renderHash(spec, take);
-    if (!force && upToDate(spec, hash)) { console.log(`  = ${spec.id} unchanged, skipped (use --force to re-render)`); continue; }
+    if (!force && upToDate(spec, hash)) { writeCaption(spec); console.log(`  = ${spec.id} unchanged, skipped (use --force to re-render)`); continue; }
     // warm the narration cache for the next video while this one renders
     const nx = specs[i + 1]; if (nx && !take) spawn('python3', [path.join(ROOT, 'lib/narrate.py'), path.join(SPECS, `${nx.id}.json`), path.join(OUT, 'narration', nx.id)], { stdio: 'ignore' });
     await render(spec, { take, hash });

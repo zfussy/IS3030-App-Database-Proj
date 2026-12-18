@@ -234,13 +234,27 @@ function cues(spec) {
   return c.sort((x, y) => x.t - y.t);
 }
 
+// Caption: never reveals the winner (that's what the video is for), teases by fight type,
+// and only tags the universes actually in the fight.
+const CAPTION_NAME = { naruto: 'Six Paths Naruto', ironman: 'Iron Man', vader: 'Darth Vader', goku: 'Ultra Instinct Goku', superman: 'Superman',
+  spiderman: 'Spider-Man', batman: 'Batman', gojo: 'Gojo', zoro: 'King of Hell Zoro', doom: 'Doctor Doom', jinwoo: 'Shadow Monarch Jin-Woo',
+  sukuna: '20-finger Sukuna', magneto: 'Magneto', hulk: 'Savage Hulk', flash: 'The Flash', thanos: 'Infinity Gauntlet Thanos', joker: 'The Joker',
+  cap: 'Captain America', supergirl: 'Supergirl', garou: 'Cosmic Garou', madara: 'Ten-Tails Madara', venom: 'Venom', mace: 'Mace Windu', loki: 'Loki',
+  maul: 'Darth Maul', itachi: 'Itachi', thor: 'Stormbreaker Thor', levi: 'Levi', yoda: 'Yoda', grogu: 'Grogu', denji: 'Chainsaw Man Denji',
+  ichigo: 'Bankai Ichigo', luffy: 'Gear 5 Luffy', saitama: 'Saitama' };
 function post(spec, W, L, v) {
-  const tags = ['#whatif', '#powerscaling', '#versus', '#' + spec.a.short.replace(/[^a-z0-9]/gi, '').toLowerCase(), '#' + spec.b.short.replace(/[^a-z0-9]/gi, '').toLowerCase(),
-    '#' + spec.a.franchise.replace(/[^a-z0-9]/gi, '').toLowerCase(), '#' + spec.b.franchise.replace(/[^a-z0-9]/gi, '').toLowerCase(), '#anime', '#marvel', '#dc', '#starwars'];
+  const slug = x => '#' + x.replace(/[^a-z0-9]/gi, '').toLowerCase();
+  const genre = f => (f === 'Marvel' ? '#marvel' : f === 'DC' ? '#dc' : f === 'Star Wars' ? '#starwars' : '#anime');
+  const a = spec.a, b = spec.b, st = spec.fight.style;
+  const nm = x => x.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, p, c) => p + c.toUpperCase());
+  const teases = st === 'close' ? ['and it is closer than you think 😳', 'this one comes down to the wire 😳', 'nobody agrees on this one 😳']
+    : st === 'stomp' ? ['one of them never stood a chance 👀', 'the comments are going to be mad 👀', 'this one is not even debatable 👀']
+    : ['only one walks away ⚔️', 'power scaling settles it ⚔️', 'the gap is real ⚔️'];
+  const tease = teases[(spec.episode || 0) % teases.length];
+  const tags = ['#whatif', '#powerscaling', '#versus', slug(a.short), slug(b.short), slug(a.franchise), slug(b.franchise), genre(a.franchise), genre(b.franchise), '#fyp'];
   return [
-    `What if ${spec.a.short} fought ${spec.b.short}? ${W.short} wins ${v.odds} fights.`,
-    `Versions: ${spec.a.short} (${spec.a.version.join(', ')}) vs ${spec.b.short} (${spec.b.version.join(', ')}).`,
-    `Who should fight next? 👇`,
+    `${CAPTION_NAME[a.id] || nm(a.short)} vs ${CAPTION_NAME[b.id] || nm(b.short)}, ${tease}`,
+    `Who wins? Comment your pick 👇`,
     [...new Set(tags)].join(' '),
   ].join('\n');
 }

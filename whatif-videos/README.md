@@ -14,6 +14,8 @@ node whatif.js gojo sasuke --no-render # write the script only; preview live at 
 node whatif.js list                    # every fighter id + version
 node whatif.js rank                    # the full power ranking
 node whatif.js check                   # proves the scale is consistent (no A>B>C>A loops, order never matters)
+node whatif.js captions                # rewrite every caption .txt (never reveals the winner) without re-rendering
+node lib/plan.js queue.txt 2026-12-19 > POSTING-PLAN.md   # 2–3 posts/day schedule from queue.txt
 node whatif.js naruto ironman --take=vo.mp3   # use an ElevenLabs narration take instead of the local voice
 ```
 Requirements: Node + Playwright/Chromium, ffmpeg, Python 3 with numpy, `pip install kokoro-onnx soundfile`,
