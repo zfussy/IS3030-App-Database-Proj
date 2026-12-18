@@ -1,0 +1,8 @@
+{
+  "note": "Videos handed to the user for posting. The daily run sends the next 3 from queue.txt that are not listed here.",
+  "posted_before_tracking": ["001-naruto-vs-ironman", "021-zoro-vs-itachi"],
+  "sent": [
+    { "date": "2026-12-18", "videos": ["026-naruto-vs-luffy", "012-jinwoo-vs-madara", "005-gojo-vs-zoro"], "version": "v3 (no cold open)" },
+    { "date": "2026-12-18", "videos": ["028-goku-vs-saitama", "015-itachi-vs-thor"], "version": "v3 (no cold open)" }
+  ]
+}

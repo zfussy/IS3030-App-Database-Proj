@@ -48,7 +48,9 @@ function wrap(s, size, maxW, font) {
   if (cur) lines.push(cur); return lines;
 }
 // Reel-style subtitles: words pop in one at a time, *starred* words highlighted
+let NOCAP = false;
 function caption(s, t0, t1, t, y = 1330) {
+  if (NOCAP) return;
   if (!inWin(t, t0, t1)) return;
   const font = 'Anton'; let size = 66; let lines = wrap(s, size, 920, font);
   if (lines.length > 3) { size = 56; lines = wrap(s, size, 940, font); }
@@ -785,9 +787,26 @@ function sceneVerdict(t) {
 }
 
 let TL = [[0, 4, sceneHook], [4, 9, sceneVersions], [9, 21, sceneStats], [21, 43, sceneFight], [43, 52, sceneVerdict]];
+// piecewise-linear remap (new time -> old scene time)
+function pw(t, k) { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const [a0, b0] = k[i - 1], [a1, b1] = k[i]; return b0 + (b1 - b0) * (t - a0) / (a1 - a0); } return k[k.length - 1][1] + t - k[k.length - 1][0]; }
+// Cold open: the first 1.5s are the fight's biggest moment (both fighters still standing, no winner shown)
+// under a giant WHO WINS?, then the title card plays at speed. TikTok data: over half of viewers left by second 3.
+const COLD = 1.5;
+function sceneColdOpen(t, gt) {
+  if (!SP.tl.coldOpen) return sceneHook(t);
+  if (t >= COLD) return sceneHook(.9 + (t - COLD) * 1.3);
+  const ft = t < .75 ? 9.6 + t * 1.1 : 10.3 + (t - .75) * 1.1;          // two cuts inside the clash / big-move window
+  NOCAP = true; ctx.save(); sceneFight(ft, gt); ctx.restore(); NOCAP = false;
+  if (t > .72 && t < .8) flash(.7);
+  const k = eBack(seg(t, .05, .3)) + .001;
+  txt('WHO WINS?', W / 2, 470, 150, '#ffe14a', { stroke: 20, rot: -.05, scale: k, glow: '#ff2e88', glowBlur: 40, chroma: 5 * (1 - seg(t, .3, .7)) });
+  txt(A.short, W / 2, 1290, fit(A.short, 110, 900), A.color, { stroke: 14, skew: -.15, alpha: seg(t, .15, .35) });
+  txt('VS', W / 2, 1395, 80, '#fff8ec', { stroke: 12, alpha: seg(t, .25, .45) });
+  txt(B.short, W / 2, 1500, fit(B.short, 110, 900), B.color, { stroke: 14, skew: -.15, alpha: seg(t, .35, .55) });
+}
 function buildTL(tl) { // spec.tl → scene table; the fight plays its 22 beat-units at tl.fs seconds each
-  TL = [[...tl.hook, sceneHook], [...tl.versions, sceneVersions], [...tl.stats, sceneStats], [...tl.faceoff, sceneFaceoff],
-    [...tl.fight, (t, gt) => sceneFight(t / tl.fs, gt)], [...tl.verdict, sceneVerdict]];
+  TL = [[...tl.hook, sceneColdOpen], [...tl.versions, sceneVersions], [...tl.stats, sceneStats], [...tl.faceoff, sceneFaceoff],
+    [...tl.fight, (t, gt) => sceneFight(t / tl.fs, gt)], [...tl.verdict, t => sceneVerdict(tl.verdictShort ? pw(t, [[0, 0], [2.3, 2.6], [4.4, 6.0], [5.6, 7.2], [6.6, 9]]) : t)]];
 }
 let DURATION = 52, BASE = 52, WARP = null;
 // time-warp: real video time T -> choreography time tau (narration stretches beats)

@@ -14,7 +14,7 @@ function rng(seedStr) { // deterministic per matchup
 }
 const FS = 1.35;                       // fight pacing: 1 beat-unit = 1.35 s
 const FIGHT0 = 15, FIGHT_LEN = 22 * FS, VERDICT0 = FIGHT0 + FIGHT_LEN;
-const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 9], fs: FS, end: VERDICT0 + 9 };
+const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 6.6], fs: FS, end: VERDICT0 + 6.6, coldOpen: true, verdictShort: true };
 const FT = x => FIGHT0 + x * FS;        // fight beat-unit → timeline seconds
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const star = s => s.split(' ').map(w => `*${w}*`).join(' '); // highlight every word of a name
@@ -187,11 +187,10 @@ function narration(spec, a, b, W, L, v) {
   add(T.stats[0] + .3, T.stats[1] - .05, spec.paper.say);
   add(T.faceoff[0] + .4, T.faceoff[1] - .1, spec.faceoff, '[whispers]');
   spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, i === 8 ? '[shouting]' : i >= 6 ? '[intense]' : ''));
-  add(V + .3, V + 2.5, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
+  add(V + .3, V + 2.2, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
   const rs = spec.verdict.reasons, two = rs.slice(0, 2).join('. ');
-  add(V + 2.6, V + 5.8, (say(two).split(' ').length <= 12 ? two : rs[0]).replace(/[.]?$/, '.'));
-  const flipSay = v.close ? `${L.short} wins ${10 - v.tenths} in 10.` : v.cantScratch ? `Could it flip? No. Different tiers entirely.` : `Only a stronger ${L.short} flips this.`;
-  add(V + 6.0, V + 8.8, `${flipSay} ${spec.verdict.cta.replace(/\?$/, '?').replace(/([^?])$/, '$1.')}`);
+  add(V + 2.3, V + 4.3, (say(two).split(' ').length <= 12 ? two : rs[0]).replace(/[.]?$/, '.'));
+  add(V + 4.4, V + 6.5, `${spec.verdict.cta.replace(/\?$/, '?').replace(/([^?])$/, '$1.')}`);
   return N;
 }
 
@@ -206,7 +205,7 @@ function cues(spec) {
   const add = (t, type, extra = {}) => c.push({ t: +t.toFixed(3), type, ...extra });
   const addF = (x, type, extra = {}) => add(FT(x), type, extra.dur ? { ...extra, dur: extra.dur * FS } : extra); // fight beat-units
   // hook
-  add(0, 'riser', { dur: .4 }); add(.2, 'slam'); add(.75, 'whoosh'); add(1.35, 'boom'); add(1.65, 'whoosh'); add(2.45, 'tick');
+  add(0, 'impact'); add(.05, 'boom'); add(.75, 'hit'); add(.78, 'debris'); add(1.45, 'slam'); add(1.5, 'whoosh'); add(1.85, 'boom'); add(2.08, 'whoosh'); add(2.69, 'tick');   // cold open, then title card
   // versions
   add(T.versions[0], 'slam'); add(T.versions[0] + .3, 'whoosh'); add(T.versions[0] + .9, 'whoosh'); add(T.versions[0] + 1.85, 'stamp');
   // stat summary
@@ -229,8 +228,8 @@ function cues(spec) {
   add(F + 18, 'impact'); add(F + 18.05, 'explosion', { big: true }); add(F + 19.6, 'debris', { dur: 2 }); }
   // verdict
   add(V, 'riser', { dur: .3 }); add(V + .3, 'slam'); add(V + .8, 'boom'); add(V + 1.8, 'stamp');
-  for (let i = 0; i < 3; i++) add(V + 2.6 + i * .9, 'swish');
-  add(V + 6, 'tick'); add(V + 7.2, 'slam');
+  for (let i = 0; i < 3; i++) add(V + 2.3 + i * .56, 'swish');
+  add(V + 4.4, 'tick'); add(V + 5.6, 'slam');
   return c.sort((x, y) => x.t - y.t);
 }
 
