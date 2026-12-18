@@ -1,0 +1,112 @@
+"""Narration: voice every line, then build the time-warp so the video waits for the voice.
+
+usage:
+  python3 narrate.py spec.json outdir                   # Kokoro (local neural TTS, free, unlimited)
+  python3 narrate.py spec.json outdir --take take.mp3   # an ElevenLabs take with every line in order, split at pauses
+
+writes  outdir/narration.wav   (mono, placed on the warped timeline)
+        outdir/timing.json     {"knots": [[tau, T], ...], "total": T_end, "lines": [...]}
+tau = the fixed 52 s choreography time the engine is written in; T = real video time.
+"""
+import hashlib, json, os, subprocess, sys, wave
+import numpy as np
+
+SR = 44100
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+CACHE = os.path.join(ROOT, 'models', 'tts-cache')
+VOICE_MIX = [('am_michael', .6), ('am_fenrir', .4)]   # hype-narrator blend
+SPEED = 1.18
+BASE_LEN = 52.0
+PAD = 0.18   # breathing room after each line
+
+
+def to_sr(a, sr):
+    if sr == SR: return a.astype(np.float32)
+    n = int(len(a) * SR / sr)
+    return np.interp(np.linspace(0, len(a) - 1, n), np.arange(len(a)), a).astype(np.float32)
+
+
+def trim(a, thr=0.01):
+    idx = np.where(np.abs(a) > thr)[0]
+    if len(idx) == 0: return a
+    return a[max(0, idx[0] - int(.02 * SR)): min(len(a), idx[-1] + int(.06 * SR))]
+
+
+def kokoro_lines(texts):
+    from kokoro_onnx import Kokoro
+    os.makedirs(CACHE, exist_ok=True)
+    k = None
+    out = []
+    for t in texts:
+        key = hashlib.sha1(f'{VOICE_MIX}{SPEED}{t}'.encode()).hexdigest()[:16]
+        f = os.path.join(CACHE, key + '.npy')
+        if os.path.exists(f):
+            out.append(np.load(f)); continue
+        if k is None:
+            k = Kokoro(os.path.join(ROOT, 'models/kokoro-v1.0.onnx'), os.path.join(ROOT, 'models/voices-v1.0.bin'))
+            style = sum(k.get_voice_style(v) * w for v, w in VOICE_MIX)
+        a, sr = k.create(t, voice=style, speed=SPEED, lang='en-us')
+        a = trim(to_sr(a, sr))
+        np.save(f, a); out.append(a)
+    return out
+
+
+def take_lines(path, n):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', str(SR), '-f', 's16le', '-'], capture_output=True, check=True).stdout
+    x = np.frombuffer(raw, np.int16).astype(np.float32) / 32768
+    hop = int(.01 * SR); fr = len(x) // hop
+    db = 20 * np.log10(np.array([np.sqrt(np.mean(x[i * hop:(i + 1) * hop] ** 2)) for i in range(fr)]) + 1e-9)
+    silent = db < max(np.percentile(db, 95) - 32, -60)
+    runs, i = [], 0
+    while i < fr:
+        if silent[i]:
+            j = i
+            while j < fr and silent[j]: j += 1
+            runs.append((i, j)); i = j
+        else: i += 1
+    v = np.where(~silent)[0]; first, last = v[0], v[-1] + 1
+    inner = sorted([r for r in runs if r[0] > first and r[1] < last], key=lambda r: r[1] - r[0], reverse=True)
+    if len(inner) < n - 1: raise SystemExit(f'take has only {len(inner) + 1} phrases for {n} lines')
+    cuts = sorted(inner[:n - 1]); segs, s = [], first
+    for a, b in cuts: segs.append((s, a)); s = b
+    segs.append((s, last))
+    return [trim(x[a * hop:b * hop]) for a, b in segs]
+
+
+def main():
+    spec = json.load(open(sys.argv[1])); outdir = sys.argv[2]
+    os.makedirs(outdir, exist_ok=True)
+    lines = spec['narration']
+    clips = take_lines(sys.argv[sys.argv.index('--take') + 1], len(lines)) if '--take' in sys.argv else kokoro_lines([l['text'] for l in lines])
+
+    # --- time-warp: each line owns [t_i, t_{i+1}) of choreography time; stretch it if the voice needs longer ---
+    starts = [l['t'] for l in lines]
+    bounds = starts[1:] + [BASE_LEN]
+    knots = [(0.0, 0.0)]
+    T = 0.0; tau = 0.0
+    placed = []
+    for l, b, c in zip(lines, bounds, clips):
+        # gap before the line (unstretched)
+        T += l['t'] - tau; tau = l['t']; knots.append((tau, T))
+        win = b - l['t']
+        need = len(c) / SR + PAD
+        stretch = max(1.0, need / win)
+        placed.append((T, c, stretch))
+        T += win * stretch; tau = b; knots.append((tau, T))
+    total = T + 0.0
+    # --- place clips ---
+    out = np.zeros(int((total + .5) * SR), np.float32)
+    for T0, c, _ in placed:
+        p = int(T0 * SR); out[p:p + len(c)] += c[:len(out) - p]
+    out = out / (np.max(np.abs(out)) or 1) * .95
+    with wave.open(os.path.join(outdir, 'narration.wav'), 'wb') as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())
+    timing = {'knots': [[round(a, 4), round(b, 4)] for a, b in knots], 'total': round(total, 3),
+              'lines': [{'T': round(T0, 3), 'dur': round(len(c) / SR, 3), 'stretch': round(s, 3), 'text': l['text']} for (T0, c, s), l in zip(placed, lines)]}
+    json.dump(timing, open(os.path.join(outdir, 'timing.json'), 'w'), indent=1)
+    slow = [x for x in timing['lines'] if x['stretch'] > 1.01]
+    print(f'narration: {len(lines)} lines, video {BASE_LEN:.0f}s -> {total:.1f}s, {len(slow)} beats stretched (max x{max([1] + [x["stretch"] for x in slow]):.2f})')
+
+
+if __name__ == '__main__':
+    main()
