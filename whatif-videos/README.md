@@ -7,7 +7,7 @@ Everything is drawn and synthesized in code: no AI video credits, no stock asset
 ## Commands
 ```bash
 node whatif.js naruto ironman          # render one matchup  → out/001-naruto-vs-ironman.mp4 (+ .txt post caption)
-node whatif.js random 5                # 5 new random matchups (never repeats; favors close cross-franchise fights)
+node whatif.js random 5                # 5 new random crossover matchups (never repeats; favors close fights)
 node whatif.js batch hot-2026.txt      # render a list of matchups; videos whose inputs didn't change are skipped (--force to redo)
 node lib/results.js hot-2026.txt       # results table (winner, odds, fight style, reasons) for a batch
 node whatif.js gojo sasuke --no-render # write the script only; preview live at engine.html?spec=gojo-vs-sasuke
@@ -47,6 +47,15 @@ The style comes from the scaling result, so the fight looks like the odds:
 * **standard** (8 out of 10): the winner takes the hits and answers.
 * **stomp** (9–10 out of 10, or "can't scratch"): one-sided.
 
+**Fighting-game HUD:** gold-framed health bars that flash red when low, with a pale chunk that lags behind
+each hit to show the damage, character portraits, a countdown timer, round pips, and big ROUND 1 → FIGHT! and K.O. callouts.
+
+**Detail:** cel-shaded limbs (dark side + highlight), shaded torsos with a rim light in the fighter's energy color,
+face shading, eye catchlights, brows and mouths, hair highlights and sway, layered capes, contact shadows,
+breathing idle motion and embers rising off auras. Arenas have god rays, drifting clouds, a ruined skyline with lit windows,
+ground haze and each fighter's color reflected on the floor. Hit sparks throw debris and shock rings, explosions leave
+smoke, and beams carry spiral rings and shedding sparks.
+
 Every fight has a keyframed camera (push-ins on hits, pans toward whoever is acting, a dutch tilt on the finisher),
 letterbox bars in the final round, afterimage trails on dashes, and ground shockwaves on impacts.
 
@@ -61,6 +70,9 @@ letterbox bars in the final round, afterimage trails on dashes, and ground shock
 * **ElevenLabs option:** generate ONE take of all narration lines in order with a pause between lines
   (the lines are in `specs/<id>.json → narration`), save it as an mp3, and pass `--take=file.mp3`. It's split at the pauses
   and placed the same way. (The connected ElevenLabs account currently has 0 credits.)
+
+**Crossovers only:** fighters from the same universe (Marvel vs Marvel, Naruto vs Naruto, Star Wars vs Star Wars, …)
+are never matched; asking for one is refused, and `random` never picks one. New matchups take the lowest free episode number.
 
 ## How winners are decided (lib/scaling.js)
 * Every fighter is **one specific version** (e.g. "Iron Man, Mark 85, Endgame"), never a vague "Iron Man".

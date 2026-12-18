@@ -7,7 +7,7 @@ const path = require('path'), fs = require('fs'), { execFileSync } = require('ch
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   const errs = []; p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
   await p.addInitScript(`window.SPEC=${JSON.stringify(spec)};`);
-  await p.goto('file://' + path.join(__dirname, '..', 'engine.html') + '?render=1'); await p.evaluate(() => window.ready);
+  await p.goto('file://' + path.join(__dirname, '..', process.env.ENGINE || 'engine.html') + '?render=1'); await p.evaluate(() => window.ready);
   const dir = process.env.SNAPDIR || '/tmp'; const files = [];
   for (const t of ts) { const u = await p.evaluate(t => window.renderFrame(+t), t); const f = path.join(dir, `snap_${t}.jpg`); fs.writeFileSync(f, Buffer.from(u.split(',')[1], 'base64')); files.push(f); }
   await b.close();

@@ -22,10 +22,12 @@ const byId = id => { const c = CHARS.find(c => c.id === id.toLowerCase().replace
 const history = () => fs.existsSync(HIST) ? JSON.parse(fs.readFileSync(HIST, 'utf8')) : [];
 const saveHistory = h => fs.writeFileSync(HIST, JSON.stringify(h, null, 2));
 const key = (a, b) => [a, b].sort().join('|');
+const sameUniverse = (a, b) => a.franchise === b.franchise;   // crossovers only: no Marvel vs Marvel, Naruto vs Naruto, ...
 
 function makeSpec(a, b, record = true) {
   const h = history(); const prev = h.find(x => x.key === key(a.id, b.id));
-  const ep = prev ? prev.episode : (h.reduce((m, x) => Math.max(m, x.episode), 0) + 1);
+  let ep = prev ? prev.episode : 1;                 // new matchups take the lowest free episode number
+  if (!prev) { const used = new Set(h.map(x => x.episode)); while (used.has(ep)) ep++; }
   const spec = buildSpec(a, b, ep);
   fs.writeFileSync(path.join(SPECS, `${spec.id}.json`), JSON.stringify(spec, null, 2));
   fs.writeFileSync(path.join(SPECS, `${spec.id}.js`), `window.SPEC=${JSON.stringify(spec)};`);
@@ -106,9 +108,9 @@ function upToDate(spec, hash) {
 function randomPairs(n) {
   const done = new Set(history().map(h => h.key)), cands = [];
   for (let i = 0; i < CHARS.length; i++) for (let j = i + 1; j < CHARS.length; j++) {
-    const a = CHARS[i], b = CHARS[j]; if (done.has(key(a.id, b.id))) continue;
+    const a = CHARS[i], b = CHARS[j]; if (done.has(key(a.id, b.id)) || sameUniverse(a, b)) continue;
     const gap = Math.abs(S.baseScore(a) - S.baseScore(b));
-    let w = a.franchise === b.franchise ? .4 : 1;
+    let w = 1;
     w *= gap < 6 ? 3 : gap < 15 ? 1.5 : .5;          // favor close fights, keep some stomps
     cands.push({ a, b, w });
   }
@@ -143,6 +145,8 @@ function check() {
   const pairs = pos[0] === 'random' ? randomPairs(parseInt(pos[1] || '1', 10))
     : pos[0] === 'batch' ? fs.readFileSync(pos[1], 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean).map(l => l.split(/\s+/).map(byId))
     : [[byId(pos[0]), byId(pos[1])]];
+  const bad = pairs.filter(([a, b]) => sameUniverse(a, b));
+  if (bad.length) { console.error(`Same-universe fights are off (crossovers only): ${bad.map(([a, b]) => `${a.short} vs ${b.short} (${a.franchise})`).join(', ')}`); process.exit(1); }
   const take = (args.find(a => a.startsWith('--take=')) || '').slice(7) || null, force = args.includes('--force');
   const specs = pairs.map(([a, b]) => {
     const spec = makeSpec(a, b, !noRender), v = spec.verdictInfo;
