@@ -8,21 +8,21 @@ Upload at tiktok.com/upload (laptop) or the TikTok app. Paste the caption exactl
 
 **12:00 · `026-naruto-vs-luffy.mp4`**
 ```
-Six Paths Naruto vs Gear 5 Luffy, nobody agrees on this one 😳
+Six Paths Naruto vs Gear 5 Luffy, this one comes down to the wire 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #naruto #luffy #onepiece #anime #fyp
 ```
 
 **18:00 · `012-jinwoo-vs-madara.mp4`**
 ```
-Shadow Monarch Jin-Woo vs Ten-Tails Madara, and it is closer than you think 😳
+Shadow Monarch Jin-Woo vs Ten-Tails Madara, nobody agrees on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #jinwoo #madara #sololeveling #naruto #anime #fyp
 ```
 
 **21:00 · `005-gojo-vs-zoro.mp4`**
 ```
-Gojo vs King of Hell Zoro, nobody agrees on this one 😳
+Gojo vs King of Hell Zoro, and it is closer than you think 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #gojo #zoro #jujutsukaisen #onepiece #anime #fyp
 ```
@@ -47,14 +47,14 @@ Who wins? Comment your pick 👇
 
 **12:00 · `022-sukuna-vs-itachi.mp4`**
 ```
-20-finger Sukuna vs Itachi, this one comes down to the wire 😳
+20-finger Sukuna vs Itachi, nobody agrees on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #sukuna #itachi #jujutsukaisen #naruto #anime #fyp
 ```
 
 **18:00 · `019-denji-vs-spiderman.mp4`**
 ```
-Chainsaw Man Denji vs Spider-Man, this one comes down to the wire 😳
+Chainsaw Man Denji vs Spider-Man, the comments are split on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #denji #spiderman #chainsawman #marvel #anime #fyp
 ```
@@ -70,14 +70,14 @@ Who wins? Comment your pick 👇
 
 **18:00 · `007-sukuna-vs-magneto.mp4`**
 ```
-20-finger Sukuna vs Magneto, this one comes down to the wire 😳
+20-finger Sukuna vs Magneto, nobody agrees on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #sukuna #magneto #jujutsukaisen #marvel #anime #fyp
 ```
 
 **21:00 · `020-jinwoo-vs-ichigo.mp4`**
 ```
-Shadow Monarch Jin-Woo vs Bankai Ichigo, nobody agrees on this one 😳
+Shadow Monarch Jin-Woo vs Bankai Ichigo, and it is closer than you think 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #jinwoo #ichigo #sololeveling #bleach #anime #fyp
 ```
@@ -93,14 +93,14 @@ Who wins? Comment your pick 👇
 
 **18:00 · `027-madara-vs-ichigo.mp4`**
 ```
-Ten-Tails Madara vs Bankai Ichigo, and it is closer than you think 😳
+Ten-Tails Madara vs Bankai Ichigo, nobody agrees on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #madara #ichigo #naruto #bleach #anime #fyp
 ```
 
 **21:00 · `008-vader-vs-hulk.mp4`**
 ```
-Darth Vader vs Savage Hulk, nobody agrees on this one 😳
+Darth Vader vs Savage Hulk, one move decides this 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #vader #hulk #starwars #marvel #fyp
 ```
@@ -109,14 +109,14 @@ Who wins? Comment your pick 👇
 
 **18:00 · `006-doom-vs-jinwoo.mp4`**
 ```
-Doctor Doom vs Shadow Monarch Jin-Woo, and it is closer than you think 😳
+Doctor Doom vs Shadow Monarch Jin-Woo, this one comes down to the wire 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #doctordoom #jinwoo #marvel #sololeveling #anime #fyp
 ```
 
 **21:00 · `009-flash-vs-thanos.mp4`**
 ```
-The Flash vs Infinity Gauntlet Thanos, and it is closer than you think 😳
+The Flash vs Infinity Gauntlet Thanos, the comments are split on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #flash #thanos #dc #marvel #fyp
 ```
@@ -125,7 +125,7 @@ Who wins? Comment your pick 👇
 
 **12:00 · `011-supergirl-vs-garou.mp4`**
 ```
-Supergirl vs Cosmic Garou, nobody agrees on this one 😳
+Supergirl vs Cosmic Garou, this one comes down to the wire 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #supergirl #garou #dc #onepunchman #anime #fyp
 ```
@@ -155,7 +155,7 @@ Who wins? Comment your pick 👇
 
 **21:00 · `013-venom-vs-mace.mp4`**
 ```
-Venom vs Mace Windu, this one comes down to the wire 😳
+Venom vs Mace Windu, one move decides this 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #venom #macewindu #marvel #starwars #fyp
 ```
@@ -164,7 +164,7 @@ Who wins? Comment your pick 👇
 
 **12:00 · `014-loki-vs-maul.mp4`**
 ```
-Loki vs Darth Maul, nobody agrees on this one 😳
+Loki vs Darth Maul, the comments are split on this one 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #loki #maul #marvel #starwars #fyp
 ```
@@ -178,7 +178,7 @@ Who wins? Comment your pick 👇
 
 **21:00 · `018-batman-vs-grogu.mp4`**
 ```
-Batman vs Grogu, and it is closer than you think 😳
+Batman vs Grogu, one move decides this 😳
 Who wins? Comment your pick 👇
 #whatif #powerscaling #versus #batman #grogu #dc #starwars #fyp
 ```

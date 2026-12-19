@@ -16,3 +16,16 @@ Fight section holds (8%→7% from 20–44s); viewers leave after the K.O. → ve
 ## Changes log
 
 - 2026-12-18 · v4: cold open (fight teaser, no winner shown), shorter verdict, spoiler-free captions.
+- 2026-12-19 · captions: 5 rotating tease lines (no engine change, not enough data).
+
+## 2026-12-19 (daily run)
+
+Account: 0 followers · 2 public videos · 3 total likes · 0 profile views (last 7 days). No new posts since 12-18, so no v4 data yet.
+
+| Video | Posted | Length | Views | Δ vs 12-18 | Likes | Comments | Shares | Avg watch | Full watch |
+|---|---|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man | 12-18 20:45 | 62.7s | 98 | +6 | 2 | 0 | 0 | 9.0s | 1.8% |
+| Zoro vs Itachi | 12-18 22:03 | 57.5s | 95 | +4 | 1 | 1 | 0 | 9.2s | 2.9% |
+
+Decision: data too thin (+10 views total, no new posts) → no engine change. Both videos have stalled near 100 views, the usual cap when TikTok's first test batch doesn't hold viewers.
+Caption fix only: the tease line now rotates over 5 variants so videos sent on the same day don't repeat it.

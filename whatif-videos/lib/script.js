@@ -246,7 +246,7 @@ function post(spec, W, L, v) {
   const genre = f => (f === 'Marvel' ? '#marvel' : f === 'DC' ? '#dc' : f === 'Star Wars' ? '#starwars' : '#anime');
   const a = spec.a, b = spec.b, st = spec.fight.style;
   const nm = x => x.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, p, c) => p + c.toUpperCase());
-  const teases = st === 'close' ? ['and it is closer than you think 😳', 'this one comes down to the wire 😳', 'nobody agrees on this one 😳']
+  const teases = st === 'close' ? ['and it is closer than you think 😳', 'this one comes down to the wire 😳', 'nobody agrees on this one 😳', 'one move decides this 😳', 'the comments are split on this one 😳']
     : st === 'stomp' ? ['one of them never stood a chance 👀', 'the comments are going to be mad 👀', 'this one is not even debatable 👀']
     : ['only one walks away ⚔️', 'power scaling settles it ⚔️', 'the gap is real ⚔️'];
   const tease = teases[(spec.episode || 0) % teases.length];
