@@ -29,3 +29,14 @@ Account: 0 followers · 2 public videos · 3 total likes · 0 profile views (las
 
 Decision: data too thin (+10 views total, no new posts) → no engine change. Both videos have stalled near 100 views, the usual cap when TikTok's first test batch doesn't hold viewers.
 Caption fix only: the tease line now rotates over 5 variants so videos sent on the same day don't repeat it.
+
+## 2026-12-20 (daily run)
+
+Account: 0 followers · 2 public videos · 3 total likes · 1 profile view (last 7 days). Still no new posts, so still no v4 data.
+
+| Video | Views | Δ vs 12-19 | Likes | Comments | Avg watch | Full watch |
+|---|---|---|---|---|---|---|
+| Naruto vs Iron Man | 103 | +5 | 2 | 0 | 8.9s | 1.7% |
+| Zoro vs Itachi | 96 | +1 | 1 | 1 | 9.1s | 2.9% |
+
+Decision: no change (no new data). Backlog: 11 videos handed over and not yet posted.
