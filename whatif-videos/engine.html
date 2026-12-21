@@ -514,6 +514,100 @@ function sceneStats(t) {
   if (kt > 0 && SP.paper) { const s = SP.paper.banner; ctx.save(); ctx.globalAlpha = kt; ctx.fillStyle = '#ffe14a'; ctx.fillRect(80, 1570, 920, 110); txt(s, W / 2, 1627, fit(s, 64, 860), '#07060f', { scale: eBack(kt) }); ctx.restore(); }
 }
 
+// ---------- cinematic story intro (tl.story): each fighter arrives at the battleground ----------
+function walkPose(ph, amt = 1) { const s = Math.sin(ph), c = Math.cos(ph), P = POSE.idle;
+  return { ...P, lL: .5 * s * amt, kL: -(.35 + .35 * Math.max(0, -s)) * amt, lR: -.5 * s * amt, kR: -(.35 + .35 * Math.max(0, s)) * amt,
+    aL: -.45 * s * amt + .1, eL: .5, aR: .45 * s * amt - .1, eR: .6, lean: .06 * amt, crouch: 6 + 6 * Math.abs(c) * amt }; }
+function mixPose(p, q, k) { const o = {}; for (const key in p) o[key] = lerp(p[key], q[key] ?? p[key], k); return o; }
+function letterbox(k, h = 230) { if (k <= 0) return; const hh = h * eOut(k); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, hh); ctx.fillRect(0, H - hh, W, hh); }
+function placeCard(s, t, t0) { // movie-style location slug, typed out in the top bar
+  const k = seg(t, t0, t0 + .9); if (k <= 0) return; const str = s.toUpperCase(), n = Math.ceil(str.length * k), shown = str.slice(0, n);
+  ctx.save(); ctx.globalAlpha = 1 - seg(t, t0 + 2.4, t0 + 2.8);
+  txt(shown + (k < 1 && Math.floor(t * 8) % 2 ? '_' : ''), 60, 150, fit(str, 46, 900, 'Bebas Neue'), '#d8d2f0', { align: 'left', font: 'Bebas Neue' }); ctx.restore();
+}
+function titleCard(F, title, t, t0) { // lower-third name plate
+  const k = seg(t, t0, t0 + .5); if (k <= 0) return; const e = eOut(k), y = 1510;
+  ctx.save(); ctx.globalAlpha = clamp(k * 2);
+  ctx.fillStyle = F.color; ctx.shadowColor = F.color; ctx.shadowBlur = 24; ctx.fillRect(W / 2 - 420 * e, y + 52, 840 * e, 5); ctx.shadowBlur = 0;
+  txt(F.name, W / 2, y, fit(F.name, 104, 940) * lerp(1.25, 1, e), '#fff8ec', { stroke: 14, glow: F.color, glowBlur: 26 });
+  const sub = title.toUpperCase(); txt(sub, W / 2, y + 100, fit(sub, 50, 900, 'Bebas Neue'), F.color, { font: 'Bebas Neue', stroke: 6, alpha: seg(t, t0 + .25, t0 + .6) });
+  ctx.restore();
+}
+function rift(cx, cy, h, open, col, t) { // a jagged tear in the air
+  if (open <= 0) return; const w = 170 * open;
+  ctx.save(); glow(cx, cy, h * .9, hexA(col, .55), col, .7 * open);
+  const edge = side => { const pts = []; for (let i = 0; i <= 16; i++) { const v = i / 16, yy = cy - h / 2 + v * h, bw = Math.sin(v * Math.PI) * w; pts.push([cx + side * (bw + (rnd(i * 7 + side + Math.floor(t * 12)) - .5) * 26 * open), yy]); } return pts; };
+  const L = edge(-1), R = edge(1).reverse();
+  ctx.beginPath(); [...L, ...R].forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.closePath();
+  ctx.fillStyle = '#05030c'; ctx.fill();
+  ctx.save(); ctx.clip(); for (let i = 0; i < 14; i++) { const ph = (t * .8 + rnd(i)) % 1; ctx.strokeStyle = hexA(col, .5 * (1 - ph)); ctx.lineWidth = 4; ctx.beginPath(); ctx.ellipse(cx, cy, w * (1.2 - ph), h * .5 * (1.1 - ph), 0, 0, 7); ctx.stroke(); } ctx.restore();
+  ctx.shadowColor = col; ctx.shadowBlur = 40; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = 16; ctx.globalAlpha = .6; ctx.stroke();
+  ctx.restore();
+  for (let i = 0; i < 16; i++) { const ph = (t * 1.4 + rnd(i + 40)) % 1, a = rnd(i + 41) * 6.28; ctx.fillStyle = hexA(col, (1 - ph) * open); ctx.fillRect(cx + Math.cos(a) * (w + ph * 260), cy + Math.sin(a) * h * .5 * (.4 + ph), 8, 8); }
+}
+function sceneArriveA(t, gt) {
+  const D = SP.tl.versions[1] - SP.tl.versions[0], k = t / D;
+  const z = 1.08 + .14 * eInOut(clamp(k)), camX = lerp(-60, 40, eInOut(clamp(k)));
+  ctx.save(); ctx.translate(W / 2, 1250); ctx.scale(z, z); ctx.translate(-W / 2, -1250);
+  bgArena(gt, camX);
+  ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  const rx = 600 - camX * .5, ry = 1000, open = eOut(seg(t, .1, 1.0)) * (1 - eIn(seg(t, D - .7, D - .1)));
+  if (t > .1 && t < .5) flash(.25 * (1 - seg(t, .1, .5)), A.color);
+  rift(rx, ry, 560, open, A.color, gt);
+  // A walks out of the tear toward the camera
+  const kw = seg(t, .9, 2.7), ew = eOut(kw), stand = seg(t, 2.5, 3.0);
+  if (t > .85) {
+    const x = lerp(rx, 470, ew), y = lerp(ry + 240, 1400, ew), sc = lerp(.9, 1.85, ew);
+    const pose = A.flies ? POSE.hover : mixPose(walkPose(t * 7.5, 1 - stand), POSE.guard, eInOut(stand));
+    drawFighter(A, x, y + (A.flies ? Math.sin(gt * 2.4) * 12 : 0), sc, 1, pose, gt, { aura: 0, palm: .4 * stand, yaw: lerp(.9, 1.3, ew), alpha: clamp((t - .85) / .25) });
+    if (A.look.orbs) orbs(x, y - 330 * sc / 1.7, 140 * sc / 1.7, gt, 9, stand, 14);
+  }
+  // dust kicked up where they step
+  for (let i = 0; i < 26; i++) { const ph = (gt * .5 + rnd(i + 5)) % 1; ctx.fillStyle = `rgba(230,220,250,${.18 * (1 - ph) * kw})`; ctx.beginPath(); ctx.arc(380 + rnd(i) * 300 + ph * 80, 1410 - ph * 120, 14 + 30 * ph, 0, 7); ctx.fill(); }
+  ctx.restore();
+  letterbox(seg(t, 0, .45));
+  placeCard(SP.story.a.home, t, .35);
+  titleCard(A, SP.story.a.title, t, 1.5);
+  caption(SP.story.a.line, .15, D - .05, t, 1730);
+}
+function sceneArriveB(t, gt) {
+  const D = SP.tl.stats[1] - SP.tl.stats[0], k = t / D, tl = B.flies ? 1.3 : 1.05; // touchdown time
+  const imp = t - tl, shake = imp > 0 && imp < .5 ? (1 - imp / .5) * 26 : 0;
+  const z = 1.18 - .1 * eOut(clamp(k)), camX = lerp(40, -30, eInOut(clamp(k)));
+  ctx.save(); ctx.translate((rnd(Math.floor(gt * 30)) - .5) * shake, (rnd(Math.floor(gt * 30) + 7) - .5) * shake);
+  ctx.translate(W / 2, 1250); ctx.scale(z, z); ctx.translate(-W / 2, -1250);
+  bgArena(gt, camX);
+  ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); ctx.restore();
+  // A waits in the background, already on the battleground
+  drawFighter(A, 230, 1310, 1.05, 1, A.flies ? POSE.hover : POSE.guard, gt, { aura: 0, yaw: .7, alpha: .85 });
+  const x = 650, gy = 1420;
+  if (B.flies) { // slow descent through a beam of light
+    const kd = eOut(seg(t, 0, tl)), y = lerp(-200, gy - 60, kd) + (t > tl ? Math.sin(gt * 2.4) * 12 : 0);
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; const g = ctx.createLinearGradient(x - 160, 0, x + 160, 0); g.addColorStop(0, hexA(B.color, 0)); g.addColorStop(.5, hexA(B.color, .35 * (1 - seg(t, tl + .4, tl + 1.4)))); g.addColorStop(1, hexA(B.color, 0)); ctx.fillStyle = g; ctx.fillRect(x - 160, 0, 320, gy); ctx.restore();
+    drawFighter(B, x, y, 1.85, -1, POSE.hover, gt, { aura: 0, palm: .5, yaw: 1.25, spin: (1 - kd) * 1.5 });
+    if (B.look.orbs) orbs(x, y - 360, 150, gt, 9, kd, 14);
+  } else { // fast fall into a superhero landing, then stand up
+    const kf = eIn(seg(t, .1, tl)), y = t < tl ? lerp(-500, gy, kf) : gy;
+    const rise = eInOut(seg(t, tl + .55, tl + 1.3)), land = t < tl ? POSE.hover : mixPose(POSE.kneel, POSE.guard, rise);
+    const sq = imp > 0 && imp < .3 ? 1 - .14 * Math.sin(imp / .3 * Math.PI) : 1;
+    if (t > .1 && t < tl) { ctx.save(); ctx.globalAlpha = .5; for (let i = 0; i < 10; i++) { ctx.fillStyle = hexA(B.color, .5); ctx.fillRect(x - 90 + rnd(i) * 180, y - 900 - rnd(i + 1) * 300, 6, 500 + rnd(i + 2) * 300); } ctx.restore(); }
+    drawFighter(B, x, y, 1.85, -1, land, gt, { aura: 0, palm: .5 * rise, yaw: 1.2, squash: sq, roll: t < tl ? -Math.PI * (1 - kf) : 0 });
+    if (imp > 0) { // shockwave, crater, debris
+      const ks = seg(imp, 0, .7); ctx.save(); ctx.globalAlpha = 1 - ks; ctx.strokeStyle = '#fff8ec'; ctx.lineWidth = 12 * (1 - ks) + 2; ctx.beginPath(); ctx.ellipse(x, gy, 60 + 520 * eOut(ks), 18 + 110 * eOut(ks), 0, 0, 7); ctx.stroke();
+      ctx.strokeStyle = B.color; ctx.lineWidth = 6; ctx.beginPath(); ctx.ellipse(x, gy, 40 + 380 * eOut(ks), 12 + 80 * eOut(ks), 0, 0, 7); ctx.stroke(); ctx.restore();
+      ctx.save(); ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.lineWidth = 5; for (let i = 0; i < 9; i++) { const a = rnd(i + 60) * Math.PI * 2, l = 90 + rnd(i + 61) * 200; ctx.beginPath(); ctx.moveTo(x, gy); ctx.lineTo(x + Math.cos(a) * l * .55, gy + Math.sin(a) * l * .16); ctx.lineTo(x + Math.cos(a + .2) * l, gy + Math.sin(a + .2) * l * .3); ctx.stroke(); } ctx.restore();
+      for (let i = 0; i < 18; i++) { const kk = seg(imp, 0, 1.1), a = -Math.PI * (.1 + .8 * rnd(i + 80)), v = 500 + 700 * rnd(i + 81); const dx = Math.cos(a) * v * kk, dy = Math.sin(a) * v * kk + 1400 * kk * kk; if (gy + dy > gy + 30) continue; ctx.fillStyle = '#2a2140'; ctx.fillRect(x + dx, gy + dy, 14 + 12 * rnd(i), 12 + 10 * rnd(i + 3)); }
+      smokePuff(x - 150, gy - 10, seg(imp, 0, 1.2), 1.1, 3); smokePuff(x + 150, gy - 10, seg(imp, .05, 1.25), 1.1, 9);
+    }
+  }
+  ctx.restore();
+  if (imp > 0 && imp < .15) flash(.6 * (1 - imp / .15));
+  letterbox(1);
+  placeCard(SP.story.b.home, t, .2);
+  titleCard(B, SP.story.b.title, t, tl + .6);
+  caption(SP.story.b.line, .2, D - .05, t, 1730);
+}
+
 // Face-off: the calm before the fight. Slow push-in, wind, an anime eye-lock, auras building.
 function sceneFaceoff(t, gt) {
   const D = SP.tl.faceoff[1] - SP.tl.faceoff[0], k = t / D;
@@ -853,7 +947,7 @@ function sceneColdOpen(t, gt) {
   txt(B.short, W / 2, 1500, fit(B.short, 110, 900), B.color, { stroke: 14, skew: -.15, alpha: seg(t, .35, .55) });
 }
 function buildTL(tl) { // spec.tl → scene table; the fight plays its 22 beat-units at tl.fs seconds each
-  TL = [[...tl.hook, sceneColdOpen], [...tl.versions, sceneVersions], [...tl.stats, sceneStats], [...tl.faceoff, sceneFaceoff],
+  TL = [[...tl.hook, sceneColdOpen], [...tl.versions, tl.story && SP.story ? sceneArriveA : sceneVersions], [...tl.stats, tl.story && SP.story ? sceneArriveB : sceneStats], [...tl.faceoff, sceneFaceoff],
     [...tl.fight, (t, gt) => sceneFight(t / tl.fs, gt)], [...tl.verdict, t => sceneVerdict(tl.verdictShort ? pw(t, [[0, 0], [2.3, 2.6], [4.4, 6.0], [5.6, 7.2], [6.6, 9]]) : t)]];
 }
 let DURATION = 52, BASE = 52, WARP = null;

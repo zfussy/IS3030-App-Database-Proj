@@ -33,9 +33,9 @@ About 1.5 min per video on a 4-core CPU.
 ## Story structure (timeline in `lib/script.js → TL`)
 | Seconds | Beat |
 |---|---|
-| 0–3.5 | Hook: "What if X fought Y?" |
-| 3.5–7 | Which versions |
-| 7–11.5 | Quick stat summary ending in a neutral "ON PAPER" call (it never spoils the winner) |
+| 0–3.5 | Cold open (1.5s of the clash, "WHO WINS?") + hook: "What if X fought Y? They were never supposed to meet." |
+| 3.5–7 | **Arrival A** (cinematic): letterbox, a rift tears open in X's home world (`lib/story.js`), X walks out; movie title card |
+| 7–11.5 | **Arrival B**: Y crashes down in a superhero landing (shockwave, debris, shake) or descends from the sky if they fly; title card |
 | 11.5–15 | **Face-off**: slow push-in, wind, an anime eye-lock, auras building, a tension line |
 | 15–44.7 | **The fight**: 22 beats played at 1.35× so every move winds up before it lands |
 | 44.7–53.7 | Verdict, reasons, "could it flip?", call to action |
@@ -62,8 +62,11 @@ Every fight has a keyframed camera (push-ins on hits, pans toward whoever is act
 letterbox bars in the final round, afterimage trails on dashes, and ground shockwaves on impacts.
 
 ## Narration
-* `lib/script.js` writes one spoken line per beat (hook, versions, the "on paper" summary, the face-off, every fight subtitle, verdict, CTA),
+* `lib/script.js` writes one spoken line per beat (hook, the two arrival lines, the face-off, every fight subtitle, verdict, CTA),
   made speakable (e.g. "10/10" → "10 out of 10", "FTL" → "faster than light").
+* **Pronunciation dictionary** (`PRON` in `lib/script.js`): names the TTS gets wrong are respelled for the voice only
+  (Luffy → "Loofy", Itachi, Madara, Ichigo, Saitama, Kamehameha, Rasengan, Mjolnir, Bankai, …); subtitles keep the real
+  spelling. Check a new name with Kokoro's phonemizer before adding it.
 * `lib/narrate.py` voices each line with **Kokoro** (open-source neural TTS, runs locally, free, unlimited; a michael/fenrir
   blend at 1.18× speed), caching each line.
 * **The voice drives the timeline**: if a line needs longer than its beat, that beat is time-stretched (slight slow-mo)

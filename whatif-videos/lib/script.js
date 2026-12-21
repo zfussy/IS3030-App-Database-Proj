@@ -7,6 +7,7 @@
 //  before they land) → verdict. Narration can stretch any beat further (lib/narrate.py).
 // =====================================================================
 const S = require('./scaling');
+const STORY = require('./story');
 
 function rng(seedStr) { // deterministic per matchup
   let h = 2166136261; for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -14,7 +15,7 @@ function rng(seedStr) { // deterministic per matchup
 }
 const FS = 1.35;                       // fight pacing: 1 beat-unit = 1.35 s
 const FIGHT0 = 15, FIGHT_LEN = 22 * FS, VERDICT0 = FIGHT0 + FIGHT_LEN;
-const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 6.6], fs: FS, end: VERDICT0 + 6.6, coldOpen: true, verdictShort: true };
+const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 6.6], fs: FS, end: VERDICT0 + 6.6, coldOpen: true, verdictShort: true, story: true };
 const FT = x => FIGHT0 + x * FS;        // fight beat-unit → timeline seconds
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const star = s => s.split(' ').map(w => `*${w}*`).join(' '); // highlight every word of a name
@@ -39,14 +40,31 @@ function buildSpec(a, b, episode = 1) {
 
   // ---------- hook ----------
   const hooks = [
-    `Everyone argues about this one. Let's *settle* it.`,
-    `Not a popularity contest. *Pure* *power* *scaling.*`,
-    `One of them doesn't survive the *first* *minute.*`,
-    `The comments have been *fighting* about this. Here's the *real* answer.`,
-    `Hype doesn't win fights. *Feats* *do.*`,
+    `Two worlds. One fight. *No* *rematch.*`,
+    `They were never supposed to *meet.*`,
+    `One rift. Two legends. Only one *walks* *away.*`,
+    `Different universes. Same *battlefield.*`,
+    `Tonight, two worlds *collide.*`,
   ];
-  const closeHooks = [`This one is *closer* than you think.`, `Honestly? This one is a *nail-biter.*`];
+  const closeHooks = [`This one goes down to the *last* *hit.*`, `Two legends. And this one is *close.*`];
   const hook = v.close ? pick(r, closeHooks) : pick(r, hooks);
+  // ---------- cinematic intro: how they end up in the same place ----------
+  const sa = STORY[a.id] || { title: a.name.toLowerCase(), home: 'another world' }, sb = STORY[b.id] || { title: b.name.toLowerCase(), home: 'another world' };
+  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
+  const linesA = [
+    `In ${sa.home}, the air starts to crack. ${a.short}, ${sa.title}, steps through.`,
+    `Far away, in ${sa.home}, a rift tears open. ${a.short} doesn't hesitate.`,
+    `${cap(sa.home)}. A portal opens... and ${a.short}, ${sa.title}, walks right in.`,
+  ];
+  const linesB = b.look.flies ? [
+    `Then the sky lights up. ${b.short}, ${sb.title}, descends from ${sb.home}.`,
+    `From ${sb.home}, ${b.short} answers the call... and drops out of the sky.`,
+  ] : [
+    `Then the ground shakes. ${b.short}, ${sb.title}, has arrived.`,
+    `Across the rift, ${b.short} hits the ground. ${cap(sb.title)}.`,
+    `A second rift. ${b.short}, ${sb.title}, crashes down from ${sb.home}.`,
+  ];
+  const story = { a: { title: sa.title, home: sa.home, line: pick(r, linesA) }, b: { title: sb.title, home: sb.home, line: pick(r, linesB) } };
 
   // ---------- fight captions (fight-local seconds 0–22) ----------
   const o = L.moves.open, wd1 = W.moves.def[0], wd2 = W.moves.def[1] || W.moves.def[0];
@@ -158,7 +176,7 @@ function buildSpec(a, b, episode = 1) {
     rules: 'Random encounter · No prep · Fight to KO',
     disclaimer: 'Fan-made power-scaling analysis. Not affiliated with any rights holder.',
     a: pub(a), b: pub(b), winner: wSide, verdictInfo: v,
-    tl: TL, stats, winsW, paper, faceoff, fight,
+    tl: TL, stats, winsW, paper, faceoff, fight, story,
     verdict: { odds: v.odds, reasons: shortReasons, flip, cta: pick(r, ctas) },
   };
   spec.cues = cues(spec);
@@ -169,6 +187,13 @@ function buildSpec(a, b, episode = 1) {
 
 // ---------- narration: one spoken line per beat, timed to the subtitles ----------
 // Each line: { t: start (s), end: latest it should finish, text: spoken text, tag: v4 delivery tag }
+// Pronunciations, checked against the TTS phonemizer output (kokoro / espeak)
+const PRON = [['Luffy', 'Loofy'], ['Itachi', 'Itahchi'], ['Madara', 'Mahdahrah'], ['Ichigo', 'Eecheego'], ['Saitama', 'Sightahma'], ['Garou', 'Gahroh'],
+  ['Levi', 'Leevye'], ['Frieren', 'Freeren'], ['Yhwach', 'Yoohahbah'], ['Grogu', 'Grohgoo'], ['Kamehameha', 'Kah meh hah meh hah'], ['Rasengan', 'Rahsengahn'],
+  ['Sharingan', 'Shahreengahn'], ['Mjolnir', 'Myoalneer'], ['Tsukuyomi', 'Tsookooyohmee'], ['Haki', 'Hahkee'], ['Bankai', 'Bahnkye'], ['Shikai', 'Sheekye'],
+  ['Jinchuriki', 'Jinchooreekee'], ['Kanabo', 'Kahnahboh'], ['Susanoo', 'Soosahnoh'], ['Amaterasu', 'Ahmahtehrahsoo'], ['Tanjiro', 'Tahnjeeroh'], ['Eren', 'Ehren'],
+  ['Giri', 'Geary'], ['Jin-Woo', 'Jin Woo'], ['Bagua', 'Bah gwah']];
+function speakNames(s) { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); for (const [w, r] of PRON) s = s.replace(new RegExp(`\\b${w}\\b`, 'gi'), r); return s; }
 function say(s) { // make on-screen text speakable
   return s.replace(/\*/g, '')
     .replace(/\(100% OUTPUT\)/gi, 'at a hundred percent output')
@@ -180,11 +205,11 @@ function say(s) { // make on-screen text speakable
     .replace(/\bvs\b\.?/gi, 'versus').replace(/\s+/g, ' ').trim();
 }
 function narration(spec, a, b, W, L, v) {
-  const N = [], add = (t, end, text, tag = '') => N.push({ t, end, text: say(text), tag });
+  const N = [], add = (t, end, text, tag = '') => N.push({ t, end, text: speakNames(say(text)), tag });
   const T = spec.tl, V = T.verdict[0];
   add(0.1, T.hook[1] - .05, `What if ${a.short} fought ${b.short}? ${spec.hook}`, '[excited]');
-  add(T.versions[0] + .05, T.versions[1] - .05, `${a.short}: ${a.version[0]}. ${b.short}: ${b.version[0]}.`);
-  add(T.stats[0] + .3, T.stats[1] - .05, spec.paper.say);
+  add(T.versions[0] + .15, T.versions[1] - .05, spec.story.a.line, '[serious]');
+  add(T.stats[0] + .2, T.stats[1] - .05, spec.story.b.line, '[serious]');
   add(T.faceoff[0] + .4, T.faceoff[1] - .1, spec.faceoff, '[whispers]');
   spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, i === 8 ? '[shouting]' : i >= 6 ? '[intense]' : ''));
   add(V + .3, V + 2.2, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
@@ -206,12 +231,10 @@ function cues(spec) {
   const addF = (x, type, extra = {}) => add(FT(x), type, extra.dur ? { ...extra, dur: extra.dur * FS } : extra); // fight beat-units
   // hook
   add(0, 'impact'); add(.05, 'boom'); add(.75, 'hit'); add(.78, 'debris'); add(1.45, 'slam'); add(1.5, 'whoosh'); add(1.85, 'boom'); add(2.08, 'whoosh'); add(2.69, 'tick');   // cold open, then title card
-  // versions
-  add(T.versions[0], 'slam'); add(T.versions[0] + .3, 'whoosh'); add(T.versions[0] + .9, 'whoosh'); add(T.versions[0] + 1.85, 'stamp');
-  // stat summary
-  add(T.stats[0], 'slam');
-  for (let i = 0; i < 6; i++) add(T.stats[0] + .3 + i * .35, 'swish');
-  add(T.stats[0] + 3.0, 'stamp');
+  // arrival A: a rift cracks open, the fighter walks out, title card
+  add(T.versions[0], 'riser', { dur: .9 }); add(T.versions[0] + .9, 'boom'); add(T.versions[0] + 1.0, 'charge'); add(T.versions[0] + 1.6, 'stamp');
+  // arrival B: drops from the sky, superhero landing, title card
+  add(T.stats[0] + .1, 'whoosh'); add(T.stats[0] + .95, 'impact'); add(T.stats[0] + 1.0, 'boom'); add(T.stats[0] + 1.02, 'debris'); add(T.stats[0] + 1.8, 'stamp');
   // face-off: low boom, wind, slow riser into ROUND 1
   add(T.faceoff[0], 'boom'); add(T.faceoff[0] + .2, 'scan', { dur: 3 }); add(T.faceoff[0] + 1.9, 'whoosh'); add(T.faceoff[1] - 2.6, 'riser', { dur: 2.6 });
   // fight: generic per-kind sounds
