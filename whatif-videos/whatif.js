@@ -38,7 +38,7 @@ function makeSpec(a, b, record = true) {
 }
 
 async function render(spec, opts = {}) {
-  const fps = opts.fps || 30;
+  const fps = opts.fps || 60;   // 60fps: smoother motion on phones (TikTok plays 60fps uploads)
   const { chromium } = require('playwright');
   const base = path.join(OUT, `${String(spec.episode).padStart(3, '0')}-${spec.id}`);
   const audio = base + '.wav', final = base + '.mp4', ndir = path.join(OUT, 'narration', spec.id);

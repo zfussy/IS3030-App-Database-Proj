@@ -30,6 +30,7 @@ const eBack = k => { const c1 = 1.9, c3 = c1 + 1; return 1 + c3 * Math.pow(k - 1
 const rnd = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const inWin = (t, a, b) => t >= a && t < b;
 const shade = (hex, f) => { if (!hex || hex[0] !== '#') return hex; const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); const m = v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f))); return `rgb(${m(n >> 16 & 255)},${m(n >> 8 & 255)},${m(n & 255)})`; };
+const shakeN = (t, seed) => .5 * Math.sin(t * 47 + seed) + .3 * Math.sin(t * 29.3 + seed * 2.1) + .2 * Math.sin(t * 71.7 + seed * 3.7);
 const hexA = (hex, a) => { const h = hex.replace('#', ''); const n = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${a})`; };
 
 function measure(s, size, font = 'Anton') { ctx.font = `${size}px ${font}`; return ctx.measureText(s).width; }
@@ -328,8 +329,8 @@ function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
   ctx.rotate(pose.lean);
   const hipY = -130 + pose.crouch;
   if (opt.aura) for (let i = 0; i < 3; i++) {
-    ctx.save(); ctx.globalAlpha *= opt.aura * (.22 + .1 * i); ctx.fillStyle = L.aura || F.color; ctx.shadowColor = L.aura || F.color; ctx.shadowBlur = 40; ctx.beginPath();
-    for (let j = 0; j <= 24; j++) { const a = j / 24 * 6.2832, rr = (160 + 30 * i) + 30 * Math.sin(a * 5 + t * 12 + i) * (a > Math.PI ? 1.6 : .6); ctx.lineTo(Math.sin(a) * rr * .8 * bulk, hipY - 50 + Math.cos(a) * rr * 1.3); }
+    ctx.save(); ctx.globalAlpha *= opt.aura * (.13 + .06 * i); ctx.fillStyle = L.aura || F.color; ctx.shadowColor = L.aura || F.color; ctx.shadowBlur = 60; ctx.beginPath();
+    for (let j = 0; j <= 32; j++) { const a = j / 32 * 6.2832, rr = (112 + 18 * i) + 16 * Math.sin(a * 4 + t * 5 + i) * (a > Math.PI ? 1.4 : .5); ctx.lineTo(Math.sin(a) * rr * .72 * bulk, hipY - 60 + Math.cos(a) * rr * 1.45); }
     ctx.fill(); ctx.restore();
   }
   if (opt.aura > .5 && !opt.silhouette) { ctx.save(); ctx.fillStyle = L.aura || F.color; ctx.shadowColor = L.aura || F.color; ctx.shadowBlur = 10;
@@ -574,7 +575,7 @@ function sceneArriveB(t, gt) {
   const D = SP.tl.stats[1] - SP.tl.stats[0], k = t / D, tl = B.flies ? 1.3 : 1.05; // touchdown time
   const imp = t - tl, shake = imp > 0 && imp < .5 ? (1 - imp / .5) * 26 : 0;
   const z = 1.18 - .1 * eOut(clamp(k)), camX = lerp(40, -30, eInOut(clamp(k)));
-  ctx.save(); ctx.translate((rnd(Math.floor(gt * 30)) - .5) * shake, (rnd(Math.floor(gt * 30) + 7) - .5) * shake);
+  ctx.save(); ctx.translate(shakeN(gt, 0) * shake * .9, shakeN(gt, 7) * shake * .9);
   ctx.translate(W / 2, 1250); ctx.scale(z, z); ctx.translate(-W / 2, -1250);
   bgArena(gt, camX);
   ctx.save(); ctx.globalAlpha = .35; ctx.fillStyle = '#05040a'; ctx.fillRect(0, 0, W, H); ctx.restore();
@@ -588,7 +589,7 @@ function sceneArriveB(t, gt) {
     if (B.look.orbs) orbs(x, y - 360, 150, gt, 9, kd, 14);
   } else { // fast fall into a superhero landing, then stand up
     const kf = eIn(seg(t, .1, tl)), y = t < tl ? lerp(-500, gy, kf) : gy;
-    const rise = eInOut(seg(t, tl + .55, tl + 1.3)), land = t < tl ? POSE.hover : mixPose(POSE.kneel, POSE.guard, rise);
+    const rise = eInOut(seg(t, tl + .55, tl + 1.3)), land = t < tl ? mixPose(POSE.hover, POSE.kneel, eIn(seg(t, tl - .25, tl))) : mixPose(POSE.kneel, POSE.guard, rise);
     const sq = imp > 0 && imp < .3 ? 1 - .14 * Math.sin(imp / .3 * Math.PI) : 1;
     if (t > .1 && t < tl) { ctx.save(); ctx.globalAlpha = .5; for (let i = 0; i < 10; i++) { ctx.fillStyle = hexA(B.color, .5); ctx.fillRect(x - 90 + rnd(i) * 180, y - 900 - rnd(i + 1) * 300, 6, 500 + rnd(i + 2) * 300); } ctx.restore(); }
     drawFighter(B, x, y, 1.85, -1, land, gt, { aura: 0, palm: .5 * rise, yaw: 1.2, squash: sq, roll: t < tl ? -Math.PI * (1 - kf) : 0 });
@@ -643,7 +644,7 @@ function sceneFaceoff(t, gt) {
   }
   caption(SP.faceoff, .3, D - .1, t);
 }
-function sceneFight(t, gt) {
+function fightState(t, gt) { // pure: where everyone is and how they stand at fight-time t (no drawing)
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a';
   const F = { a: A, b: B };
   const base = { a: [280, A.flies ? 1020 : 1300], b: [800, B.flies ? 1020 : 1300] };
@@ -734,14 +735,40 @@ function sceneFight(t, gt) {
   if ((u.move.kind === 'rush' || u.move.kind === 'slash') && inWin(t, 17.3, 17.75)) st[wS].spin = TAU * 2 * eIn(seg(t, 17.3, 17.75));                // tornado rush
   if (t >= 18) {                                                                                                                                      // K.O.: launched, tumbles, lands flat
     const away = lS === 'a' ? -1 : 1, kt = seg(t, 18.0, 19.3);
-    st[lS].alpha = 1; st[lS].pose = t < 19.3 ? POSE.hurt : POSE.idle;
-    st[lS].x = base[lS][0] + away * 140 * eOut(kt); st[lS].y = 1300 - 520 * Math.sin(kt * Math.PI) * (1 - kt * .35);
+    st[lS].alpha = 1; st[lS].aura = .4 * (1 - seg(t, 18.0, 18.6)); st[lS].pose = t < 19.3 ? POSE.hurt : POSE.idle;
+    st[lS].x = base[lS][0] + away * 140 * eOut(kt); st[lS].y = 1300 + 204 * kt * kt - 520 * Math.sin(kt * Math.PI) * (1 - kt * .35);   // ends exactly where the body lies flat (no pop at 19.3)
     st[lS].roll = -(TAU * 3 * eOut(kt)) - Math.PI / 2 * eOut(kt);
     if (t >= 19.3) { st[lS].roll = -Math.PI / 2; st[lS].y = 1300 + 120 * 1.7; st[lS].squash = 1 - .2 * Math.sin(seg(t, 19.3, 19.55) * Math.PI); }
     const kv = seg(t, 18.5, 19.3); st[wS].spin = TAU * eInOut(kv); st[wS].yaw = lerp(.62, 1.25, eOut(seg(t, 19.1, 19.6)));                        // victory spin, then faces camera
     if (t >= 19.3) { st[wS].pose = blend(POSE.idle, POSE.raise, eBack(seg(t, 19.3, 19.6))); st[wS].squash = 1 + .1 * Math.sin(seg(t, 19.3, 19.7) * Math.PI); }
   }
 
+  return { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU };
+}
+// Fluid motion: the choreography switches key poses instantly; sample it at nearby times and blend with a
+// gaussian window so every pose change, lunge, spin and knock-back eases over a few frames instead of snapping.
+function smoothFight(t, gt, cur) {
+  const SIG = .055, N = 5, fs = (SP.tl && SP.tl.fs) || 1, acc = {}, wsum = {};
+  for (let k = -N; k <= N; k++) {
+    const dt = k * SIG * .45, ts = clamp(t + dt, 0, 21.999), w = Math.exp(-(dt * dt) / (2 * SIG * SIG));
+    const S = k === 0 ? cur : fightState(ts, gt + (ts - t) * fs).st;
+    for (const sd of ['a', 'b']) {
+      const q = S[sd], a = acc[sd] || (acc[sd] = { pose: {} }); wsum[sd] = (wsum[sd] || 0) + w;
+      for (const key of ['x', 'y', 'spin', 'roll', 'squash', 'alpha', 'aura', 'palm']) a[key] = (a[key] || 0) + w * (q[key] ?? cur[sd][key] ?? 0);
+      a.yaw = (a.yaw || 0) + w * (q.yaw ?? .62);
+      for (const key in cur[sd].pose) a.pose[key] = (a.pose[key] || 0) + w * (q.pose[key] ?? cur[sd].pose[key]);
+    }
+  }
+  const out = {};
+  for (const sd of ['a', 'b']) { const a = acc[sd], W0 = wsum[sd], o2 = { ...cur[sd], pose: {} };
+    for (const key of ['x', 'y', 'spin', 'roll', 'squash', 'alpha', 'aura', 'palm', 'yaw']) o2[key] = a[key] / W0;
+    for (const key in a.pose) o2.pose[key] = a.pose[key] / W0;
+    out[sd] = o2; }
+  return out;
+}
+function sceneFight(t, gt) {
+  let { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU } = fightState(t, gt);
+  st = smoothFight(t, gt, st);
   // ---- camera: keyframed push-ins, pans toward whoever is acting, dutch tilt on the finisher ----
   const fxOf = who => who === 'mid' ? (base.a[0] + base.b[0]) / 2 : base[who][0];
   const KF = [[0, 1.14, 'mid', 0], [.3, 1, 'mid', 0], [1.9, 1.1, o.by, 0], [2.1, 1.2, oT, -.02], [3.6, 1.04, 'mid', 0],
@@ -755,7 +782,7 @@ function sceneFight(t, gt) {
   cx = clamp(cx, W / 2 / cz, W - W / 2 / cz);
   const CY = 1000;
   ctx.save();
-  ctx.translate((rnd(Math.floor(gt * 30)) - .5) * shake, (rnd(Math.floor(gt * 30) + 9) - .5) * shake);
+  ctx.translate(shakeN(gt, 0) * shake * .9, shakeN(gt, 9) * shake * .9);
   ctx.translate(W / 2, CY); ctx.scale(cz, cz); ctx.rotate(cr); ctx.translate(-cx, -CY);
   bgArena(gt, Math.sin(t * .5) * 30 + (cx - W / 2) * .3);
   const Wf = F[wS];
@@ -910,7 +937,7 @@ function sceneVerdict(t) {
   bgSplit(t + 43);
   ctx.save(); ctx.globalAlpha = .5; sunburst(t, W / 2, 900, hexA(Wn.color, .35), 32); ctx.restore();
   const rise = eOut(seg(t, 0, .6)), fy = lerp(2100, 1640, rise);
-  drawFighter(Wn, W / 2, fy, 1.75, 1, blend(POSE.idle, POSE.raise, eBack(seg(t, .5, .9))), t + 43, { aura: 1, palm: 1, yaw: 1.45, spin: Math.PI * 2 * eOut(seg(t, 0, .7)), squash: 1 + .08 * Math.sin(seg(t, .55, .95) * Math.PI) });
+  drawFighter(Wn, W / 2, fy, 1.75, 1, blend(POSE.idle, POSE.raise, eOut(seg(t, .45, 1.15))), t + 43, { aura: 1, palm: 1, yaw: 1.45, spin: Math.PI * 2 * eOut(seg(t, 0, .7)), squash: 1 + .08 * Math.sin(seg(t, .55, .95) * Math.PI) });
   if (Wn.look.orbs) orbs(W / 2, fy - 380, 170, t, 9, 1, 18);
   txt('WINNER', W / 2, 220, 140, '#ffe14a', { stroke: 18, scale: eBack(seg(t, .3, .55)) + .01, chroma: 6 * (1 - seg(t, .55, 1)) });
   txt(Wn.short, W / 2, 400, fit(Wn.short, 200, 980), Wn.color, { stroke: 24, scale: eBack(seg(t, .8, 1.05)) + .01, glow: Wn.color, glowBlur: 50, skew: -.12 });
