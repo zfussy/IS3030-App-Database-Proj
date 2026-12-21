@@ -8,6 +8,8 @@
 // =====================================================================
 const S = require('./scaling');
 const STORY = require('./story');
+const SCENARIOS = require('./scenarios');
+const DIALOGUE = require('./dialogue');
 
 function rng(seedStr) { // deterministic per matchup
   let h = 2166136261; for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -38,62 +40,55 @@ function buildSpec(a, b, episode = 1) {
   ];
   const winsW = stats.filter(s => (W === a ? s.a > s.b : s.b > s.a)).length;
 
-  // ---------- hook ----------
-  const hooks = [
-    `Two worlds. One fight. *No* *rematch.*`,
-    `They were never supposed to *meet.*`,
-    `One rift. Two legends. Only one *walks* *away.*`,
-    `Different universes. Same *battlefield.*`,
-    `Tonight, two worlds *collide.*`,
-  ];
-  const closeHooks = [`This one goes down to the *last* *hit.*`, `Two legends. And this one is *close.*`];
-  const hook = v.close ? pick(r, closeHooks) : pick(r, hooks);
-  // ---------- cinematic intro: how they end up in the same place ----------
+  // ---------- scenario: why they meet, and where (rotates by episode so the feed stays varied) ----------
+  const SC = SCENARIOS[episode % SCENARIOS.length];
   const sa = STORY[a.id] || { title: a.name.toLowerCase(), home: 'another world' }, sb = STORY[b.id] || { title: b.name.toLowerCase(), home: 'another world' };
   const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-  const linesA = [
-    `In ${sa.home}, the air starts to crack. ${a.short}, ${sa.title}, steps through.`,
-    `Far away, in ${sa.home}, a rift tears open. ${a.short} doesn't hesitate.`,
-    `${cap(sa.home)}. A portal opens... and ${a.short}, ${sa.title}, walks right in.`,
+  const fill = tpl => tpl.replace(/\{A\}/g, a.short).replace(/\{B\}/g, b.short).replace(/\{W\}/g, W.short).replace(/\{L\}/g, L.short)
+    .replace(/\{homeA\}/g, sa.home).replace(/\{homeB\}/g, sb.home).replace(/\{titleA\}/g, sa.title).replace(/\{titleB\}/g, sb.title).replace(/\{TitleB\}/g, cap(sb.title));
+  const hook = fill(pick(r, SC.hook));
+  const story = { scenario: SC.id, title: SC.title, place: SC.place,
+    a: { title: sa.title, home: sa.home, line: fill(pick(r, SC.introA)) },
+    b: { title: sb.title, home: sb.home, line: fill(pick(r, b.look.flies ? SC.introB.fly : SC.introB.land)) } };
+  // ---------- dialogue: the fighters speak for themselves ----------
+  const DA = DIALOGUE(a.id), DB = DIALOGUE(b.id), DW = DIALOGUE(W.id), DL = DIALOGUE(L.id);
+  const threat = (Dx, opp) => Dx.mute ? { text: pick(r, Dx.act) } : { text: pick(r, Dx.threat).replace(/\{o\}/g, opp.short) };
+  const faceoffLines = [
+    { t0: .15, t1: 1.2, text: fill(pick(r, SC.faceoff)) },
+    { t0: 1.2, t1: 2.35, ...threat(DA, b), who: DA.mute ? undefined : 'a' },
+    { t0: 2.35, t1: 3.45, ...threat(DB, a), who: DB.mute ? undefined : 'b' },
   ];
-  const linesB = b.look.flies ? [
-    `Then the sky lights up. ${b.short}, ${sb.title}, descends from ${sb.home}.`,
-    `From ${sb.home}, ${b.short} answers the call... and drops out of the sky.`,
-  ] : [
-    `Then the ground shakes. ${b.short}, ${sb.title}, has arrived.`,
-    `Across the rift, ${b.short} hits the ground. ${cap(sb.title)}.`,
-    `A second rift. ${b.short}, ${sb.title}, crashes down from ${sb.home}.`,
-  ];
-  const story = { a: { title: sa.title, home: sa.home, line: pick(r, linesA) }, b: { title: sb.title, home: sb.home, line: pick(r, linesB) } };
+  const epilogue = fill(pick(r, SC.epilogue));
 
   // ---------- fight captions (fight-local seconds 0–22) ----------
   const o = L.moves.open, wd1 = W.moves.def[0], wd2 = W.moves.def[1] || W.moves.def[0];
   const big = L.moves.big, ult = W.moves.ult;
   const opener = [
-    `${L.short} opens with ${star(o.name)}.`,
-    `${L.short} strikes first: ${star(o.name)}!`,
-    `No warm-up. ${L.short} fires ${star(o.name)}.`,
+    `${L.short} moves first. ${star(o.name)}.`,
+    `No warning. ${L.short} unleashes ${star(o.name)}!`,
+    `Before the dust even settles: ${star(o.name)}!`,
+    `${L.short} strikes first, and strikes hard. ${star(o.name)}!`,
   ];
   const defLine = {
-    clones: [`...but that was a ${star(wd1.name.replace(/S$/, ''))}. There are hundreds more.`, `Poof. A clone. The real ${W.short} is watching.`],
-    shield: [`${W.short}'s ${star(wd1.name)} eats every hit.`, `${star(wd1.name)}. Not even a scratch.`],
-    dodge: [`${star(wd1.name)}. ${W.short} was never there.`, `Missed. ${W.short} is ${star(S.speedLabel(W.spd).toUpperCase())}.`],
-    tank: [`${W.short} just... takes it. ${star(wd1.name)}.`, `Direct hit. ${W.short} doesn't even blink.`],
+    clones: [`...but that was a ${star(wd1.name.replace(/S$/, ''))}. And there are hundreds more.`, `Smoke clears. A clone. The real ${W.short} was watching the whole time.`],
+    shield: [`${W.short}'s ${star(wd1.name)} swallows every hit.`, `The smoke clears. ${star(wd1.name)}. Not a scratch.`],
+    dodge: [`${star(wd1.name)}. ${W.short} was never there.`, `It hits empty air. ${W.short} is already gone.`],
+    tank: [`${W.short} just... takes it. ${star(wd1.name)}.`, `Direct hit. ${W.short} doesn't even blink.`, `${W.short} lets it land. On purpose.`],
     phase: [`${star(wd1.name)}: it passes straight through.`],
     regen: [`It lands, and ${W.short} heals it in a second. ${star(wd1.name)}.`],
   };
   const speedGap = W.spd - L.spd;
   const counter = v.close
-    ? [`${L.short} lands a clean ${star(L.moves.melee)}! ${W.short} actually felt that.`, `${star(L.moves.melee)} connects! This is a real fight.`]
+    ? [`${L.short} lands a clean ${star(L.moves.melee)}! ${W.short} actually felt that.`, `${star(L.moves.melee)} connects! For the first time, ${W.short} bleeds.`]
     : speedGap >= 1
-      ? [`${W.short} closes the gap: ${star(S.speedLabel(W.spd).toUpperCase())} vs ${S.speedLabel(L.spd).toLowerCase()}.`, `Too slow. ${W.short}'s ${star(W.moves.melee)} lands before ${L.short} can react.`]
-      : [`${W.short} answers with ${star(W.moves.melee)}. ${L.short} goes flying.`, `${star(W.moves.melee)}! ${W.short} hits harder. Way harder.`];
+      ? [`${L.short} never sees it coming. ${star(W.moves.melee)}!`, `Too slow. ${W.short}'s ${star(W.moves.melee)} lands before ${L.short} can even react.`]
+      : [`${W.short} answers with ${star(W.moves.melee)}, and ${L.short} goes flying.`, `${star(W.moves.melee)}! The whole arena feels that one.`];
   const bigLine = [`${L.short} goes all in: ${star(big.name)}.`, `Desperation move: ${star(big.name)}!`, `Everything ${L.short} has: ${star(big.name)}.`];
   const bigDef = {
     clones: [`More clones. ${W.short} isn't even in range.`],
     shield: [`${star(wd2.name)} holds. Zero damage.`, `${W.short} blocks it with ${star(wd2.name)}.`],
     dodge: [`${star(wd2.name)}. Too slow to land.`, `${W.short} sidesteps. ${star(wd2.name)}.`],
-    tank: [`${W.short} walks through it. ${star(wd2.name)}.`, `It hits. Nothing happens. ${star(wd2.name)}.`],
+    tank: [`${W.short} walks straight through it. ${star(wd2.name)}.`, `It hits. And nothing happens. ${star(wd2.name)}.`],
     phase: [`${star(wd2.name)}: nothing to hit.`],
     regen: [`It lands, and ${star(wd2.name)} undoes it.`],
   };
@@ -102,8 +97,8 @@ function buildSpec(a, b, episode = 1) {
   const koLine = v.cantScratch
     ? [`${star(tierW.toUpperCase())} power vs ${tierLd.toLowerCase()} durability. ${star(L.short + ' IS DOWN.')}`]
     : v.close
-      ? [`${L.short} almost had it, but ${star(L.short + ' IS DOWN.')}`, `Closer than expected... ${star(L.short + ' IS DOWN.')}`]
-      : [`${L.short} can't tank ${star(tierW.toUpperCase())} output. ${star(L.short + ' IS DOWN.')}`, `Not even close. ${star(L.short + ' IS DOWN.')}`];
+      ? [`${L.short} was one hit away. But ${star(L.short + ' IS DOWN.')}`, `It could have gone either way... ${star(L.short + ' IS DOWN.')}`]
+      : [`${L.short} can't take ${star(tierW.toUpperCase())} power. ${star(L.short + ' IS DOWN.')}`, `Silence. Then the dust settles. ${star(L.short + ' IS DOWN.')}`];
 
   // choreography style: stomps stay one-sided; close fights trade blows and clash
   const style = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
@@ -113,7 +108,7 @@ function buildSpec(a, b, episode = 1) {
   const clashLine = !clash ? null : clash.type === 'beam'
     ? [`${W.short} answers with ${star(clash.move.name)}. They collide!`, `${star(clash.move.name)} meets it head-on. Neither one gives.`]
     : [`${W.short} meets it head-on! Neither one backs down.`, `Point blank! ${W.short} won't give an inch.`];
-  const exchangeLine = [`They meet in the middle. Blow for blow!`, `Toe to toe! Nobody is backing up.`];
+  const exchangeLine = [`They meet in the middle. Blow for blow!`, `Toe to toe! Neither one takes a step back.`];
   const fight = {
     style, clash,
     opener: { by: L === a ? 'a' : 'b', move: o, def: wd1 },
@@ -123,15 +118,16 @@ function buildSpec(a, b, episode = 1) {
     captions: [
       { t0: 0, t1: 2.2, text: pick(r, opener) },
       { t0: 2.2, t1: 4.0, text: pick(r, defLine[wd1.kind]) },
-      { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : `${W.short} doesn't wait.` },
+      { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : pick(r, [`${W.short} doesn't wait.`, `Now it's ${W.short}'s turn.`, `${W.short} stops being patient.`]) },
       { t0: 5.7, t1: 8.0, text: pick(r, counter) },
-      { t0: 8.0, t1: 10.0, text: pick(r, bigLine) },
+      DL.mute ? { t0: 8.0, t1: 10.0, text: pick(r, bigLine) } : { t0: 8.0, t1: 10.0, text: `${pick(r, [`Take this!`, `Try surviving this!`, `Let's see you block this!`, `Eat this!`])} ${star(cap(big.name.toLowerCase()))}!`, who: L === a ? 'a' : 'b' },
       { t0: 10.0, t1: 13.0, text: clash ? pick(r, clashLine) : pick(r, bigDef[wd2.kind]) },
-      { t0: 13.0, t1: 15.6, text: pick(r, ultLine) },
+      DW.mute ? { t0: 13.0, t1: 15.6, text: `${pick(r, DW.callAct)} ${star(ult.name)}.` } : { t0: 13.0, t1: 15.6, text: `${pick(r, DW.call)} ${star(cap(ult.name.toLowerCase()))}!`, who: wSide },
       { t0: 15.6, t1: 18.0, text: pick(r, v.close
-        ? [`${L.short} throws everything at it with ${star(L.moves.open.name)}...`, `${L.short} fires back! Can it stop this?`]
-        : [`${L.short} panics: ${star(L.moves.open.name)}. Does nothing.`, `${L.short} fires everything. ${star("Doesn't")} ${star('matter.')}`]) },
-      { t0: 18.3, t1: 22.0, text: pick(r, koLine) },
+        ? [`${L.short} throws everything left into ${star(L.moves.open.name)}...`, `${L.short} fires back with everything! Is it enough?`]
+        : [`${L.short} fires ${star(L.moves.open.name)} one last time. It ${star("doesn't")} ${star('matter.')}`, `${L.short} throws everything left. ${star("Doesn't")} ${star('matter.')}`]) },
+      { t0: 18.3, t1: 20.3, text: pick(r, koLine) },
+      DW.mute ? { t0: 20.3, t1: 22.0, text: pick(r, DW.winAct) } : { t0: 20.3, t1: 22.0, text: pick(r, DW.win), who: wSide },
     ],
   };
 
@@ -162,7 +158,7 @@ function buildSpec(a, b, episode = 1) {
   const paper = style === 'close' ? { banner: 'ON PAPER: DEAD EVEN', say: `On paper, these two are dead even. So it comes down to the fight.` }
     : style === 'stomp' ? { banner: 'ON PAPER: A MISMATCH?', say: `On paper, this looks lopsided. But let's see it play out.` }
       : { banner: 'ON PAPER: ONE HAS THE EDGE', say: `On paper, one of them has the edge. But fights aren't won on paper.` };
-  const faceoff = style === 'close'
+  const faceoffOld = style === 'close'
     ? pick(r, [`Neither one moves. One mistake ends this.`, `They lock eyes. Both of them know: one opening is all it takes.`])
     : style === 'stomp'
       ? pick(r, [`${L.short} feels it right away. Something is very wrong.`, `${W.short} hasn't even gotten serious yet. ${L.short} can feel it.`])
@@ -176,7 +172,7 @@ function buildSpec(a, b, episode = 1) {
     rules: 'Random encounter · No prep · Fight to KO',
     disclaimer: 'Fan-made power-scaling analysis. Not affiliated with any rights holder.',
     a: pub(a), b: pub(b), winner: wSide, verdictInfo: v,
-    tl: TL, stats, winsW, paper, faceoff, fight, story,
+    tl: TL, stats, winsW, paper, faceoff: faceoffLines[0].text, faceoffLines, fight, story, arena: SC.arena, epilogue,
     verdict: { odds: v.odds, reasons: shortReasons, flip, cta: pick(r, ctas) },
   };
   spec.cues = cues(spec);
@@ -205,16 +201,17 @@ function say(s) { // make on-screen text speakable
     .replace(/\bvs\b\.?/gi, 'versus').replace(/\s+/g, ' ').trim();
 }
 function narration(spec, a, b, W, L, v) {
-  const N = [], add = (t, end, text, tag = '') => N.push({ t, end, text: speakNames(say(text)), tag });
+  const N = [], add = (t, end, text, tag = '', who) => { const Dx = who ? DIALOGUE((who === 'a' ? a : b).id) : null;
+    N.push({ t, end, text: speakNames(say(text)), tag, ...(Dx && !Dx.mute ? { voice: Dx.voice, speed: Dx.speed, who } : {}) }); };
   const T = spec.tl, V = T.verdict[0];
   add(0.1, T.hook[1] - .05, `What if ${a.short} fought ${b.short}? ${spec.hook}`, '[excited]');
   add(T.versions[0] + .15, T.versions[1] - .05, spec.story.a.line, '[serious]');
   add(T.stats[0] + .2, T.stats[1] - .05, spec.story.b.line, '[serious]');
-  add(T.faceoff[0] + .4, T.faceoff[1] - .1, spec.faceoff, '[whispers]');
-  spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, i === 8 ? '[shouting]' : i >= 6 ? '[intense]' : ''));
+  spec.faceoffLines.forEach((l, i, arr) => add(T.faceoff[0] + l.t0, arr[i + 1] ? T.faceoff[0] + arr[i + 1].t0 : T.faceoff[1] - .05, l.text, '[whispers]', l.who));
+  spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, '', c.who));
   add(V + .3, V + 2.2, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
   const rs = spec.verdict.reasons, two = rs.slice(0, 2).join('. ');
-  add(V + 2.3, V + 4.3, (say(two).split(' ').length <= 12 ? two : rs[0]).replace(/[.]?$/, '.'));
+  add(V + 2.3, V + 4.3, spec.epilogue);   // the story's ending; the on-screen reasons carry the power-scaling
   add(V + 4.4, V + 6.5, `${spec.verdict.cta.replace(/\?$/, '?').replace(/([^?])$/, '$1.')}`);
   return N;
 }

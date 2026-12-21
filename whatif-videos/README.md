@@ -61,6 +61,17 @@ smoke, and beams carry spiral rings and shedding sparks.
 Every fight has a keyframed camera (push-ins on hits, pans toward whoever is acting, a dutch tilt on the finisher),
 letterbox bars on the finisher, afterimage trails on dashes, and ground shockwaves on impacts.
 
+## Scenarios and dialogue (movie-style scripts)
+* **Scenarios** (`lib/scenarios.js`): every video is a short story with a premise, rotating by episode number:
+  The Rift (neon ruined city), The Shard (desert ruins, a reality-rewriting crystal), The Trial (cosmic arena watched by
+  a giant eye), Last Way Home (a burning world, one closing portal), The Hunt (rain-soaked city, lightning) and The Ambush
+  (frozen peak, snowstorm). Each has its own arena (`ARENAS` in `engine.html`: sky, landmark, skyline, floor, weather),
+  hook, arrival narration, face-off setup and ending line, which is spoken over the verdict.
+* **Dialogue** (`lib/dialogue.js`): every fighter has their own voice (a Kokoro voice or blend, plus speaking speed) and
+  original in-character lines. They trade threats in the face-off, the underdog shouts their big move, the winner calls
+  the finisher by name and gets the last word over the K.O. Characters who don't talk (Grogu, Doomsday) get narrated
+  actions instead. Dialogue subtitles carry a name tag in the speaker's color.
+
 ## Narration
 * `lib/script.js` writes one spoken line per beat (hook, the two arrival lines, the face-off, every fight subtitle, verdict, CTA),
   made speakable (e.g. "10/10" → "10 out of 10", "FTL" → "faster than light").

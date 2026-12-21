@@ -32,20 +32,27 @@ def trim(a, thr=0.01):
     return a[max(0, idx[0] - int(.02 * SR)): min(len(a), idx[-1] + int(.06 * SR))]
 
 
-def kokoro_lines(texts):
+def kokoro_lines(lines):
+    """lines: spec narration entries. Narrator lines use VOICE_MIX; character dialogue carries its own voice + speed."""
     from kokoro_onnx import Kokoro
     os.makedirs(CACHE, exist_ok=True)
     k = None
     out = []
-    for t in texts:
-        key = hashlib.sha1(f'{VOICE_MIX}{SPEED}{t}'.encode()).hexdigest()[:16]
+    for l in lines:
+        t = l['text']
+        mix = l.get('voice') or VOICE_MIX
+        if isinstance(mix, str): mix = [(mix, 1.0)]
+        mix = [tuple(m) for m in mix]
+        speed = l.get('speed') or SPEED
+        if 'voice' in l: speed = speed * 1.06   # dialogue: a touch quicker so exchanges stay snappy
+        key = hashlib.sha1(f'{VOICE_MIX if mix == VOICE_MIX else mix}{speed}{t}'.encode()).hexdigest()[:16]
         f = os.path.join(CACHE, key + '.npy')
         if os.path.exists(f):
             out.append(np.load(f)); continue
         if k is None:
             k = Kokoro(os.path.join(ROOT, 'models/kokoro-v1.0.onnx'), os.path.join(ROOT, 'models/voices-v1.0.bin'))
-            style = sum(k.get_voice_style(v) * w for v, w in VOICE_MIX)
-        a, sr = k.create(t, voice=style, speed=SPEED, lang='en-us')
+        style = sum(k.get_voice_style(v) * w for v, w in mix)
+        a, sr = k.create(t, voice=style, speed=speed, lang='en-us')
         a = trim(to_sr(a, sr))
         np.save(f, a); out.append(a)
     return out
@@ -77,7 +84,7 @@ def main():
     spec = json.load(open(sys.argv[1])); outdir = sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
     lines = spec['narration']
-    clips = take_lines(sys.argv[sys.argv.index('--take') + 1], len(lines)) if '--take' in sys.argv else kokoro_lines([l['text'] for l in lines])
+    clips = take_lines(sys.argv[sys.argv.index('--take') + 1], len(lines)) if '--take' in sys.argv else kokoro_lines(lines)
 
     # --- time-warp: each line owns [t_i, t_{i+1}) of choreography time; stretch it if the voice needs longer ---
     starts = [l['t'] for l in lines]
