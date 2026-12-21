@@ -80,7 +80,7 @@ module.exports = [
       def: [{ name: 'CROW CLONE', kind: 'clones' }, { name: 'YATA MIRROR', kind: 'shield', color: '#ff2b2b' }],
       melee: 'TSUKUYOMI',
     },
-    look: { skin: skin.pale, head: 'face', hair: { style: 'long', color: '#0d0b14' }, headband: '#1d2a4d', eyes: 'glow', eyeColor: '#ff2b2b', torso: '#111116', torso2: '#c8102e', arm: '#111116', hand: skin.pale, leg: '#111116', foot: '#3a3a44', cloak: '#111116', clouds: '#c8102e', aura: '#ff2b2b' },
+    look: { browColor: '#0d0b14', skin: skin.pale, head: 'face', hair: { style: 'long', color: '#0d0b14' }, headband: '#1d2a4d', eyes: 'sharingan', eyeColor: '#ff2b2b', torso: '#111116', torso2: '#c8102e', arm: '#111116', hand: skin.pale, leg: '#111116', foot: '#3a3a44', cloak: '#111116', clouds: '#c8102e', aura: '#ff2b2b' },
   },
   {
     id: 'madara', name: 'MADARA UCHIHA', short: 'MADARA', franchise: 'Naruto', color: '#c8102e', color2: '#b48cff',
@@ -95,7 +95,7 @@ module.exports = [
       def: [{ name: 'LIMBO SHADOWS', kind: 'clones' }, { name: 'TRUTH-SEEKING SHIELD', kind: 'shield', color: '#0a0612' }],
       melee: 'GUNBAI SMASH',
     },
-    look: { skin: '#e8e2da', head: 'face', hair: { style: 'long', color: '#e8e2da' }, eyes: 'glow', eyeColor: '#b48cff', torso: '#f0ece4', torso2: '#111116', arm: '#f0ece4', hand: '#e8e2da', leg: '#111116', foot: '#111116', orbs: true, aura: '#b48cff' },
+    look: { browColor: '#cfc8bf', skin: '#e8e2da', head: 'face', hair: { style: 'long', color: '#e8e2da' }, eyes: 'ripple', eyeColor: '#b48cff', torso: '#f0ece4', torso2: '#111116', arm: '#f0ece4', hand: '#e8e2da', leg: '#111116', foot: '#111116', orbs: true, aura: '#b48cff' },
   },
   {
     id: 'zoro', name: 'RORONOA ZORO', short: 'ZORO', franchise: 'One Piece', color: '#2fbf71', color2: '#111111',
@@ -140,7 +140,7 @@ module.exports = [
       def: [{ name: 'FLASH STEP', kind: 'dodge' }, { name: 'HOLLOW REGEN', kind: 'regen' }],
       melee: 'ZANGETSU STRIKE',
     },
-    look: { skin: skin.light, head: 'face', hair: { style: 'spiky', color: '#ff8a1f' }, eyes: 'dot', torso: '#111116', torso2: '#111116', arm: '#111116', hand: skin.light, leg: '#111116', foot: '#f2efe8', belt: '#f2efe8', weapon: { type: 'katana', color: '#111116' }, aura: '#c8102e' },
+    look: { collar: '#f2efe8', skin: skin.light, head: 'face', hair: { style: 'spiky', color: '#ff8a1f' }, eyes: 'dot', torso: '#111116', torso2: '#111116', arm: '#111116', hand: skin.light, leg: '#111116', foot: '#f2efe8', belt: '#f2efe8', weapon: { type: 'cleaver', color: '#111116' }, aura: '#c8102e' },
   },
   {
     id: 'yhwach', name: 'YHWACH', short: 'YHWACH', franchise: 'Bleach', color: '#e6ecff', color2: '#111111',
@@ -187,7 +187,7 @@ module.exports = [
       def: [{ name: 'FORCE FIELD', kind: 'shield', color: '#2cff6a' }, { name: 'TIME-PLATFORM ESCAPE', kind: 'phase' }],
       melee: 'GAUNTLET CRUSH',
     },
-    look: { skin: '#9aa3b5', head: 'hood', headColor: '#1f6b3a', eyes: 'glow', eyeColor: '#2cff6a', torso: '#7a8394', torso2: '#9aa3b5', arm: '#7a8394', hand: '#9aa3b5', leg: '#7a8394', foot: '#5b6070', belt: '#3a3a44', cape: '#1f6b3a', aura: '#2cff6a', palm: '#2cff6a' },
+    look: { hoodMask: true, pouches: true, skin: '#9aa3b5', head: 'hood', headColor: '#1f6b3a', eyes: 'glow', eyeColor: '#2cff6a', torso: '#1f6b3a', torso2: '#9aa3b5', arm: '#7a8394', hand: '#9aa3b5', leg: '#7a8394', foot: '#5b6070', belt: '#3a3a44', cape: '#1f6b3a', aura: '#2cff6a', palm: '#2cff6a' },
   },
   {
     id: 'loki', name: 'LOKI', short: 'LOKI', franchise: 'Marvel', color: '#2fbf71', color2: '#ffd23f',
@@ -217,7 +217,7 @@ module.exports = [
       def: [{ name: 'SYMBIOTE SHELL', kind: 'tank' }, { name: 'SYMBIOTE REGEN', kind: 'regen' }],
       melee: 'TONGUE-AND-CLAW',
     },
-    look: { head: 'mask', headColor: '#111116', eyes: 'lens', eyeColor: '#ffffff', grin: true, bulk: 1.25, torso: '#111116', torso2: '#111116', arm: '#111116', hand: '#111116', leg: '#111116', foot: '#111116', emblem: { shape: 'spider', color: '#ffffff' }, aura: '#e6ecff' },
+    look: { fangs: true, eyeSize: 1.35, head: 'mask', headColor: '#111116', eyes: 'lens', eyeColor: '#ffffff', grin: true, bulk: 1.25, torso: '#111116', torso2: '#111116', arm: '#111116', hand: '#111116', leg: '#111116', foot: '#111116', emblem: { shape: 'spider', color: '#ffffff' }, aura: '#e6ecff' },
   },
   {
     id: 'magneto', name: 'MAGNETO', short: 'MAGNETO', franchise: 'Marvel', color: '#c8102e', color2: '#7c3aed',
@@ -249,7 +249,7 @@ module.exports = [
       def: [{ name: 'KRYPTONIAN SKIN', kind: 'tank' }, { name: 'KRYPTONIAN SKIN', kind: 'tank' }],
       melee: 'FLYING KNEE',
     },
-    look: { skin: skin.light, head: 'face', hair: { style: 'long', color: '#ffd23f' }, eyes: 'dot', torso: '#2f6bff', torso2: '#2f6bff', arm: '#2f6bff', hand: '#2f6bff', leg: '#2f6bff', foot: '#d21f2a', belt: '#ffd23f', cape: '#d21f2a', emblem: { shape: 'diamond', color: '#d21f2a', fill: '#ffd23f' }, aura: '#9fc0ff', flies: true },
+    look: { collar: '#2f6bff', skin: skin.light, head: 'face', hair: { style: 'long', color: '#ffd23f' }, eyes: 'dot', torso: '#2f6bff', torso2: '#2f6bff', arm: '#2f6bff', hand: '#2f6bff', leg: '#2f6bff', foot: '#d21f2a', belt: '#ffd23f', cape: '#d21f2a', emblem: { shape: 'diamond', color: '#d21f2a', fill: '#ffd23f', letter: 'S' }, aura: '#9fc0ff', flies: true },
   },
   {
     id: 'harley', name: 'HARLEY QUINN', short: 'HARLEY', franchise: 'DC', color: '#ff2b5c', color2: '#2f6bff',
@@ -296,7 +296,7 @@ module.exports = [
       def: [{ name: 'FORCE SHIELD', kind: 'shield', color: '#7ee36b' }, { name: 'FORCE SHIELD', kind: 'shield', color: '#7ee36b' }],
       melee: 'CHOMP',
     },
-    look: { skin: '#8fd16b', head: 'alien', hair: { style: 'bald', color: '#8fd16b' }, ears: 'long', eyes: 'dot', small: .5, torso: '#b59a6e', torso2: '#b59a6e', arm: '#b59a6e', hand: '#8fd16b', leg: '#b59a6e', foot: '#8fd16b', aura: '#7ee36b', palm: '#7ee36b' },
+    look: { collar: '#d9c49a', skin: '#8fd16b', head: 'alien', hair: { style: 'bald', color: '#8fd16b' }, ears: 'long', eyes: 'big', small: .5, torso: '#b59a6e', torso2: '#b59a6e', arm: '#b59a6e', hand: '#8fd16b', leg: '#b59a6e', foot: '#8fd16b', aura: '#7ee36b', palm: '#7ee36b' },
   },
   {
     id: 'mace', name: 'MACE WINDU', short: 'MACE WINDU', franchise: 'Star Wars', color: '#b26bff', color2: '#c9a36b',
@@ -359,7 +359,7 @@ module.exports = [
       def: [{ name: 'MYSTIC FORCE FIELD', kind: 'shield', color: '#2cff6a' }, { name: 'ENHANCED ARMOR', kind: 'tank' }],
       melee: 'GAUNTLET CRUSH',
     },
-    look: { skin: '#9aa3b5', head: 'hood', headColor: '#1f6b3a', eyes: 'glow', eyeColor: '#2cff6a', torso: '#7a8394', torso2: '#9aa3b5', arm: '#7a8394', hand: '#9aa3b5', leg: '#7a8394', foot: '#5b6070', belt: '#3a3a44', cape: '#1f6b3a', aura: '#2cff6a', palm: '#2cff6a' },
+    look: { hoodMask: true, pouches: true, skin: '#9aa3b5', head: 'hood', headColor: '#1f6b3a', eyes: 'glow', eyeColor: '#2cff6a', torso: '#1f6b3a', torso2: '#9aa3b5', arm: '#7a8394', hand: '#9aa3b5', leg: '#7a8394', foot: '#5b6070', belt: '#3a3a44', cape: '#1f6b3a', aura: '#2cff6a', palm: '#2cff6a' },
   },
   // ----------------------------- ONE PIECE (added 12-21) -----------------------------
   {
@@ -375,7 +375,7 @@ module.exports = [
       def: [{ name: 'FUTURE SIGHT', kind: 'dodge' }, { name: 'ARMAMENT HAKI', kind: 'tank' }],
       melee: 'GRYPHON SABER',
     },
-    look: { skin: skin.light, head: 'face', hair: { style: 'short', color: '#c8102e' }, eyes: 'dot', torso: '#f2efe8', torso2: '#f2efe8', arm: '#f2efe8', hand: skin.light, leg: '#5a3d2a', foot: '#3a2a1e', belt: '#5a3d2a', cloak: '#111116', weapon: { type: 'sword', color: '#e6ecff' }, aura: '#ff3b3b' },
+    look: { scarEye: true, openShirt: '#f2c39b', skin: skin.light, head: 'face', hair: { style: 'short', color: '#c8102e' }, eyes: 'dot', torso: '#f2efe8', torso2: '#f2efe8', arm: '#f2efe8', hand: skin.light, leg: '#5a3d2a', foot: '#3a2a1e', belt: '#5a3d2a', cloak: '#111116', weapon: { type: 'sword', color: '#e6ecff' }, aura: '#ff3b3b' },
   },
   {
     id: 'kaido', name: 'KAIDO', short: 'KAIDO', franchise: 'One Piece', color: '#8a5cff', color2: '#e6ecff',
@@ -390,6 +390,6 @@ module.exports = [
       def: [{ name: 'DRAGON SCALES', kind: 'tank' }, { name: 'ARMAMENT HAKI', kind: 'tank' }],
       melee: 'KANABO CLUB',
     },
-    look: { skin: skin.tan, head: 'face', hair: { style: 'long', color: '#111116' }, faceHorns: '#e6dcc4', eyes: 'glow', eyeColor: '#ffd23f', bulk: 1.45, torso: skin.tan, torso2: '#8a5cff', arm: skin.tan, hand: skin.tan, leg: '#e6ecff', foot: '#3a2a1e', belt: '#ff3b3b', cloak: '#8a5cff', weapon: { type: 'staff', color: '#3a2a1e' }, aura: '#8a5cff' },
+    look: { beard: '#111116', skin: skin.tan, head: 'face', hair: { style: 'long', color: '#111116' }, faceHorns: '#e6dcc4', eyes: 'glow', eyeColor: '#ffd23f', bulk: 1.45, torso: skin.tan, torso2: '#8a5cff', arm: skin.tan, hand: skin.tan, leg: '#e6ecff', foot: '#3a2a1e', belt: '#ff3b3b', cloak: '#8a5cff', weapon: { type: 'staff', color: '#3a2a1e' }, aura: '#8a5cff' },
   },
 ];

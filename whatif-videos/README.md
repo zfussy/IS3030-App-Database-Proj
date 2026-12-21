@@ -61,16 +61,14 @@ smoke, and beams carry spiral rings and shedding sparks.
 Every fight has a keyframed camera (push-ins on hits, pans toward whoever is acting, a dutch tilt on the finisher),
 letterbox bars on the finisher, afterimage trails on dashes, and ground shockwaves on impacts.
 
-## Scenarios and dialogue (movie-style scripts)
+## Scenarios (movie-style scripts)
 * **Scenarios** (`lib/scenarios.js`): every video is a short story with a premise, rotating by episode number:
   The Rift (neon ruined city), The Shard (desert ruins, a reality-rewriting crystal), The Trial (cosmic arena watched by
   a giant eye), Last Way Home (a burning world, one closing portal), The Hunt (rain-soaked city, lightning) and The Ambush
   (frozen peak, snowstorm). Each has its own arena (`ARENAS` in `engine.html`: sky, landmark, skyline, floor, weather),
   hook, arrival narration, face-off setup and ending line, which is spoken over the verdict.
-* **Dialogue** (`lib/dialogue.js`): every fighter has their own voice (a Kokoro voice or blend, plus speaking speed) and
-  original in-character lines. They trade threats in the face-off, the underdog shouts their big move, the winner calls
-  the finisher by name and gets the last word over the K.O. Characters who don't talk (Grogu, Doomsday) get narrated
-  actions instead. Dialogue subtitles carry a name tag in the speaker's color.
+* **One voice:** the narrator tells the whole story. The fighters don't speak (their voices never matched), so the
+  face-off, big moves, finisher and K.O. are narrated, and there is no episode number on screen.
 
 ## Impact and powers (anime sakuga style)
 * **Hitstop:** every landed hit freezes both fighters for a beat (longer for heavier hits), then snaps through the
@@ -79,6 +77,10 @@ letterbox bars on the finisher, afterimage trails on dashes, and ground shockwav
   ink, blood-red, color negative) with focus lines, a jagged starburst at the contact point and shattered-glass cracks
   on the biggest hits. Jabs get one frame; the K.O. gets about nine.
 * **Impact bursts:** a white star flash, double shockwave rings, radial streaks and debris that falls with gravity.
+* **Additive light:** glows, beams, lightning, sparks and charge-ups use additive blending, so overlapping energy
+  burns toward white-hot like real light. Hits also throw a shower of hot sparks that streak, slow down and fall.
+* **Bloom + grade:** every frame gets a bloom pass (bright pixels isolated with a v^8 curve, blurred at two radii and
+  added back) and a light contrast/saturation grade.
 * **Powers:** charge-ups pull particles into a growing white-hot energy ball with spinning rings and crackling arcs
   while rocks lift off the ground. Beams are layered (soft glow, flickering body, white core, beam head, muzzle flash,
   lightning crawling along them). Lightning branches. Dashes leave smear streaks.
@@ -150,3 +152,18 @@ Same skeleton and pose angles as the old rig, so all choreography still works; e
 New 3D moves in the fight: backflip dodges, spin-outs on hits, twisting exchanges, power-up facing the camera,
 tornado rushes, tumbling K.O. that lands flat, victory spin. Old flat style: open `engine.html?style=2d`.
 Render cost: ~2.5 min per video (was ~1 min).
+
+## High-detail models (v6, 12-21)
+* Every block has a painted bevel: a bright chamfered edge, a crease line and darker toward the bottom, so the boxes read
+  as sculpted blocks. Lighting is a 4-band toon ramp, sky/ground hemisphere fill, a warm key, and a rim light tinted with
+  each fighter's aura. Fighters render at 1.5x and are downsampled (supersampling), and heads turn partly toward the
+  camera so faces read.
+* Faces are painted at 512px: anime eyes (sclera, iris, pupil, two highlights, lash line), angled brows, nose shading
+  and a mouth. Special eyes: Sharingan (Sasuke, Itachi), Rinnegan ripples (Madara), Grogu's big eyes.
+* Character details (new `look` fields): Luffy's open vest, X scar and eye scar (`openShirt`, `scarX`, `scarUnder`),
+  Goku's kanji patch (`kanji`), Superman/Supergirl "S" (`emblem.letter`), Flash bolt emblem, the bat symbol, Batman's
+  utility pouches (`pouches`), Doom's riveted iron mask and green tunic (`hoodMask`), Cap's "A" helmet
+  (`helmetLetter`), Iron Man's faceplate, Venom's fanged maw (`fangs`, `eyeSize`), Thanos's gauntlet gems
+  (`gauntlet`), Shanks's eye scars (`scarEye`), Ichigo's cleaver blade (`weapon.type: 'cleaver'`), Kaido's beard,
+  Spider-Man's web lines on the chest, muscle definition on bare chests, glove cuffs and boot tops.
+* Render cost: about 9–10 min per 60fps video.

@@ -9,7 +9,6 @@
 const S = require('./scaling');
 const STORY = require('./story');
 const SCENARIOS = require('./scenarios');
-const DIALOGUE = require('./dialogue');
 
 function rng(seedStr) { // deterministic per matchup
   let h = 2166136261; for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -50,13 +49,16 @@ function buildSpec(a, b, episode = 1) {
   const story = { scenario: SC.id, title: SC.title, place: SC.place,
     a: { title: sa.title, home: sa.home, line: fill(pick(r, SC.introA)) },
     b: { title: sb.title, home: sb.home, line: fill(pick(r, b.look.flies ? SC.introB.fly : SC.introB.land)) } };
-  // ---------- dialogue: the fighters speak for themselves ----------
-  const DA = DIALOGUE(a.id), DB = DIALOGUE(b.id), DW = DIALOGUE(W.id), DL = DIALOGUE(L.id);
-  const threat = (Dx, opp) => Dx.mute ? { text: pick(r, Dx.act) } : { text: pick(r, Dx.threat).replace(/\{o\}/g, opp.short) };
+  // ---------- face-off: the narrator builds the tension (no character voices) ----------
+  const fStyle = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
+  const tense = {
+    close: [`Neither one blinks. Neither one gives an inch.`, `Two legends. One way out.`, `This could go either way.`],
+    stomp: [`${L.short} feels it now. Something is very wrong.`, `${W.short} hasn't even moved yet.`, `One of them is about to find out how big the gap really is.`],
+    standard: [`The air goes still.`, `Every muscle tightens. Every breath slows.`, `No more words. Only the fight.`],
+  }[fStyle];
   const faceoffLines = [
-    { t0: .15, t1: 1.2, text: fill(pick(r, SC.faceoff)) },
-    { t0: 1.2, t1: 2.35, ...threat(DA, b), who: DA.mute ? undefined : 'a' },
-    { t0: 2.35, t1: 3.45, ...threat(DB, a), who: DB.mute ? undefined : 'b' },
+    { t0: .15, t1: 1.8, text: fill(pick(r, SC.faceoff)) },
+    { t0: 1.8, t1: 3.45, text: pick(r, tense) },
   ];
   const epilogue = fill(pick(r, SC.epilogue));
 
@@ -120,14 +122,14 @@ function buildSpec(a, b, episode = 1) {
       { t0: 2.2, t1: 4.0, text: pick(r, defLine[wd1.kind]) },
       { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : pick(r, [`${W.short} doesn't wait.`, `Now it's ${W.short}'s turn.`, `${W.short} stops being patient.`]) },
       { t0: 5.7, t1: 8.0, text: pick(r, counter) },
-      DL.mute ? { t0: 8.0, t1: 10.0, text: pick(r, bigLine) } : { t0: 8.0, t1: 10.0, text: `${pick(r, [`Take this!`, `Try surviving this!`, `Let's see you block this!`, `Eat this!`])} ${star(cap(big.name.toLowerCase()))}!`, who: L === a ? 'a' : 'b' },
+      { t0: 8.0, t1: 10.0, text: pick(r, bigLine) },
       { t0: 10.0, t1: 13.0, text: clash ? pick(r, clashLine) : pick(r, bigDef[wd2.kind]) },
-      DW.mute ? { t0: 13.0, t1: 15.6, text: `${pick(r, DW.callAct)} ${star(ult.name)}.` } : { t0: 13.0, t1: 15.6, text: `${pick(r, DW.call)} ${star(cap(ult.name.toLowerCase()))}!`, who: wSide },
+      { t0: 13.0, t1: 15.6, text: pick(r, ultLine) },
       { t0: 15.6, t1: 18.0, text: pick(r, v.close
         ? [`${L.short} throws everything left into ${star(L.moves.open.name)}...`, `${L.short} fires back with everything! Is it enough?`]
         : [`${L.short} fires ${star(L.moves.open.name)} one last time. It ${star("doesn't")} ${star('matter.')}`, `${L.short} throws everything left. ${star("Doesn't")} ${star('matter.')}`]) },
       { t0: 18.3, t1: 20.3, text: pick(r, koLine) },
-      DW.mute ? { t0: 20.3, t1: 22.0, text: pick(r, DW.winAct) } : { t0: 20.3, t1: 22.0, text: pick(r, DW.win), who: wSide },
+      { t0: 20.3, t1: 22.0, text: pick(r, [`${W.short} stands alone in the dust.`, `${W.short} doesn't look back.`, `And just like that, it's over.`]) },
     ],
   };
 
@@ -167,7 +169,6 @@ function buildSpec(a, b, episode = 1) {
 
   const spec = {
     id: `${a.id}-vs-${b.id}`, episode,
-    series: `WHAT IF? #${episode}`,
     hook, tagline: 'POWER-SCALED · VERSIONS STATED · NO BIAS',
     rules: 'Random encounter · No prep · Fight to KO',
     disclaimer: 'Fan-made power-scaling analysis. Not affiliated with any rights holder.',
@@ -201,14 +202,13 @@ function say(s) { // make on-screen text speakable
     .replace(/\bvs\b\.?/gi, 'versus').replace(/\s+/g, ' ').trim();
 }
 function narration(spec, a, b, W, L, v) {
-  const N = [], add = (t, end, text, tag = '', who) => { const Dx = who ? DIALOGUE((who === 'a' ? a : b).id) : null;
-    N.push({ t, end, text: speakNames(say(text)), tag, ...(Dx && !Dx.mute ? { voice: Dx.voice, speed: Dx.speed, who } : {}) }); };
+  const N = [], add = (t, end, text, tag = '') => N.push({ t, end, text: speakNames(say(text)), tag });
   const T = spec.tl, V = T.verdict[0];
   add(0.1, T.hook[1] - .05, `What if ${a.short} fought ${b.short}? ${spec.hook}`, '[excited]');
   add(T.versions[0] + .15, T.versions[1] - .05, spec.story.a.line, '[serious]');
   add(T.stats[0] + .2, T.stats[1] - .05, spec.story.b.line, '[serious]');
-  spec.faceoffLines.forEach((l, i, arr) => add(T.faceoff[0] + l.t0, arr[i + 1] ? T.faceoff[0] + arr[i + 1].t0 : T.faceoff[1] - .05, l.text, '[whispers]', l.who));
-  spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, '', c.who));
+  spec.faceoffLines.forEach((l, i, arr) => add(T.faceoff[0] + l.t0, arr[i + 1] ? T.faceoff[0] + arr[i + 1].t0 : T.faceoff[1] - .05, l.text, '[whispers]'));
+  spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, ''));
   add(V + .3, V + 2.2, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
   const rs = spec.verdict.reasons, two = rs.slice(0, 2).join('. ');
   add(V + 2.3, V + 4.3, spec.epilogue);   // the story's ending; the on-screen reasons carry the power-scaling

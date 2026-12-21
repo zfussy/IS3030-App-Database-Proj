@@ -47,7 +47,7 @@ module.exports = [
       def: [{ name: 'AMENOTEJIKARA SWAP', kind: 'dodge' }, { name: 'SUSANOO RIBCAGE', kind: 'shield', color: '#8b5cff' }],
       melee: 'CHIDORI',
     },
-    look: { skin: skin.pale, head: 'face', hair: { style: 'spiky', color: '#151022' }, eyes: 'glow', eyeColor: '#ff2b2b', torso: '#cfd3dc', torso2: '#6b4bb0', arm: '#cfd3dc', hand: skin.pale, leg: '#26222e', foot: '#151022', belt: '#6b4bb0', weapon: { type: 'katana', color: '#d9dde6' }, aura: '#8b5cff' },
+    look: { browColor: '#151022', skin: skin.pale, head: 'face', hair: { style: 'spiky', color: '#151022' }, eyes: 'sharingan', eyeColor: '#ff2b2b', torso: '#cfd3dc', torso2: '#6b4bb0', arm: '#cfd3dc', hand: skin.pale, leg: '#26222e', foot: '#151022', belt: '#6b4bb0', weapon: { type: 'katana', color: '#d9dde6' }, aura: '#8b5cff' },
   },
   {
     id: 'kakashi', name: 'KAKASHI HATAKE', short: 'KAKASHI', franchise: 'Naruto', color: '#7fd0ff', color2: '#cfe9ff',
@@ -77,7 +77,7 @@ module.exports = [
       def: [{ name: 'ULTRA INSTINCT DODGE', kind: 'dodge' }, { name: 'ULTRA INSTINCT DODGE', kind: 'dodge' }],
       melee: 'GOD-SPEED STRIKE',
     },
-    look: { skin: skin.light, head: 'face', hair: { style: 'flame', color: '#dfe6f5' }, eyes: 'glow', eyeColor: '#c9d6ff', torso: '#ff7a1a', torso2: '#1f3f9a', arm: '#1f3f9a', hand: skin.light, leg: '#ff7a1a', foot: '#1f3f9a', belt: '#1f3f9a', aura: '#cfe4ff' },
+    look: { kanji: true, skin: skin.light, head: 'face', hair: { style: 'flame', color: '#dfe6f5' }, eyes: 'glow', eyeColor: '#c9d6ff', torso: '#ff7a1a', torso2: '#1f3f9a', arm: '#1f3f9a', hand: skin.light, leg: '#ff7a1a', foot: '#1f3f9a', belt: '#1f3f9a', aura: '#cfe4ff' },
   },
   {
     id: 'vegeta', name: 'VEGETA', short: 'VEGETA', franchise: 'Dragon Ball', color: '#a06bff', color2: '#e7d8ff',
@@ -122,7 +122,7 @@ module.exports = [
       def: [{ name: 'RUBBER BODY', kind: 'tank' }, { name: 'TOON BOUNCE', kind: 'dodge' }],
       melee: 'GUM-GUM PISTOL',
     },
-    look: { skin: skin.tan, head: 'face', hair: { style: 'short', color: '#151022' }, hat: 'straw', eyes: 'dot', torso: '#d21f2a', torso2: '#d21f2a', arm: skin.tan, hand: skin.tan, leg: '#3561b5', foot: '#a0703c', belt: '#ffd23f', aura: '#ffffff' },
+    look: { openShirt: '#d9a074', scarX: true, scarUnder: true, skin: skin.tan, head: 'face', hair: { style: 'short', color: '#151022' }, hat: 'straw', eyes: 'dot', torso: '#d21f2a', torso2: '#d21f2a', arm: skin.tan, hand: skin.tan, leg: '#3561b5', foot: '#a0703c', belt: '#ffd23f', aura: '#ffffff' },
   },
   {
     id: 'gojo', name: 'SATORU GOJO', short: 'GOJO', franchise: 'Jujutsu Kaisen', color: '#5cc8ff', color2: '#e8f6ff',
@@ -184,7 +184,7 @@ module.exports = [
       def: [{ name: 'INVULNERABILITY', kind: 'tank' }, { name: 'INVULNERABILITY', kind: 'tank' }],
       melee: 'FLYING HAYMAKER',
     },
-    look: { skin: skin.light, head: 'face', hair: { style: 'slick', color: '#0f0f1a' }, eyes: 'dot', torso: '#2f6bff', torso2: '#2f6bff', arm: '#2f6bff', hand: '#2f6bff', leg: '#2f6bff', foot: '#d21f2a', belt: '#ffd23f', cape: '#d21f2a', emblem: { shape: 'diamond', color: '#d21f2a', fill: '#ffd23f' }, aura: '#9fc0ff', flies: true },
+    look: { collar: '#2f6bff', skin: skin.light, head: 'face', hair: { style: 'slick', color: '#0f0f1a' }, eyes: 'dot', torso: '#2f6bff', torso2: '#2f6bff', arm: '#2f6bff', hand: '#2f6bff', leg: '#2f6bff', foot: '#d21f2a', belt: '#ffd23f', cape: '#d21f2a', emblem: { shape: 'diamond', color: '#d21f2a', fill: '#ffd23f', letter: 'S' }, aura: '#9fc0ff', flies: true },
   },
   {
     id: 'batman', name: 'BATMAN', short: 'BATMAN', franchise: 'DC', color: '#ffd23f', color2: '#6b7280',
@@ -199,7 +199,7 @@ module.exports = [
       def: [{ name: 'SMOKE PELLET', kind: 'dodge' }, { name: 'ARMORED CAPE', kind: 'shield', color: '#2a2a33' }],
       melee: 'KEYSI STRIKE',
     },
-    look: { skin: skin.light, head: 'cowl', headColor: '#1c1c24', ears: 'pointy', eyes: 'lens', eyeColor: '#ffffff', torso: '#5b6070', torso2: '#1c1c24', arm: '#5b6070', hand: '#1c1c24', leg: '#5b6070', foot: '#1c1c24', belt: '#ffd23f', cape: '#15151c', emblem: { shape: 'oval', color: '#ffd23f', fill: '#15151c' }, aura: '#ffd23f' },
+    look: { pouches: true, skin: skin.light, head: 'cowl', headColor: '#1c1c24', ears: 'pointy', eyes: 'lens', eyeColor: '#ffffff', torso: '#5b6070', torso2: '#1c1c24', arm: '#5b6070', hand: '#1c1c24', leg: '#5b6070', foot: '#1c1c24', belt: '#ffd23f', cape: '#15151c', emblem: { shape: 'oval', color: '#ffd23f', fill: '#15151c' }, aura: '#ffd23f' },
   },
   {
     id: 'wonderwoman', name: 'WONDER WOMAN', short: 'WONDER WOMAN', franchise: 'DC', color: '#ff2b3b', color2: '#ffd23f',
@@ -229,7 +229,7 @@ module.exports = [
       def: [{ name: 'SPEED FORCE DODGE', kind: 'dodge' }, { name: 'MOLECULAR PHASING', kind: 'phase' }],
       melee: 'LIGHT-SPEED JAB',
     },
-    look: { skin: skin.light, head: 'mask', headColor: '#d21f2a', horns: '#ffd23f', eyes: 'lens', eyeColor: '#ffffff', maskOpenJaw: skin.light, torso: '#d21f2a', torso2: '#d21f2a', arm: '#d21f2a', hand: '#d21f2a', leg: '#d21f2a', foot: '#ffd23f', belt: '#ffd23f', emblem: { shape: 'circle', color: '#ffd23f', fill: '#ffffff' }, aura: '#ffd23f' },
+    look: { collar: '#d21f2a', skin: skin.light, head: 'mask', headColor: '#d21f2a', horns: '#ffd23f', eyes: 'lens', eyeColor: '#ffffff', maskOpenJaw: skin.light, torso: '#d21f2a', torso2: '#d21f2a', arm: '#d21f2a', hand: '#d21f2a', leg: '#d21f2a', foot: '#ffd23f', belt: '#ffd23f', emblem: { shape: 'bolt', color: '#ffd23f', fill: '#ffffff' }, aura: '#ffd23f' },
   },
   {
     id: 'darkseid', name: 'DARKSEID', short: 'DARKSEID', franchise: 'DC', color: '#ff3b3b', color2: '#6a6f7d',
@@ -351,7 +351,7 @@ module.exports = [
       def: [{ name: 'SPACE STONE PORTAL', kind: 'phase' }, { name: 'TIME STONE REWIND', kind: 'regen' }],
       melee: 'GAUNTLET HAYMAKER',
     },
-    look: { skin: '#8a5aa8', head: 'face', hair: { style: 'bald', color: '#8a5aa8' }, chin: true, eyes: 'dot', torso: '#3f4f8a', torso2: '#e0b33a', arm: '#8a5aa8', hand: '#e0b33a', leg: '#3f4f8a', foot: '#e0b33a', belt: '#e0b33a', aura: '#a855f7', palm: '#ffd23f' },
+    look: { gauntlet: true, skin: '#8a5aa8', head: 'face', hair: { style: 'bald', color: '#8a5aa8' }, chin: true, eyes: 'dot', torso: '#3f4f8a', torso2: '#e0b33a', arm: '#8a5aa8', hand: '#e0b33a', leg: '#3f4f8a', foot: '#e0b33a', belt: '#e0b33a', aura: '#a855f7', palm: '#ffd23f' },
   },
   {
     id: 'strange', name: 'DOCTOR STRANGE', short: 'DR. STRANGE', franchise: 'Marvel', color: '#ff9b3c', color2: '#2f6bff',
@@ -396,7 +396,7 @@ module.exports = [
       def: [{ name: 'VIBRANIUM SHIELD', kind: 'shield', color: '#2f6bff' }, { name: 'VIBRANIUM SHIELD', kind: 'shield', color: '#2f6bff' }],
       melee: 'SHIELD UPPERCUT',
     },
-    look: { skin: skin.light, head: 'helmet', headColor: '#1f3f9a', plate: skin.light, eyes: 'dot', torso: '#1f3f9a', torso2: '#c8102e', arm: '#1f3f9a', hand: '#7a4a2a', leg: '#1f3f9a', foot: '#7a4a2a', belt: '#7a4a2a', emblem: { shape: 'star', color: '#ffffff' }, weapon: { type: 'shield', color: '#c8102e' }, aura: '#9fc0ff' },
+    look: { helmetLetter: 'A', skin: skin.light, head: 'helmet', headColor: '#1f3f9a', plate: skin.light, eyes: 'dot', torso: '#1f3f9a', torso2: '#c8102e', arm: '#1f3f9a', hand: '#7a4a2a', leg: '#1f3f9a', foot: '#7a4a2a', belt: '#7a4a2a', emblem: { shape: 'star', color: '#ffffff' }, weapon: { type: 'shield', color: '#c8102e' }, aura: '#9fc0ff' },
   },
   {
     id: 'wolverine', name: 'WOLVERINE', short: 'WOLVERINE', franchise: 'Marvel', color: '#ffd23f', color2: '#1f3f9a',
