@@ -116,3 +116,12 @@ Then run `node whatif.js check` to confirm the scale is still consistent.
 
 Fan-made power-scaling analysis; character names belong to their owners. Designs are original stylizations.
 Monetizing videos of trademarked characters carries IP risk; check the platform's rules.
+
+## 3D blocky style (v5, 12-21)
+
+Fighters are now 3D blocky models (`rig3d.js`, three.js r149 in `vendor/`, rendered offscreen in WebGL and composited into the 2D scene).
+Same skeleton and pose angles as the old rig, so all choreography still works; every `look` feature maps to blocks
+(hair spikes, horns, hats, hoods, capes, coats, weapons, painted face/chest textures). Toon shading + ink outlines.
+New 3D moves in the fight: backflip dodges, spin-outs on hits, twisting exchanges, power-up facing the camera,
+tornado rushes, tumbling K.O. that lands flat, victory spin. Old flat style: open `engine.html?style=2d`.
+Render cost: ~2.5 min per video (was ~1 min).
