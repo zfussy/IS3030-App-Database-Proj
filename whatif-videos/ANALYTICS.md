@@ -17,6 +17,7 @@ Fight section holds (8%→7% from 20–44s); viewers leave after the K.O. → ve
 
 - 2026-12-18 · v4: cold open (fight teaser, no winner shown), shorter verdict, spoiler-free captions.
 - 2026-12-19 · captions: 5 rotating tease lines (no engine change, not enough data).
+- 2026-12-21 · v6/v7 (user request): 3D blocky models, cinematic story intro, narrator only, impact frames; then real combat, a 3D battlefield and canon details (data/canon.js). The queue is re-rendered in this style.
 
 ## 2026-12-19 (daily run)
 
@@ -40,3 +41,16 @@ Account: 0 followers · 2 public videos · 3 total likes · 1 profile view (last
 | Zoro vs Itachi | 96 | +1 | 1 | 1 | 9.1s | 2.9% |
 
 Decision: no change (no new data). Backlog: 11 videos handed over and not yet posted.
+
+## 2026-12-21 (daily run)
+
+Account: 0 followers · 2 public videos · 3 total likes · 1 profile view (last 7 days). Still only the 2 original posts, so there's no data yet on v4 or later.
+
+| Video | Views | Δ vs 12-20 | Likes | Comments | Shares | Avg watch | Full watch |
+|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man | 103 | +0 | 2 | 0 | 0 | 8.9s | 1.7% |
+| Zoro vs Itachi | 96 | +0 | 1 | 1 | 0 | 9.1s | 2.9% |
+
+Decision: no data-driven change (both videos stalled, no new posts). The user asked for these instead (12-21, now v7):
+real combat, a 3D battlefield with realistic scale and travel, and canon character details (see Changes log).
+Backlog: 12 videos handed over and not yet posted.
