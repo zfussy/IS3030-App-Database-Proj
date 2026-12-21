@@ -72,6 +72,17 @@ letterbox bars on the finisher, afterimage trails on dashes, and ground shockwav
   the finisher by name and gets the last word over the K.O. Characters who don't talk (Grogu, Doomsday) get narrated
   actions instead. Dialogue subtitles carry a name tag in the speaker's color.
 
+## Impact and powers (anime sakuga style)
+* **Hitstop:** every landed hit freezes both fighters for a beat (longer for heavier hits), then snaps through the
+  follow-through, the fighting-game trick that makes contact feel heavy. Shake and a camera punch-in scale with power.
+* **Impact frames, overdone on purpose:** each hit flickers through high-contrast frames (inverted, black-and-white
+  ink, blood-red, color negative) with focus lines, a jagged starburst at the contact point and shattered-glass cracks
+  on the biggest hits. Jabs get one frame; the K.O. gets about nine.
+* **Impact bursts:** a white star flash, double shockwave rings, radial streaks and debris that falls with gravity.
+* **Powers:** charge-ups pull particles into a growing white-hot energy ball with spinning rings and crackling arcs
+  while rocks lift off the ground. Beams are layered (soft glow, flickering body, white core, beam head, muzzle flash,
+  lightning crawling along them). Lightning branches. Dashes leave smear streaks.
+
 ## Narration
 * `lib/script.js` writes one spoken line per beat (hook, the two arrival lines, the face-off, every fight subtitle, verdict, CTA),
   made speakable (e.g. "10/10" → "10 out of 10", "FTL" → "faster than light").
