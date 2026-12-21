@@ -887,7 +887,7 @@ function sceneFight(t, gt) {
 
   // letterbox for the finisher
   { const lb = 110 * eOut(seg(t, 13, 13.4)) * (1 - seg(t, 19.5, 20.2)); if (lb > 0) { ctx.fillStyle = '#000'; ctx.fillRect(0, H - lb, W, lb); } }
-  // HUD: fighting-game health bars with a lagging damage chunk, portraits, round pips and a timer
+  // HUD: fighting-game health bars with a lagging damage chunk, portraits and a timer
   const hpAt = tt => { const hp = { a: 1, b: 1 };
     hp[oT] -= o.def.kind === 'tank' ? .03 : .0;
     hp[cT] -= (f.counter.by === lS ? .3 : .25) * seg(tt, 6, 6.6);
@@ -919,17 +919,14 @@ function sceneFight(t, gt) {
     const P0 = POSE.idle, ss = 1.6 * (F.look.small || 1), hyy = -130 + P0.crouch - 140; drawFighter(F, px - 10 * (sd === 'a' ? 1 : -1), 262 - hyy * ss, 1.6, sd === 'a' ? 1 : -1, P0, gt, { noShadow: true });
     ctx.restore(); ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 4; ctx.strokeRect(px - 52, 196, 104, 104); });
   txt(A.short, 136, 196, fit(A.short, 46, 350), '#fff8ec', { stroke: 9, align: 'left' }); txt(B.short, W - 136, 196, fit(B.short, 46, 350), '#fff8ec', { stroke: 9, align: 'right' });
-  // timer + round pips
+  // timer (one continuous fight: no rounds)
   const clock = String(Math.max(0, 99 - Math.floor(t * 3.2))).padStart(2, '0');
   ctx.save(); ctx.fillStyle = '#0b0a14'; ctx.beginPath(); ctx.arc(W / 2, 250, 52, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
   txt(clock, W / 2, 252, 64, '#ffe14a', { stroke: 8 });
-  const round = t < 4 ? 1 : t < 8 ? 2 : t < 13 ? 3 : 4;
-  for (let i = 0; i < 4; i++) { ctx.fillStyle = i < round ? '#ffe14a' : '#2a2440'; ctx.strokeStyle = '#0b0a14'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(W / 2 - 39 + i * 26, 322, 8, 0, 7); ctx.fill(); ctx.stroke(); }
   // big round callouts + FIGHT! + K.O.
-  if (t < 1.1) { txt('ROUND 1', W / 2, 640, 150, '#ffe14a', { stroke: 20, scale: eBack(seg(t, 0, .25)) + .01, alpha: 1 - seg(t, .55, .7), chroma: 5 }); if (t > .55) txt('FIGHT!', W / 2, 660, 210, '#ff3b3b', { stroke: 24, scale: lerp(1.6, 1, eOut(seg(t, .55, .75))), alpha: 1 - seg(t, .95, 1.1), glow: '#ffb000', rot: -.05 }); }
+  if (t < 1.0) txt('FIGHT!', W / 2, 660, 210, '#ff3b3b', { stroke: 24, scale: lerp(1.6, 1, eOut(seg(t, 0, .25))), alpha: 1 - seg(t, .8, 1.0), glow: '#ffb000', rot: -.05, chroma: 5 * (1 - seg(t, 0, .3)) });
   if (inWin(t, 18.25, 19.6)) { const kk = seg(t, 18.25, 18.5); txt('K.O.', W / 2, 700, 280, '#ff2b2b', { stroke: 28, scale: lerp(3, 1, eOut(kk)), alpha: 1 - seg(t, 19.3, 19.6), glow: '#ffffff', glowBlur: 60, chroma: 8 * (1 - kk) }); }
   f.captions.forEach(cp => caption(cp.text, cp.t0, cp.t1, t));
-  f.captions.forEach(cp => { if (cp.round && cp.t0 > 0 && inWin(t, cp.t0, cp.t0 + 1)) txt(cp.round, W / 2, 470, 110, '#ffe14a', { stroke: 12, scale: eBack(seg(t, cp.t0, cp.t0 + .25)) + .01, alpha: 1 - seg(t, cp.t0 + .8, cp.t0 + 1), font: 'Bebas Neue' }); });
 }
 
 function sceneVerdict(t) {

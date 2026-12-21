@@ -121,13 +121,13 @@ function buildSpec(a, b, episode = 1) {
     big: { by: L === a ? 'a' : 'b', move: big, def: wd2 },
     ult: { by: wSide, move: ult },
     captions: [
-      { t0: 0, t1: 2.2, text: pick(r, opener), round: 'ROUND 1' },
+      { t0: 0, t1: 2.2, text: pick(r, opener) },
       { t0: 2.2, t1: 4.0, text: pick(r, defLine[wd1.kind]) },
-      { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : `${W.short} doesn't wait.`, round: 'ROUND 2' },
+      { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : `${W.short} doesn't wait.` },
       { t0: 5.7, t1: 8.0, text: pick(r, counter) },
-      { t0: 8.0, t1: 10.0, text: pick(r, bigLine), round: 'ROUND 3' },
+      { t0: 8.0, t1: 10.0, text: pick(r, bigLine) },
       { t0: 10.0, t1: 13.0, text: clash ? pick(r, clashLine) : pick(r, bigDef[wd2.kind]) },
-      { t0: 13.0, t1: 15.6, text: pick(r, ultLine), round: 'FINAL ROUND' },
+      { t0: 13.0, t1: 15.6, text: pick(r, ultLine) },
       { t0: 15.6, t1: 18.0, text: pick(r, v.close
         ? [`${L.short} throws everything at it with ${star(L.moves.open.name)}...`, `${L.short} fires back! Can it stop this?`]
         : [`${L.short} panics: ${star(L.moves.open.name)}. Does nothing.`, `${L.short} fires everything. ${star("Doesn't")} ${star('matter.')}`]) },
@@ -235,7 +235,7 @@ function cues(spec) {
   add(T.versions[0], 'riser', { dur: .9 }); add(T.versions[0] + .9, 'boom'); add(T.versions[0] + 1.0, 'charge'); add(T.versions[0] + 1.6, 'stamp');
   // arrival B: drops from the sky, superhero landing, title card
   add(T.stats[0] + .1, 'whoosh'); add(T.stats[0] + .95, 'impact'); add(T.stats[0] + 1.0, 'boom'); add(T.stats[0] + 1.02, 'debris'); add(T.stats[0] + 1.8, 'stamp');
-  // face-off: low boom, wind, slow riser into ROUND 1
+  // face-off: low boom, wind, slow riser into FIGHT!
   add(T.faceoff[0], 'boom'); add(T.faceoff[0] + .2, 'scan', { dur: 3 }); add(T.faceoff[0] + 1.9, 'whoosh'); add(T.faceoff[1] - 2.6, 'riser', { dur: 2.6 });
   // fight: generic per-kind sounds
   const kindSnd = { missiles: 'launch', blasts: 'pew', beam: 'beam', lightning: 'zap', slash: 'slash', force: 'pulse', web: 'thwip', throw: 'spin', rush: 'punches', flames: 'fire', bomb: 'charge', megabeam: 'beam', storm: 'zap' };

@@ -50,7 +50,7 @@ The style comes from the scaling result, so the fight looks like the odds:
 * **stomp** (9–10 out of 10, or "can't scratch"): one-sided.
 
 **Fighting-game HUD:** gold-framed health bars that flash red when low, with a pale chunk that lags behind
-each hit to show the damage, character portraits, a countdown timer, round pips, and big ROUND 1 → FIGHT! and K.O. callouts.
+each hit to show the damage, character portraits, a countdown timer, and big FIGHT! and K.O. callouts. It plays as one continuous fight (no rounds).
 
 **Detail:** cel-shaded limbs (dark side + highlight), shaded torsos with a rim light in the fighter's energy color,
 face shading, eye catchlights, brows and mouths, hair highlights and sway, layered capes, contact shadows,
@@ -59,7 +59,7 @@ ground haze and each fighter's color reflected on the floor. Hit sparks throw de
 smoke, and beams carry spiral rings and shedding sparks.
 
 Every fight has a keyframed camera (push-ins on hits, pans toward whoever is acting, a dutch tilt on the finisher),
-letterbox bars in the final round, afterimage trails on dashes, and ground shockwaves on impacts.
+letterbox bars on the finisher, afterimage trails on dashes, and ground shockwaves on impacts.
 
 ## Narration
 * `lib/script.js` writes one spoken line per beat (hook, the two arrival lines, the face-off, every fight subtitle, verdict, CTA),
