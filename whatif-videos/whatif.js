@@ -12,7 +12,8 @@
 //   node whatif.js captions                rewrite all caption .txt files (spoiler-free) without re-rendering
 // =====================================================================
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
-const CHARS = [...require('./data/characters.js'), ...require('./data/characters-2026.js')];
+const CANON = require('./data/canon.js');
+const CHARS = CANON.apply([...require('./data/characters.js'), ...require('./data/characters-2026.js')]);
 const S = require('./lib/scaling.js');
 S.setRoster(CHARS);
 const { buildSpec } = require('./lib/script.js');
@@ -136,7 +137,8 @@ function check() {
   // order symmetry
   let asym = 0; for (const a of CHARS) for (const b of CHARS) if (a !== b && S.decide(a, b).winner !== S.decide(b, a).winner) asym++;
   console.log(`${CHARS.length} fighters · ${total} triples checked · ${cycles} cycles · ${asym} order-dependent results`);
-  return cycles === 0 && asym === 0;
+  const canon = CANON.problems(CHARS); canon.forEach(p => console.log('canon: ' + p)); console.log(`canon: ${canon.length} problems`);
+  return cycles === 0 && asym === 0 && canon.length === 0;
 }
 
 (async () => {

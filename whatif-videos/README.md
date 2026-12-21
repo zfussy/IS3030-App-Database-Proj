@@ -166,4 +166,54 @@ Render cost: ~2.5 min per video (was ~1 min).
   (`helmetLetter`), Iron Man's faceplate, Venom's fanged maw (`fangs`, `eyeSize`), Thanos's gauntlet gems
   (`gauntlet`), Shanks's eye scars (`scarEye`), Ichigo's cleaver blade (`weapon.type: 'cleaver'`), Kaido's beard,
   Spider-Man's web lines on the chest, muscle definition on bare chests, glove cuffs and boot tops.
-* Render cost: about 9–10 min per 60fps video.
+* Render cost: about 9–10 min per 60fps video (more with the 3D battlefield; see the log of the latest render).
+## Real combat (v7, 12-21)
+* Strikes have phases: wind-up, a fast snap, a short hold on contact, then recovery (`strikeP`, `comboP` in
+  engine.html). The move set is jab, cross, hook, uppercut, kick and blocks. Fighters with weapons slash instead
+  (`strikeSet`). The defender blocks, or snaps back from the hit (`reactP`).
+* The opener is a sprint into a 3-hit combo. The close exchange is 7 alternating strikes with footwork. The counter
+  is an uppercut or a 2-hit combo. In the K.O. the winner holds the final strike pose.
+* Body mechanics (rig3d.js `draw`): hips and shoulders twist against each other, and the head counter-turns. There
+  is a breathing bounce, weight shift and knee flex. Lean follows speed, and elbows and knees trail the pose a
+  moment behind (overlap). The cape reacts to speed.
+* Proportions are closer to a real body: a smaller head and longer legs and arms.
+
+## 3D battlefield (v7, 12-21)
+* The fight takes place in a real 3D world (`WORLD3D` in rig3d.js), built per arena: textured ground with rolling
+  hills, a ring of distant mountains, skyline props (city towers with lit windows, pillars, floating spires, ice
+  shards), scattered rocks and a landmark. Fighters are drawn at true perspective scale (1.85 m tall) with the
+  correct yaw for the camera angle.
+* The fight travels (`fightPath`): it turns direction twice, the counter launches both fighters about 11 m down
+  the field, and the big move pushes them about 5 m. Fighters weave in depth. Fliers fly higher, and the winner of a
+  flying fight rises for the ultimate.
+* Camera director: keyframed orbit angle, height, distance and roll per story beat (wide establishing shots, close
+  two-shots, crane shots for the ultimate). It auto-frames both fighters. A perspective check pulls back until both
+  bodies fit. Scenery between the camera and the fighters fades out.
+* Effects, shake and impact frames map through the same camera (`STM`), and full-screen flashes stay full-screen.
+* `?world=0` turns off the world and uses the old 2D stage.
+
+## Canon details (data/canon.js, 12-21)
+Every fighter has a canon entry, applied at load and enforced by `node whatif.js check`, which fails on any missing or
+broken entry. It records the small details that make a character read as themselves:
+* **Aura policy.** Fighters with no powers (Batman, Cap, Joker, Harley, Deadpool, Levi, Mando) never glow, never
+  charge up and never have glowing hands. Star Wars fighters don't glow either: only their sabers and Sith lightning
+  do. Superman, Hulk, Saitama, Frieren (she hides her mana) and others have no aura. Luffy, Sasuke, Itachi, Madara and
+  All Might glow only during their ultimate (Gear 5, Susanoo).
+* **The Force has no colour.** Force push, crush and choke, air-pressure punches (Hulk's Thunderclap, Saitama's
+  Serious Punch, All Might's Texas Smash) and Cap's shockwave are drawn as a colourless refraction ripple that bends
+  the image behind it. In a beam clash, a Force push meets the beam as an invisible wall.
+* **Where a power comes from.** Heat vision fires from Superman's and Supergirl's eyes, Darkseid's Omega Beams from
+  his eyes, freeze breath from the mouth, the Unibeam from Iron Man's chest, repulsors from his palms, and Thor's
+  lightning from Stormbreaker.
+* **Luffy is rubber.** His arms really stretch across the gap when he punches, and he fights from range in his
+  opener. Gum-Gum Gatling is a blur of stretched fists, and Bajrang Gun is a giant fist on one stretched arm, not an
+  energy ball.
+* **Thrown objects look like what they are:** bat-shaped batarangs, Cap's red-white-blue star shield, Stormbreaker
+  (Thor throws Stormbreaker, not Mjolnir), spinning lightsabers (Maul's is double-bladed), boulders, the Senate pod,
+  vibranium daggers and the Rasenshuriken.
+* **Defences.** Sabers, Cap's shield, Wonder Woman's bracelets, Batman's cape and Zoro's swords parry with sparks
+  instead of an energy bubble. Jedi Force barriers are colourless.
+* **Small details.** Spider-Man gets spider-sense "tingle" lines when he dodges. Kakashi has the Sharingan in his
+  left eye only. Only thruster fliers (Iron Man, Mando) show jet flames, and Superman flies with no visible thrust.
+* To add a character: give them a canon entry, with `notes` describing what must be true on screen. `?canon=0` turns
+  the layer off, for comparison.
