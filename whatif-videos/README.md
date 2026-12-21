@@ -217,3 +217,12 @@ broken entry. It records the small details that make a character read as themsel
   left eye only. Only thruster fliers (Iron Man, Mando) show jet flames, and Superman flies with no visible thrust.
 * To add a character: give them a canon entry, with `notes` describing what must be true on screen. `?canon=0` turns
   the layer off, for comparison.
+
+## Moves match the source (data/canon.js → FIX)
+Every fighter's attacks were checked against their series. Where a move was wrong for the character or version, it was replaced:
+Rasengan is held and slammed in, not thrown; Kamui comes from Kakashi's eye (pre-war Kakashi can't phase); Raikiri crackles in his hand;
+Amaterasu is black flame from the eye; Itachi breathes his Fireball; Big Bang Attack and Reversal: Red are single blasts; Infinity is invisible;
+Red Roc is one flaming rubber punch; Saitama flips the ground (Serious Table Flip) and dodges with Serious Side Hops; Hulk doesn't glow;
+Wolverine has no Fastball Special without Colossus; Ichigo's finisher is Mugetsu; Zoro's is 103 Mercies Dragon Damnation; Yhwach fires Heilig Pfeil
+(Auswählen only works on Quincy); Kaido breathes fire and swings a spiked kanabo; Jin-Woo uses twin daggers. Black energy (Amaterasu, Mugetsu, Haki, shadows)
+is painted dark with a coloured rim instead of glowing white. New move fields: `held`, `count`, `fire`, `rim`.

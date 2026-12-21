@@ -204,6 +204,13 @@ function glow(x, y, r, inner, outerHex, a = 1) {
   if (r <= 0) return; ctx.save(); ctx.globalAlpha *= a; ctx.globalCompositeOperation = 'lighter'; const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, inner); g.addColorStop(.35, inner); g.addColorStop(1, hexA(outerHex, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
 }
+// canon: black energy (Amaterasu, Getsuga, Haki, Darksaber) can't be drawn with additive light: paint it, with a coloured rim
+function isDark(h) { if (!h || h[0] !== '#' || h.length < 7) return false; const n = parseInt(h.slice(1, 7), 16); return (.3 * (n >> 16) + .59 * ((n >> 8) & 255) + .11 * (n & 255)) < 48; }
+function mixHex(a, b, k) { const A = parseInt(a.slice(1, 7), 16), B = parseInt(b.slice(1, 7), 16); const c = sh => Math.round(((A >> sh) & 255) * (1 - k) + ((B >> sh) & 255) * k); return `rgb(${c(16)},${c(8)},${c(0)})`; }
+function darkGlow(x, y, r, col, rim, a = 1) {
+  if (r <= 0) return; ctx.save(); ctx.globalAlpha *= a; const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, col); g.addColorStop(.55, hexA(col, .9)); g.addColorStop(.8, hexA(rim, .55)); g.addColorStop(1, hexA(rim, 0)); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
+}
 function speedLines(t, cx, cy, alpha = 1, col = '#fff') {
   ctx.save(); ctx.globalAlpha = alpha; ctx.fillStyle = col;
   for (let i = 0; i < 70; i++) { const a = rnd(i + Math.floor(t * 20) * 3) * 6.2832, r0 = 380 + rnd(i * 7) * 300, w = .006 + rnd(i * 3) * .012; ctx.beginPath(); ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); ctx.lineTo(cx + Math.cos(a - w) * (r0 + 900), cy + Math.sin(a - w) * (r0 + 900)); ctx.lineTo(cx + Math.cos(a + w) * (r0 + 900), cy + Math.sin(a + w) * (r0 + 900)); ctx.fill(); }
@@ -324,13 +331,13 @@ function powerUpGround(x, gy, k, col, t) {
 }
 function beam(x0, y0, x1, y1, w, col, jitter, t) { // layered beam: soft glow, flickering body, white-hot core, head + muzzle flash
   const L2 = Math.hypot(x1 - x0, y1 - y0), ang = Math.atan2(y1 - y0, x1 - x0), fl = Math.floor(t * 24), ww = w * (1 + .14 * Math.sin(t * 60) + .08 * (fl % 2));
-  ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang); ctx.lineCap = 'round'; ctx.globalCompositeOperation = 'lighter';
+  ctx.save(); ctx.translate(x0, y0); ctx.rotate(ang); ctx.lineCap = 'round'; const dk = CANON_ON && isDark(col), rim = '#b0102a'; ctx.globalCompositeOperation = dk ? 'source-over' : 'lighter';
   // spiralling energy ribbons around the beam body
-  ctx.strokeStyle = hexA(col, .55); ctx.lineWidth = Math.max(3, ww * .12); for (let r = 0; r < 2; r++) { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const d = L2 * i / 40, o = Math.sin(d / 70 - t * 30 + r * Math.PI) * ww * .75; i ? ctx.lineTo(d, o) : ctx.moveTo(d, o); } ctx.stroke(); }
-  ctx.shadowColor = col; ctx.shadowBlur = 70; ctx.strokeStyle = hexA(col, .3); ctx.lineWidth = ww * 2.3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L2, 0); ctx.stroke();
+  ctx.strokeStyle = hexA(dk ? rim : col, .55); ctx.lineWidth = Math.max(3, ww * .12); for (let r = 0; r < 2; r++) { ctx.beginPath(); for (let i = 0; i <= 40; i++) { const d = L2 * i / 40, o = Math.sin(d / 70 - t * 30 + r * Math.PI) * ww * .75; i ? ctx.lineTo(d, o) : ctx.moveTo(d, o); } ctx.stroke(); }
+  ctx.shadowColor = dk ? rim : col; ctx.shadowBlur = 70; ctx.strokeStyle = hexA(dk ? rim : col, .3); ctx.lineWidth = ww * 2.3; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(L2, 0); ctx.stroke();
   ctx.shadowBlur = 30; ctx.strokeStyle = col; ctx.lineWidth = ww; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 1; i <= 16; i++) ctx.lineTo(L2 * i / 16, (rnd(i + fl * 3) - .5) * jitter * .35); ctx.stroke();
-  ctx.shadowBlur = 0; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = ww * .45; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 1; i <= 16; i++) ctx.lineTo(L2 * i / 16, i < 16 ? (rnd(i + fl) - .5) * jitter * .5 : 0); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 4; for (let d = ((t * 1100) % 110); d < L2 - 20; d += 110) { ctx.beginPath(); ctx.ellipse(d, 0, 10, ww * .7, 0, 0, 7); ctx.stroke(); }
+  ctx.shadowBlur = 0; ctx.strokeStyle = dk ? '#050307' : '#ffffff'; ctx.lineWidth = ww * .45; ctx.beginPath(); ctx.moveTo(0, 0); for (let i = 1; i <= 16; i++) ctx.lineTo(L2 * i / 16, i < 16 ? (rnd(i + fl) - .5) * jitter * .5 : 0); ctx.stroke();
+  ctx.strokeStyle = dk ? hexA(rim, .85) : 'rgba(255,255,255,.85)'; ctx.lineWidth = 4; for (let d = ((t * 1100) % 110); d < L2 - 20; d += 110) { ctx.beginPath(); ctx.ellipse(d, 0, 10, ww * .7, 0, 0, 7); ctx.stroke(); }
   ctx.fillStyle = '#ffffff'; for (let i = 0; i < 26; i++) { const d = rnd(i + fl) * L2, o = (rnd(i * 5 + fl) - .5) * ww * 2.6; ctx.fillRect(d, o, 14 + 20 * rnd(i + 2), 3); }
   if (rnd(fl + 9) > .5) bolt(L2 * .2, 0, L2 * .8, (rnd(fl) - .5) * ww * 1.5, '#ffffff', t, 3, fl);
   const hr = ww * (1.1 + .15 * Math.sin(t * 50)), hg = ctx.createRadialGradient(L2, 0, 1, L2, 0, hr); hg.addColorStop(0, '#fff'); hg.addColorStop(.5, '#fff'); hg.addColorStop(1, hexA(col, 0)); ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(L2, 0, hr, 0, 7); ctx.fill();
@@ -673,7 +680,10 @@ function attackFX(m, p0, p1, k, t, scale = 1) {
   const bez = (u, a, b, c) => (1 - u) * (1 - u) * a + 2 * (1 - u) * u * b + u * u * c;
   switch (m.kind) {
     case 'missiles': for (let i = 0; i < 12; i++) { const u = clamp(k * 1.6 - i * .05); if (u <= 0 || u >= 1) continue; const cx = (x0 + x1) / 2 + (rnd(i + 2) - .5) * 600, cy = Math.min(y0, y1) - 200 - rnd(i + 3) * 300; const ex = x1 + (rnd(i) - .5) * 160, ey = y1 + (rnd(i + 1) - .5) * 160; for (let j = 6; j >= 0; j--) { const uu = Math.max(0, u - j * .03); ctx.fillStyle = `rgba(230,225,240,${.45 - j * .06})`; ctx.beginPath(); ctx.arc(bez(uu, x0, cx, ex), bez(uu, y0, cy, ey), 10 + j * 2, 0, 7); ctx.fill(); } glow(bez(u, x0, cx, ex), bez(u, y0, cy, ey), 22, '#fff', col); } break;
-    case 'blasts': case 'flames': for (let i = 0; i < 10; i++) { const u = clamp(k * 1.5 - i * .05); if (u <= 0 || u >= 1) continue; const off = (rnd(i) - .5) * 140; const px = lerp(x0, x1, u), py = lerp(y0, y1, u) + off * Math.sin(u * Math.PI); if (m.kind === 'flames') { for (let j = 0; j < 4; j++) glow(px - (x1 - x0) * .03 * j, py + (rnd(i + j) - .5) * 30, (40 - j * 6) * scale * (0.6 + u), 'rgba(255,255,255,.9)', col, .8); } else glow(px, py, 34 * scale, '#ffffff', col); } break;
+    case 'blasts': case 'flames': { const n = CANON_ON && m.count ? m.count : 10, one = n === 1, dk = CANON_ON && isDark(col), rim = m.rim || '#ff2b4b';
+      for (let i = 0; i < n; i++) { const u = clamp(k * 1.5 - i * .05); if (u <= 0 || u >= 1) continue; const off = one ? 0 : (rnd(i) - .5) * 140; const px = lerp(x0, x1, u), py = lerp(y0, y1, u) + off * Math.sin(u * Math.PI);
+        if (m.kind === 'flames') { for (let j = 0; j < 4; j++) { const fx = px - (x1 - x0) * .03 * j, fy = py + (rnd(i + j) - .5) * 30, fr = (40 - j * 6) * scale * (0.6 + u); if (dk) darkGlow(fx, fy, fr * 1.2, col, rim, .9); else glow(fx, fy, fr, CANON_ON ? mixHex(col, '#ffffff', .3) : 'rgba(255,255,255,.9)', col, .8); } }
+        else if (dk) darkGlow(px, py, 34 * scale * (one ? 2.6 : 1), col, rim); else glow(px, py, 34 * scale * (one ? 2.6 : 1), '#ffffff', col); } break; }
     case 'beam': { const u = eOut(clamp(k * 3)); beam(x0, y0, lerp(x0, x1, u), lerp(y0, y1, u), 46 * scale, col, 24, t); break; }
     case 'lightning': { const u = clamp(k * 3); for (let i = 0; i < 3; i++) bolt(x0, y0, lerp(x0, x1, u) + (rnd(i) - .5) * 60, lerp(y0, y1, u) + (rnd(i + 3) - .5) * 60, col, t, 7 * scale, i * 9); break; }
     case 'slash': { const u = eOut(k); const px = lerp(x0, x1, u), py = lerp(y0, y1, u); ctx.save(); ctx.translate(px, py); ctx.rotate(Math.atan2(y1 - y0, x1 - x0)); ctx.shadowColor = col; ctx.shadowBlur = 40; ctx.fillStyle = col; ctx.globalAlpha = .9; ctx.beginPath(); ctx.arc(0, 0, 150 * scale, -1.2, 1.2); ctx.arc(-50 * scale, 0, 140 * scale, 1.1, -1.1, true); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, 150 * scale, -1, 1); ctx.arc(-25 * scale, 0, 140 * scale, .95, -.95, true); ctx.fill(); ctx.restore(); break; }
@@ -735,12 +745,14 @@ function drawThrown(m, px, py, t, sc, col, dir) {
 }
 function rubberFists(m, p0, p1, k, t, scale = 1) {
   const [x0, y0] = p0, [x1, y1] = p1, skin = m.skin || '#f2c39b', fr = Math.floor(t * 30);
-  for (let i = 0; i < 9; i++) { const ph = ((t * 9 + rnd(i + 5)) % 1), ext = Math.sin(ph * Math.PI), tx = x1 + (rnd(i + fr % 7) - .5) * 120 * scale, ty = y1 + (rnd(i + 3 + fr % 5) - .5) * 160 * scale;
+  const n = m.count || 9, one = n === 1;   // count 1 = one big stretched punch (Red Roc); fire = Haki-heated fist set ablaze
+  for (let i = 0; i < n; i++) { const ph = one ? clamp(k * 1.4) : ((t * 9 + rnd(i + 5)) % 1), ext = Math.sin(ph * Math.PI * (one ? .5 : 1)), tx = one ? x1 : x1 + (rnd(i + fr % 7) - .5) * 120 * scale, ty = one ? y1 : y1 + (rnd(i + 3 + fr % 5) - .5) * 160 * scale;
     const ex = lerp(x0, tx, ext), ey = lerp(y0, ty, ext); if (ext < .15) continue;
     ctx.save(); ctx.globalAlpha = .35 + .5 * ext; ctx.lineCap = 'round'; ctx.strokeStyle = INK; ctx.lineWidth = 17 * scale; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(ex, ey); ctx.stroke();
     ctx.strokeStyle = skin; ctx.lineWidth = 11 * scale; ctx.stroke(); ctx.translate(ex, ey); ctx.rotate(Math.atan2(ey - y0, ex - x0)); ctx.fillStyle = skin; ctx.strokeStyle = INK; ctx.lineWidth = 4 * scale;
     ctx.beginPath(); ctx.roundRect(-8 * scale, -16 * scale, 30 * scale, 32 * scale, 8 * scale); ctx.fill(); ctx.stroke(); ctx.restore();
-    if (ext > .92) hitSpark(tx, ty, (ph - .4) * 4 % 1, '#fff', .5 * scale); }
+    if (m.fire) { const fx = ex, fy = ey; for (let j = 0; j < 3; j++) glow(fx - Math.cos(Math.atan2(ey - y0, ex - x0)) * j * 30 * scale, fy + (rnd(fr + j) - .5) * 20, (one ? 90 : 40) * scale * (1 - j * .25), mixHex(m.color || '#ff5a2a', '#ffffff', .25), m.color || '#ff5a2a', .9); }
+    if (ext > .92) hitSpark(tx, ty, (ph - .4) * 4 % 1, '#fff', (one ? 1.2 : .5) * scale); }
   // motion blur lines over the whole flurry
   ctx.save(); ctx.globalAlpha = .25; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; for (let i = 0; i < 10; i++) { const u = rnd(i + fr), v = (rnd(i + fr + 9) - .5) * 140 * scale; ctx.beginPath(); ctx.moveTo(lerp(x0, x1, u * .5), lerp(y0, y1, u * .5) + v); ctx.lineTo(lerp(x0, x1, .5 + u * .5), lerp(y0, y1, .5 + u * .5) + v); ctx.stroke(); } ctx.restore();
 }
@@ -772,6 +784,13 @@ function senseFX(h, a, t) { if (a <= 0 || !h) return; ctx.save(); ctx.strokeStyl
   [[-1, -.5], [-1, .1], [1, -.5], [1, .1], [-.6, -1], [.6, -1]].forEach(([sx, sy], i) => { const bx = h[0] + sx * 46, by = h[1] + sy * 46; ctx.beginPath();
     for (let j = 0; j <= 8; j++) { const u = j / 8, xx = bx + sx * u * 34, yy = by + sy * u * 20 + Math.sin(u * 12 + t * 30 + i) * 5; j ? ctx.lineTo(xx, yy) : ctx.moveTo(xx, yy); } ctx.stroke(); }); ctx.restore(); }
 // aura policy: never / only during the ultimate (F._ult) / always
+// canon: techniques that stay in the hand (Rasengan, Chidori / Raikiri) instead of flying off as a projectile
+function heldFX(kind, hand, col, t, s = 1) {
+  const [x, y] = hand;
+  if (kind === 'sphere') { glow(x, y, 70 * s, 'rgba(255,255,255,.95)', col, 1); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = hexA(col, .9); ctx.lineWidth = 3 * s;
+    for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(x, y, 44 * s, (14 + i * 6) * s, t * 14 + i * 1.3, 0, 5.2); ctx.stroke(); } ctx.restore(); }
+  else if (kind === 'lightning') { glow(x, y, 60 * s, 'rgba(255,255,255,.9)', col, .9); for (let i = 0; i < 5; i++) { const a = rnd(Math.floor(t * 30) + i * 7) * 6.2832, r = (50 + rnd(Math.floor(t * 30) + i) * 70) * s; bolt(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, col, t, 3 * s, i * 5); } }
+}
 function auraOf(F, a) { const c = F.canon || {}; if (c.aura === false || c.powers === false) return 0; if (c.aura === 'ult' && !F._ult) return 0; return a; }
 const CANON_ON = !/canon=0/.test(location.search);
 
@@ -1226,6 +1245,7 @@ function sceneFight(t, gt) {
     if (F[s].look.orbs) orbs(st[s].x, st[s].y - 330 * (F[s].look.small || 1), 140, gt, 9, st[s].alpha, 14);
     if (F[s].flies && t < 18 && (!CANON_ON || (F[s].canon || {}).flight === 'jets')) [-14, 14].forEach(dx => glow(st[s].x + dx * 1.7, st[s].y + 10, 40 + 10 * Math.sin(gt * 50), '#fff8e0', '#ff8a1f', .7 * st[s].alpha));
   });
+  if (CANON_ON) ['a', 'b'].forEach(sd => { const mv = curMove(sd); if (mv && mv.held && R[sd] && st[sd].alpha > 0) heldFX(mv.held, R[sd].hand, mv.color, gt, WDRAW ? .8 : 1); });
   const P = s => R[s] ? R[s].hand : [st[s].x, st[s].y - 280];
   const C = s => R[s] && WDRAW ? R[s].chest : [st[s].x, st[s].y - 220];
   // canon origin of a move: heat vision from the eyes, freeze breath from the mouth, Unibeam from the chest, ...

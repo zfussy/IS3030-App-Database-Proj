@@ -80,14 +80,49 @@ const CANON = {
   silversurfer: { aura: true, flight: 'none' }, loki: { aura: false },
 };
 
+// =====================================================================
+//  MOVE FIXES: every attack checked against its source. Where the old move was wrong for the
+//  character or version, it is replaced with what they actually do (name, kind, colour, origin).
+//    held  'sphere' | 'lightning' : the technique stays in the hand (Rasengan, Raikiri), it isn't thrown
+//    count 1 : one projectile, not a volley (Big Bang Attack, Reversal: Red)
+//    fire  : a rubber fist set ablaze with Haki (Red Roc)   ·   rim : edge colour of black energy
+// =====================================================================
+const FIX = {
+  naruto: { open: { name: 'SAGE ART: RASENGAN', kind: 'rush', held: 'sphere', color: '#8fe3ff' } },              // Rasengan is slammed in by hand, never thrown
+  sasuke: { open: { from: 'eyes', rim: '#6b2a8a' }, big: { name: 'CHIDORI SPEAR', kind: 'lightning', color: '#a9c8ff' } }, // Amaterasu ignites where he looks; Indra's Arrow is saved for the ultimate
+  kakashi: { big: { clear: true, from: 'eyes' }, ult: { held: 'lightning' }, def: [{}, { name: 'LIGHTNING CLONE', kind: 'dodge' }] }, // pre-war Kamui is a ranged warp from his eye; phasing was Obito's
+  vegeta: { open: { count: 1 } },                                                                                  // Big Bang Attack is one sphere
+  saitama: { big: { name: 'SERIOUS TABLE FLIP', kind: 'throw', color: '#8a7a68' }, def: [{}, { name: 'SERIOUS SIDE HOPS', kind: 'dodge' }] },
+  luffy: { big: { fists: true, count: 1, fire: true } },                                                           // Red Roc: one Haki punch heated until it ignites
+  gojo: { big: { count: 1 }, def: [{ clear: true }, { clear: true }] },                                            // Red is one blast; Infinity is invisible
+  wonderwoman: { ult: { clear: true } },                                                                          // the bracelet clash is a shockwave, not a beam
+  joker: { def: [{ name: 'TRAPDOOR ESCAPE', kind: 'dodge' }, { name: 'HENCHMAN SHIELD', kind: 'dodge' }] },        // the acid flower is an attack, not a defence
+  hulk: { ult: { name: 'HULK SMASH!', clear: true }, melee: 'GAMMA HAYMAKER' },                                    // Savage Hulk, not World-Breaker; Hulk doesn't glow
+  wolverine: { big: { name: 'CLAW FLURRY' }, ult: { name: 'BERSERKER RAGE' } },                                    // Fastball Special needs Colossus to throw him
+  jinwoo: { open: { color: '#1a0f33', rim: '#8b5cff' }, big: { clear: true } },                                  // shadow soldiers are black with a purple rim; Ruler's Authority is invisible telekinesis
+  itachi: { open: { from: 'mouth' }, big: { from: 'eyes', rim: '#8a1f2a' } },                                     // Fireball is breathed out; Amaterasu comes from the eye
+  madara: { open: { rim: '#8a7aa0' }, big: { clear: true } },                                                      // Limbo clones are invisible
+  zoro: { ult: { name: 'KING OF HELL: 103 MERCIES DRAGON DAMNATION' } },                                          // the actual name (used on King)
+  ichigo: { ult: { name: 'MUGETSU' } },                                                                            // the Final Getsuga Tenshō attack is called Mugetsu
+  yhwach: { open: { name: 'HEILIG PFEIL BARRAGE', color: '#bfe3ff' }, big: { name: 'SANKT BOGEN ARROW', kind: 'beam', color: '#bfe3ff' } }, // Auswählen only works on Quincy
+  doomsday: { open: { name: 'SPIKED-FIST BARRAGE', kind: 'rush' } },                                               // he doesn't shoot his bone spikes
+  shanks: { big: { color: '#14080c' } },                                                                           // Conqueror's Haki is black with red sparks
+  kaido: { big: { from: 'mouth' }, ult: { from: 'mouth' } },                                                       // Bolo Breath and Blast Breath are breathed out
+};
+const LOOK = { jinwoo: { weapon: { type: 'dagger', color: '#8b5cff' } },                                       // Kamish's Wrath are twin daggers
+  kaido: { weapon: { type: 'kanabo', color: '#2b2b33' } } };                                                     // Hassaikai: a spiked iron club
 // what a thrown move actually looks like in flight (engine: drawThrown)
 const THROWN = { naruto: ['big', 'rasenshuriken'], batman: ['open', 'batarang'], thor: ['open', 'axe'], hulk: ['big', 'rock'], cap: ['open', 'shield'],
-  blackpanther: ['open', 'daggers'], vader: ['open', 'saber'], yoda: ['big', 'pod'], loki: ['open', 'daggers'], grogu: ['ult', 'rock'], ahsoka: ['open', 'saber'], maul: ['open', 'saber2'] };
+  blackpanther: ['open', 'daggers'], vader: ['open', 'saber'], yoda: ['big', 'pod'], loki: ['open', 'daggers'], grogu: ['ult', 'rock'], saitama: ['big', 'rock'], ahsoka: ['open', 'saber'], maul: ['open', 'saber2'] };
 const RENAME = { thor: { open: 'STORMBREAKER THROW' } };   // Thor carries Stormbreaker in this version, so he throws Stormbreaker
 function apply(chars) {
   for (const c of chars) {
     const k = CANON[c.id] || {}; const { moves: mv, ...traits } = k;
     c.canon = { aura: true, powers: true, ...traits };
+    for (const slot of ['open', 'big', 'ult']) if (c.moves[slot].fists || c.moves[slot].shape === 'fist') c.moves[slot].skin = c.look.skin;
+    if (FIX[c.id]) { const f = FIX[c.id]; for (const slot of ['open', 'big', 'ult']) if (f[slot]) Object.assign(c.moves[slot], f[slot]);
+      if (f.def) f.def.forEach((d, i) => { if (c.moves.def[i]) Object.assign(c.moves.def[i], d); }); if (f.melee) c.moves.melee = f.melee; }
+    if (LOOK[c.id]) Object.assign(c.look, LOOK[c.id]);
     for (const slot of ['open', 'big', 'ult']) if (c.moves[slot].fists || c.moves[slot].shape === 'fist') c.moves[slot].skin = c.look.skin;
     if (THROWN[c.id]) { const [slot, shape] = THROWN[c.id]; c.moves[slot].shape = shape; if (c.look.weapon) c.moves[slot].blade = c.look.weapon.color; }
     if (RENAME[c.id]) for (const slot in RENAME[c.id]) c.moves[slot].name = RENAME[c.id][slot];
@@ -110,4 +145,4 @@ function problems(chars) {
   }
   return out;
 }
-module.exports = { CANON, apply, problems };
+module.exports = { CANON, FIX, apply, problems };
