@@ -240,7 +240,7 @@ const CAPTION_NAME = { naruto: 'Six Paths Naruto', ironman: 'Iron Man', vader: '
   sukuna: '20-finger Sukuna', magneto: 'Magneto', hulk: 'Savage Hulk', flash: 'The Flash', thanos: 'Infinity Gauntlet Thanos', joker: 'The Joker',
   cap: 'Captain America', supergirl: 'Supergirl', garou: 'Cosmic Garou', madara: 'Ten-Tails Madara', venom: 'Venom', mace: 'Mace Windu', loki: 'Loki',
   maul: 'Darth Maul', itachi: 'Itachi', thor: 'Stormbreaker Thor', levi: 'Levi', yoda: 'Yoda', grogu: 'Grogu', denji: 'Chainsaw Man Denji',
-  ichigo: 'Bankai Ichigo', luffy: 'Gear 5 Luffy', saitama: 'Saitama' };
+  ichigo: 'Bankai Ichigo', luffy: 'Gear 5 Luffy', saitama: 'Saitama', doommcu: 'Doctor Doom', shanks: 'Shanks', kaido: 'Kaido' };
 function post(spec, W, L, v) {
   const slug = x => '#' + x.replace(/[^a-z0-9]/gi, '').toLowerCase();
   const genre = f => (f === 'Marvel' ? '#marvel' : f === 'DC' ? '#dc' : f === 'Star Wars' ? '#starwars' : '#anime');

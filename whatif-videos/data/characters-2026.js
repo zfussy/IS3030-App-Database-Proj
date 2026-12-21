@@ -343,4 +343,53 @@ module.exports = [
     },
     look: { skin: '#c8102e', head: 'face', hair: { style: 'bald', color: '#c8102e' }, faceHorns: '#e6dcc4', tattoo: '#111116', eyes: 'glow', eyeColor: '#ffcc33', torso: '#111116', torso2: '#111116', arm: '#111116', hand: '#111116', leg: '#111116', foot: '#111116', cloak: '#111116', weapon: { type: 'saber', color: '#ff1f2b' }, aura: '#ff1f2b' },
   },
+  // ----------------------------- MCU (added 12-21) -----------------------------
+  // Feats from Avengers: Doomsday coverage (Dec 2026); film-specific details are still thin, so this
+  // version is scaled conservatively: just above MCU Thor (blocks Thor's axe), below comics Doom's hax.
+  {
+    id: 'doommcu', name: 'DOCTOR DOOM', short: 'DOOM', franchise: 'Marvel', color: '#2f8f4a', color2: '#9aa3b5',
+    version: ['Avengers: Doomsday', 'MCU (2026)'], source: 'Marvel Cinematic Universe',
+    ap: 7, dur: 7, spd: 5, hax: 9, skill: 8, intel: 10, stam: 7,
+    feats: { ap: "Sorcery-powered blasts · planet-moving cannons", dur: "Catches Thor's axe with his fingers", spd: 'Keeps pace with the Avengers', hax: "Sorcery that strips heroes' powers · force fields", skill: 'Sorcerer and armored fighter', stam: 'Iron will' },
+    tags: ['magic', 'bypass', 'mind-resist', 'armored'],
+    moves: {
+      open: { name: 'MYSTIC BOLTS', kind: 'lightning', color: '#2cff6a' },
+      big: { name: 'POWER-STRIPPING SORCERY', kind: 'force', color: '#2cff6a' },
+      ult: { name: 'DOOMSDAY CANNON', kind: 'megabeam', color: '#2cff6a' },
+      def: [{ name: 'MYSTIC FORCE FIELD', kind: 'shield', color: '#2cff6a' }, { name: 'ENHANCED ARMOR', kind: 'tank' }],
+      melee: 'GAUNTLET CRUSH',
+    },
+    look: { skin: '#9aa3b5', head: 'hood', headColor: '#1f6b3a', eyes: 'glow', eyeColor: '#2cff6a', torso: '#7a8394', torso2: '#9aa3b5', arm: '#7a8394', hand: '#9aa3b5', leg: '#7a8394', foot: '#5b6070', belt: '#3a3a44', cape: '#1f6b3a', aura: '#2cff6a', palm: '#2cff6a' },
+  },
+  // ----------------------------- ONE PIECE (added 12-21) -----------------------------
+  {
+    id: 'shanks', name: 'RED-HAIRED SHANKS', short: 'SHANKS', franchise: 'One Piece', color: '#ff3b3b', color2: '#111111',
+    version: ['Emperor (Yonko)', 'Final Saga'], source: 'One Piece (manga)',
+    ap: 6.5, dur: 6, spd: 4.6, hax: 8, skill: 9, intel: 6, stam: 8,
+    feats: { ap: 'Divine Departure stops Kizaru and Greenbull', dur: 'Clashed evenly with Whitebeard', spd: 'Top-tier Observation speed', hax: "Advanced Conqueror's Haki · Future Sight", skill: 'Rival of Mihawk', stam: 'Emperor-tier endurance' },
+    tags: [],
+    moves: {
+      open: { name: 'DIVINE DEPARTURE', kind: 'slash', color: '#ff3b3b' },
+      big: { name: "CONQUEROR'S HAKI", kind: 'force', color: '#c8102e' },
+      ult: { name: 'GRYPHON: HAKI-COATED SLASH', kind: 'slash', color: '#ff1f2b' },
+      def: [{ name: 'FUTURE SIGHT', kind: 'dodge' }, { name: 'ARMAMENT HAKI', kind: 'tank' }],
+      melee: 'GRYPHON SABER',
+    },
+    look: { skin: skin.light, head: 'face', hair: { style: 'short', color: '#c8102e' }, eyes: 'dot', torso: '#f2efe8', torso2: '#f2efe8', arm: '#f2efe8', hand: skin.light, leg: '#5a3d2a', foot: '#3a2a1e', belt: '#5a3d2a', cloak: '#111116', weapon: { type: 'sword', color: '#e6ecff' }, aura: '#ff3b3b' },
+  },
+  {
+    id: 'kaido', name: 'KAIDO', short: 'KAIDO', franchise: 'One Piece', color: '#8a5cff', color2: '#e6ecff',
+    version: ['Hybrid form', 'Wano arc'], source: 'One Piece (manga)',
+    ap: 6.5, dur: 6.5, spd: 4.4, hax: 6, skill: 7, intel: 4, stam: 10,
+    feats: { ap: 'Thunder Bagua · Blast Breath', dur: 'Strongest Creature: survives anything but Gear 5', spd: 'Keeps up with Gear 4 Luffy', hax: "Conqueror-coated attacks · dragon transformation", skill: 'Club mastery', stam: 'Tried to die 40+ times. Failed.' },
+    tags: [],
+    moves: {
+      open: { name: 'THUNDER BAGUA', kind: 'rush', color: '#ffd23f' },
+      big: { name: 'BOLO BREATH', kind: 'flames', color: '#ff7a1a' },
+      ult: { name: 'BLAST BREATH', kind: 'beam', color: '#ff5a2a', avatar: 'dragon' },
+      def: [{ name: 'DRAGON SCALES', kind: 'tank' }, { name: 'ARMAMENT HAKI', kind: 'tank' }],
+      melee: 'KANABO CLUB',
+    },
+    look: { skin: skin.tan, head: 'face', hair: { style: 'long', color: '#111116' }, faceHorns: '#e6dcc4', eyes: 'glow', eyeColor: '#ffd23f', bulk: 1.45, torso: skin.tan, torso2: '#8a5cff', arm: skin.tan, hand: skin.tan, leg: '#e6ecff', foot: '#3a2a1e', belt: '#ff3b3b', cloak: '#8a5cff', weapon: { type: 'staff', color: '#3a2a1e' }, aura: '#8a5cff' },
+  },
 ];
