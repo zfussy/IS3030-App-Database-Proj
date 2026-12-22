@@ -1,10 +1,16 @@
 // =====================================================================
-//  SCRIPT WRITER: turns two database entries + the scaling verdict
-//  into a full video spec: hook, versions, stat rows, fight captions,
-//  verdict, sound cues, and a social post caption.
-//  Timeline (choreography seconds, see TL below): hook → versions → quick stat summary →
-//  face-off (tension build) → fight (22 beat-units played at FS = 1.35x, so moves wind up
-//  before they land) → verdict. Narration can stretch any beat further (lib/narrate.py).
+//  SCRIPT WRITER: turns two database entries + the scaling verdict into a full video spec:
+//  narration (a movie-trailer story, no explanations), on-screen captions, sound cues and the post caption.
+//  The scaling decides who wins and how the fight is choreographed; the script never talks about it.
+//
+//  v9 timeline (real seconds, tl9 below):
+//    0–3      cold open: the winner's biggest attack under "What if A fought B?"
+//    3–9.5    character select: A locks in (~5.4 s), then B (~8.0 s); one story line each
+//    9.5–12   VS splash: one tension line
+//    12–55.7  the fight: 22 beat-units at fs = 1.35 s, plus four 3.5 s power-up interludes
+//             (loser lvl 1 → winner lvl 1 → loser lvl 2 → winner lvl 2, where the gap becomes obvious)
+//    55.7–62.3 verdict: "<Winner> wins." + epilogue + comment CTA
+//  Narration can stretch any beat (lib/narrate.py), so every line is written to fit its window.
 // =====================================================================
 const S = require('./scaling');
 const STORY = require('./story');
@@ -15,9 +21,6 @@ function rng(seedStr) { // deterministic per matchup
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
 }
 const FS = 1.35;                       // fight pacing: 1 beat-unit = 1.35 s
-const FIGHT0 = 15, FIGHT_LEN = 22 * FS, VERDICT0 = FIGHT0 + FIGHT_LEN;
-const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 6.6], fs: FS, end: VERDICT0 + 6.6, coldOpen: true, verdictShort: true, story: true };
-const FT = x => FIGHT0 + x * FS;        // fight beat-unit → timeline seconds
 // v9 timeline (TikTok Creator Rewards only pays on videos of 1 minute+; our data: 57% leave by second 3):
 // cold open = the biggest attack (0–3s) → character select → VS → fight with 4 power-up interludes → short verdict
 const PU_DUR = 3.5;
@@ -29,18 +32,27 @@ function tl9(W, L, wSide) {
   return { v9: true, hook: [0, 3], select: [3, 9.5], vs: [9.5, F0], versions: [3, 6.25], stats: [6.25, 9.5], faceoff: [9.5, F0],
     fight: [F0, FE], verdict: [FE, FE + V], fs: FS, pu, end: FE + V, verdictShort: true, story: true };
 }
-// fight beat-unit → timeline seconds on a v9 timeline (interludes that start at or before x shift it)
+// fight beat-unit → timeline seconds on a v9 timeline (interludes that start at or before x shift it).
+// The interlude at beat p plays over [FT9(tl, p) - dur, FT9(tl, p)).
 const FT9 = (tl, x) => tl.fight[0] + x * tl.fs + tl.pu.filter(p => p.at <= x + 1e-9).length * PU_DUR;
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
-const star = s => s.split(' ').map(w => `*${w}*`).join(' '); // highlight every word of a name
+// spoken-length estimate for the narrator voice (Kokoro @1.18 ≈ 15 spoken chars/s, measured) → pick only variants that fit the window
+const est = s => speakNames(say(s)).length / 15;
+const pickFit = (r, arr, win) => { const ok = arr.filter(x => est(x) <= win - .25); return ok.length ? pick(r, ok) : (r(), arr.slice().sort((x, y) => est(x) - est(y))[0]); };
+const star = s => s.split(' ').map(w => `*${w}*`).join(' ');                       // highlight every word
+const starSpans = s => s.replace(/\*([^*]+)\*/g, (m, x) => star(x));               // "*Gear Fifth.*" → "*Gear* *Fifth.*"
+const nice = s => s.toLowerCase().replace(/(^|[^a-z'])([a-z])/g, (m, p, c) => p + c.toUpperCase()); // IRON MAN → Iron Man
+const DEFAULT_STORY = c => ({ title: c.name.toLowerCase(), home: 'another world', who: `${nice(c.short)}. Nobody has ever stopped them.`,
+  pu: [`${nice(c.short)} starts to glow. *${nice((c.anim && c.anim.powerups || ['Powering up'])[0])}.*`, `Everything at once. *${nice((c.anim && c.anim.powerups || ['', 'Full power'])[1])}.*`], call: nice(c.moves.ult.name) + '!' });
 
 function buildSpec(a, b, episode = 1) {
   const v = S.decide(a, b);
   const W = v.winner === a.id ? a : b, L = v.winner === a.id ? b : a;
   const r = rng(a.id + '|' + b.id);
-  const wSide = W === a ? 'a' : 'b';
+  const wSide = W === a ? 'a' : 'b', lSide = wSide === 'a' ? 'b' : 'a';
+  const nA = nice(a.short), nB = nice(b.short), nW = nice(W.short), nL = nice(L.short);
 
-  // ---------- stats ----------
+  // ---------- stats (kept for the analysis tools; never narrated) ----------
   const row = (label, key, lab) => ({
     label, a: a[key], b: b[key], max: key === 'hax' || key === 'skill' || key === 'stam' ? 10 : 11,
     la: lab ? lab(a[key]) : `${a[key]}/10`, lb: lab ? lab(b[key]) : `${b[key]}/10`,
@@ -52,101 +64,95 @@ function buildSpec(a, b, episode = 1) {
   ];
   const winsW = stats.filter(s => (W === a ? s.a > s.b : s.b > s.a)).length;
 
-  // ---------- scenario: why they meet, and where (rotates by episode so the feed stays varied) ----------
+  // ---------- story: who they are, where they meet (scenario rotates by episode so the feed stays varied) ----------
   const SC = SCENARIOS[episode % SCENARIOS.length];
-  const sa = STORY[a.id] || { title: a.name.toLowerCase(), home: 'another world' }, sb = STORY[b.id] || { title: b.name.toLowerCase(), home: 'another world' };
-  const cap = x => x.charAt(0).toUpperCase() + x.slice(1);
-  const fill = tpl => tpl.replace(/\{A\}/g, a.short).replace(/\{B\}/g, b.short).replace(/\{W\}/g, W.short).replace(/\{L\}/g, L.short)
-    .replace(/\{homeA\}/g, sa.home).replace(/\{homeB\}/g, sb.home).replace(/\{titleA\}/g, sa.title).replace(/\{titleB\}/g, sb.title).replace(/\{TitleB\}/g, cap(sb.title));
-  const hook = fill(pick(r, SC.hook));
+  const sa = STORY[a.id] || DEFAULT_STORY(a), sb = STORY[b.id] || DEFAULT_STORY(b), sW = W === a ? sa : sb, sL = W === a ? sb : sa;
+  const fill = tpl => tpl.replace(/\{A\}/g, nA).replace(/\{B\}/g, nB).replace(/\{W\}/g, nW).replace(/\{L\}/g, nL);
+  const whatIf = `What if ${nA} fought ${nB}?`;
   const story = { scenario: SC.id, title: SC.title, place: SC.place,
-    a: { title: sa.title, home: sa.home, line: fill(pick(r, SC.introA)) },
-    b: { title: sb.title, home: sb.home, line: fill(pick(r, b.look.flies ? SC.introB.fly : SC.introB.land)) } };
-  // ---------- face-off: the narrator builds the tension (no character voices) ----------
-  const fStyle = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
-  const tense = {
-    close: [`Neither one blinks. Neither one gives an inch.`, `Two legends. One way out.`, `This could go either way.`],
-    stomp: [`${L.short} feels it now. Something is very wrong.`, `${W.short} hasn't even moved yet.`, `One of them is about to find out how big the gap really is.`],
-    standard: [`The air goes still.`, `Every muscle tightens. Every breath slows.`, `No more words. Only the fight.`],
-  }[fStyle];
-  const faceoffLines = [
-    { t0: .15, t1: 1.8, text: fill(pick(r, SC.faceoff)) },
-    { t0: 1.8, t1: 3.45, text: pick(r, tense) },
-  ];
-  const epilogue = fill(pick(r, SC.epilogue));
+    a: { title: sa.title, home: sa.home, line: starSpans(sa.who) },
+    b: { title: sb.title, home: sb.home, line: starSpans(sb.who) } };
+  const vsLine = pickFit(r, SC.vs.map(fill), 2.45);
+  const faceoffLines = [{ t0: .1, t1: 2.45, text: vsLine }];
+  const epilogue = pickFit(r, SC.epilogue.map(fill), 2.1);
 
-  // ---------- fight captions (fight-local seconds 0–22) ----------
+  // ---------- choreography (from the scaling result; the narration only shows it) ----------
+  const style = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
   const o = L.moves.open, wd1 = W.moves.def[0], wd2 = W.moves.def[1] || W.moves.def[0];
   const big = L.moves.big, ult = W.moves.ult;
-  const opener = [
-    `${L.short} moves first. ${star(o.name)}.`,
-    `No warning. ${L.short} unleashes ${star(o.name)}!`,
-    `Before the dust even settles: ${star(o.name)}!`,
-    `${L.short} strikes first, and strikes hard. ${star(o.name)}!`,
-  ];
-  const defLine = {
-    clones: [`...but that was a ${star(wd1.name.replace(/S$/, ''))}. And there are hundreds more.`, `Smoke clears. A clone. The real ${W.short} was watching the whole time.`],
-    shield: [`${W.short}'s ${star(wd1.name)} swallows every hit.`, `The smoke clears. ${star(wd1.name)}. Not a scratch.`],
-    dodge: [`${star(wd1.name)}. ${W.short} was never there.`, `It hits empty air. ${W.short} is already gone.`],
-    tank: [`${W.short} just... takes it. ${star(wd1.name)}.`, `Direct hit. ${W.short} doesn't even blink.`, `${W.short} lets it land. On purpose.`],
-    phase: [`${star(wd1.name)}: it passes straight through.`],
-    regen: [`It lands, and ${W.short} heals it in a second. ${star(wd1.name)}.`],
-  };
-  const speedGap = W.spd - L.spd;
-  const counter = v.close
-    ? [`${L.short} lands a clean ${star(L.moves.melee)}! ${W.short} actually felt that.`, `${star(L.moves.melee)} connects! For the first time, ${W.short} bleeds.`]
-    : speedGap >= 1
-      ? [`${L.short} never sees it coming. ${star(W.moves.melee)}!`, `Too slow. ${W.short}'s ${star(W.moves.melee)} lands before ${L.short} can even react.`]
-      : [`${W.short} answers with ${star(W.moves.melee)}, and ${L.short} goes flying.`, `${star(W.moves.melee)}! The whole arena feels that one.`];
-  const bigLine = [`${L.short} goes all in: ${star(big.name)}.`, `Desperation move: ${star(big.name)}!`, `Everything ${L.short} has: ${star(big.name)}.`];
-  const bigDef = {
-    clones: [`More clones. ${W.short} isn't even in range.`],
-    shield: [`${star(wd2.name)} holds. Zero damage.`, `${W.short} blocks it with ${star(wd2.name)}.`],
-    dodge: [`${star(wd2.name)}. Too slow to land.`, `${W.short} sidesteps. ${star(wd2.name)}.`],
-    tank: [`${W.short} walks straight through it. ${star(wd2.name)}.`, `It hits. And nothing happens. ${star(wd2.name)}.`],
-    phase: [`${star(wd2.name)}: nothing to hit.`],
-    regen: [`It lands, and ${star(wd2.name)} undoes it.`],
-  };
-  const ultLine = [`Now ${W.short} ends it: ${star(ult.name)}.`, `${W.short} stops playing: ${star(ult.name)}.`, `Finisher: ${star(ult.name)}.`];
-  const tierW = S.apLabel(W.ap), tierLd = S.apLabel(L.dur);
-  const koLine = v.cantScratch
-    ? [`${star(tierW.toUpperCase())} power vs ${tierLd.toLowerCase()} durability. ${star(L.short + ' IS DOWN.')}`]
-    : v.close
-      ? [`${L.short} was one hit away. But ${star(L.short + ' IS DOWN.')}`, `It could have gone either way... ${star(L.short + ' IS DOWN.')}`]
-      : [`${L.short} can't take ${star(tierW.toUpperCase())} power. ${star(L.short + ' IS DOWN.')}`, `Silence. Then the dust settles. ${star(L.short + ' IS DOWN.')}`];
-
-  // choreography style: stomps stay one-sided; close fights trade blows and clash
-  const style = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
   const PROJ = ['beam', 'blasts', 'flames', 'lightning', 'force', 'megabeam'];
   const wProj = [W.moves.big, W.moves.open].find(m => PROJ.includes(m.kind));
   const clash = style !== 'close' ? null : PROJ.includes(big.kind) && wProj ? { type: 'beam', move: wProj } : { type: 'melee', move: { name: W.moves.melee, color: W.color } };
+  const cleanMove = n => n.replace(/\s*\((100% OUTPUT|seriously|ew|cute)\)/gi, '');
+  const mv = m => star(cleanMove(typeof m === 'string' ? m : m.name));
+
+  // ---------- the power-up interludes: canon transformations, escalating ----------
+  const puLines = [starSpans(sL.pu[0]), starSpans(sW.pu[0]), starSpans(sL.pu[1]), starSpans(sW.pu[1])];
+
+  // ---------- fight narration, beat by beat (fight-local beat-units; one line per beat window) ----------
+  // windows in real seconds: 0–2.2 ≈ 3.0 s · 2.2–3.9 ≈ 2.3 s · 4–5.7 ≈ 2.3 s · 5.7–7.9 ≈ 3.0 s · 8–10 ≈ 2.7 s
+  //                          10–12.9 ≈ 3.9 s · 13–15.6 ≈ 3.5 s · 15.6–17 ≈ 1.9 s · 17–18.3 ≈ 1.75 s · 18.3–20.3 ≈ 2.7 s · 20.3–22 ≈ 2.3 s
+  const opener = [`${nL} moves first. ${mv(o)}!`, `No warning. ${mv(o)}!`, `${nL} strikes first. ${mv(o)}!`];
+  const defLine = {
+    clones: [`Just a clone. ${nW} was watching.`, `Poof. A clone. Wrong ${nW}.`],
+    shield: [`${mv(wd1)}. Not a scratch.`, `The smoke clears. ${mv(wd1)}.`],
+    dodge: [`It hits empty air.`, `${nW} was never there.`],
+    tank: [`${nW} takes it. Doesn't blink.`, `Direct hit. ${nW} smiles.`],
+    phase: [`It passes straight through.`, `It goes right through ${nW}.`],
+    regen: [`The wound closes. Instantly.`, `${nW} heals it in a second.`],
+  };
+  const answer = style === 'close' ? [`Blow for blow!`, `Toe to toe! Nobody backs up.`] : [`Now ${nW} moves.`, `${nW}'s turn.`, `${nW} stops waiting.`];
+  const speedGap = W.spd - L.spd;
+  const counter = style === 'close'
+    ? [`${mv(L.moves.melee)}! ${nW} actually felt that.`, `${mv(L.moves.melee)} lands. ${nW} bleeds.`, `${mv(L.moves.melee)}! First blood.`]
+    : speedGap >= 1
+      ? [`${nL} never sees it. ${mv(W.moves.melee)}!`, `Too fast. ${mv(W.moves.melee)}!`]
+      : [`${mv(W.moves.melee)}! ${nL} goes flying.`, `${mv(W.moves.melee)}! The ground splits.`];
+  const bigLine = [`${nL} goes all in. ${mv(big)}!`, `Everything ${nL} has. ${mv(big)}!`, `${mv(big)}!`];
+  const bigDef = {
+    clones: [`It levels the clones. The real ${nW} is somewhere else.`, `It hits a hundred clones. Not one of them was real.`],
+    shield: [`${mv(wd2)}. It holds. Not even a crack.`, `The shield holds. ${nW} hasn't moved.`],
+    dodge: [`${nW} slips past it like it's standing still.`, `It tears the arena in half. ${nW} isn't in it.`],
+    tank: [`${nW} walks straight through it.`, `It lands. Full force. Nothing happens.`],
+    phase: [`It goes right through. Nothing to hit.`],
+    regen: [`It lands. ${nW} heals right through it.`, `It tears ${nW} open. Then it closes.`],
+  };
   const clashLine = !clash ? null : clash.type === 'beam'
-    ? [`${W.short} answers with ${star(clash.move.name)}. They collide!`, `${star(clash.move.name)} meets it head-on. Neither one gives.`]
-    : [`${W.short} meets it head-on! Neither one backs down.`, `Point blank! ${W.short} won't give an inch.`];
-  const exchangeLine = [`They meet in the middle. Blow for blow!`, `Toe to toe! Neither one takes a step back.`];
+    ? [`${mv(clash.move)} meets it head-on. The sky splits.`, `${nW} answers with ${mv(clash.move)}. They collide!`]
+    : [`${nW} catches it. Point blank. Neither one gives.`, `${nW} meets it head-on. Neither one backs down.`];
+  const gap = style === 'close'
+    ? [`Both of them are bleeding. Only one has more.`, `${nL} pushed ${nW} this far. Nobody else ever has.`]
+    : style === 'stomp'
+      ? [`${nL} can feel it now. This was never a fight.`, `The air goes heavy. ${nL} takes a step back.`]
+      : [`${nL} can feel it. Something just changed.`, `The ground lifts. ${nL} takes one step back.`];
+  const last = style === 'close' ? [`One more swing!`, `One last hit. Almost!`] : [`One last shot. Nothing.`, `One last try. Useless.`];
+  const koLine = style === 'close'
+    ? [`One hit away. ${star(nL + ' is down.')}`, `So close. ${star(nL + ' is down.')}`]
+    : [`Silence. ${star(nL + ' is down.')}`, `${nL} doesn't get up.`, `${star(nL + ' is down.')} Lights out.`];
+  const after = [`${nW} stands alone in the dust.`, `${nW} doesn't even look back.`, `And just like that, it's over.`];
+  const captions = [
+    { t0: 0, t1: 2.2, text: pickFit(r, opener, 2.97) },
+    { t0: 2.2, t1: 3.9, text: pickFit(r, defLine[wd1.kind], 2.3) },
+    { t0: 4.0, t1: 5.7, text: pickFit(r, answer, 2.3) },
+    { t0: 5.7, t1: 7.9, text: pickFit(r, counter, 2.97) },
+    { t0: 8.0, t1: 10.0, text: pickFit(r, bigLine, 2.7) },
+    { t0: 10.0, t1: 12.9, text: clash ? pickFit(r, clashLine, 3.9) : pickFit(r, bigDef[wd2.kind], 3.9) },
+    { t0: 13.0, t1: 15.6, text: pickFit(r, gap, 3.5) },
+    { t0: 15.6, t1: 17.0, text: pickFit(r, last, 1.89) },
+    { t0: 17.0, t1: 18.3, text: star(sW.call) },
+    { t0: 18.3, t1: 20.3, text: pickFit(r, koLine, 2.7) },
+    { t0: 20.3, t1: 22.0, text: pickFit(r, after, 2.3) },
+  ];
   const fight = {
     style, clash,
-    opener: { by: L === a ? 'a' : 'b', move: o, def: wd1 },
-    counter: { by: v.close ? (L === a ? 'a' : 'b') : wSide, melee: v.close ? L.moves.melee : W.moves.melee },
-    big: { by: L === a ? 'a' : 'b', move: big, def: wd2 },
+    opener: { by: lSide, move: o, def: wd1 },
+    counter: { by: style === 'close' ? lSide : wSide, melee: style === 'close' ? L.moves.melee : W.moves.melee },
+    big: { by: lSide, move: big, def: wd2 },
     ult: { by: wSide, move: ult },
-    captions: [
-      { t0: 0, t1: 2.2, text: pick(r, opener) },
-      { t0: 2.2, t1: 4.0, text: pick(r, defLine[wd1.kind]) },
-      { t0: 4.0, t1: 5.7, text: style === 'close' ? pick(r, exchangeLine) : pick(r, [`${W.short} doesn't wait.`, `Now it's ${W.short}'s turn.`, `${W.short} stops being patient.`]) },
-      { t0: 5.7, t1: 8.0, text: pick(r, counter) },
-      { t0: 8.0, t1: 10.0, text: pick(r, bigLine) },
-      { t0: 10.0, t1: 13.0, text: clash ? pick(r, clashLine) : pick(r, bigDef[wd2.kind]) },
-      { t0: 13.0, t1: 15.6, text: pick(r, ultLine) },
-      { t0: 15.6, t1: 18.0, text: pick(r, v.close
-        ? [`${L.short} throws everything left into ${star(L.moves.open.name)}...`, `${L.short} fires back with everything! Is it enough?`]
-        : [`${L.short} fires ${star(L.moves.open.name)} one last time. It ${star("doesn't")} ${star('matter.')}`, `${L.short} throws everything left. ${star("Doesn't")} ${star('matter.')}`]) },
-      { t0: 18.3, t1: 20.3, text: pick(r, koLine) },
-      { t0: 20.3, t1: 22.0, text: pick(r, [`${W.short} stands alone in the dust.`, `${W.short} doesn't look back.`, `And just like that, it's over.`]) },
-    ],
+    captions,
   };
 
-  // ---------- verdict reasons from the biggest real gaps ----------
+  // ---------- verdict reasons (analysis only: lib/results.js; never narrated or shown on v9) ----------
   const reasons = [];
   if (v.cantScratch) reasons.push(`${L.short} can't even scratch ${W.short}`);
   const cmp = (label, key, lab) => { // only claim a gap the labels actually show
@@ -162,36 +168,31 @@ function buildSpec(a, b, episode = 1) {
   if (reasons.length < 3 && winsW >= 4) reasons.push(`${W.short} wins ${winsW} of 6 categories`);
   if (reasons.length < 3 && v.close) reasons.push(`Razor-thin margin: small edges decide it`);
   if (reasons.length < 3) reasons.push(`Better overall record against the whole roster`);
-  const shortReasons = reasons.slice(0, 3);
 
-  const flip = v.close
-    ? [`COULD IT FLIP?`, `YES: ${L.short} TAKES ${10 - v.tenths} IN 10. RUN IT BACK?`]
-    : v.cantScratch
-      ? [`COULD IT FLIP?`, `NO. DIFFERENT TIERS ENTIRELY.`]
-      : [`COULD IT FLIP?`, `ONLY WITH A STRONGER VERSION OF ${L.short}`];
-  // stat summary: what the numbers say, without spoiling the winner
-  const paper = style === 'close' ? { banner: 'ON PAPER: DEAD EVEN', say: `On paper, these two are dead even. So it comes down to the fight.` }
-    : style === 'stomp' ? { banner: 'ON PAPER: A MISMATCH?', say: `On paper, this looks lopsided. But let's see it play out.` }
-      : { banner: 'ON PAPER: ONE HAS THE EDGE', say: `On paper, one of them has the edge. But fights aren't won on paper.` };
-  const faceoffOld = style === 'close'
-    ? pick(r, [`Neither one moves. One mistake ends this.`, `They lock eyes. Both of them know: one opening is all it takes.`])
-    : style === 'stomp'
-      ? pick(r, [`${L.short} feels it right away. Something is very wrong.`, `${W.short} hasn't even gotten serious yet. ${L.short} can feel it.`])
-      : pick(r, [`They size each other up. Then... silence.`, `The air goes still. Who blinks first?`]);
-  const ctas = ['WHO SHOULD FIGHT NEXT?', 'COMMENT THE NEXT MATCHUP', 'AGREE? COMMENT BELOW', 'DROP YOUR NEXT MATCHUP'];
+  const ctas = [
+    { cta: 'WHO SHOULD FIGHT NEXT?', say: 'Who should fight next?' },
+    { cta: 'COMMENT THE NEXT MATCHUP', say: 'Comment the next matchup.' },
+    { cta: 'AGREE? COMMENT BELOW', say: 'Agree? Comment below.' },
+    { cta: 'DROP YOUR NEXT MATCHUP', say: 'Drop your next matchup.' },
+  ];
+  const cta = pick(r, ctas);
+  const winLine = pickFit(r, [`${nW} wins.`, `Winner. ${nW}.`, `${nW} takes it.`], 2.0);
 
   // character-select grid: 12 fighters (the two picks + 10 others, deterministic per matchup), select = their grid slots
   const others = S.getRoster().filter(c => c.id !== a.id && c.id !== b.id).map(c => [rng(a.id + b.id + c.id)(), c]).sort((x, y) => x[0] - y[0]).slice(0, 10).map(x => x[1]);
   const grid = others.slice(); const ia = Math.floor(r() * 12); grid.splice(ia, 0, a); let ib = Math.floor(r() * 11); if (ib >= ia) ib++; grid.splice(ib, 0, b);
   const roster = grid.slice(0, 12).map(pub), select = { a: roster.findIndex(c => c.id === a.id), b: roster.findIndex(c => c.id === b.id) };
+
+  const tl = tl9(W, L, wSide);
+  tl.pu.forEach((p, i) => { p.line = puLines[i]; });   // narration text for each interlude (*starred* = highlight)
   const spec = {
     id: `${a.id}-vs-${b.id}`, episode,
-    hook, tagline: 'POWER-SCALED · VERSIONS STATED · NO BIAS',
-    rules: 'Random encounter · No prep · Fight to KO',
-    disclaimer: 'Fan-made power-scaling analysis. Not affiliated with any rights holder.',
+    hook: whatIf, tagline: `${SC.title} · ${SC.place}`.toUpperCase(),
+    rules: 'One fight · No rematch',
+    disclaimer: 'Fan-made animation. Not affiliated with any rights holder.',
     a: pub(a), b: pub(b), winner: wSide, verdictInfo: v,
-    tl: tl9(W, L, wSide), roster, select, stats, winsW, paper, faceoff: faceoffLines[0].text, faceoffLines, fight, story, arena: SC.arena, epilogue,
-    verdict: { odds: v.odds, reasons: shortReasons, flip, cta: pick(r, ctas) },
+    tl, roster, select, stats, winsW, paper: null, faceoff: vsLine, faceoffLines, fight, story, arena: SC.arena, epilogue,
+    verdict: { odds: v.odds, reasons: reasons.slice(0, 3), flip: ['REMATCH?', `${nL.toUpperCase()} FANS, SPEAK UP`], cta: cta.cta, ctaSay: cta.say, winLine },
   };
   spec.cues = cues(spec);
   spec.post = post(spec, W, L, v);
@@ -199,37 +200,43 @@ function buildSpec(a, b, episode = 1) {
   return spec;
 }
 
-// ---------- narration: one spoken line per beat, timed to the subtitles ----------
-// Each line: { t: start (s), end: latest it should finish, text: spoken text, tag: v4 delivery tag }
+// ---------- narration: one spoken line per beat, timed to the captions ----------
+// Each line: { t: start (s), end: latest it should finish, text: spoken text, tag: delivery tag }
+// lib/narrate.py gives each line the window up to the next line's start and stretches the video if a line overruns.
 // Pronunciations, checked against the TTS phonemizer output (kokoro / espeak)
 const PRON = [['Luffy', 'Loofy'], ['Itachi', 'Itahchi'], ['Madara', 'Mahdahrah'], ['Ichigo', 'Eecheego'], ['Saitama', 'Sightahma'], ['Garou', 'Gahroh'],
   ['Levi', 'Leevye'], ['Frieren', 'Freeren'], ['Yhwach', 'Yoohahbah'], ['Grogu', 'Grohgoo'], ['Kamehameha', 'Kah meh hah meh hah'], ['Rasengan', 'Rahsengahn'],
   ['Sharingan', 'Shahreengahn'], ['Mjolnir', 'Myoalneer'], ['Tsukuyomi', 'Tsookooyohmee'], ['Haki', 'Hahkee'], ['Bankai', 'Bahnkye'], ['Shikai', 'Sheekye'],
   ['Jinchuriki', 'Jinchooreekee'], ['Kanabo', 'Kahnahboh'], ['Susanoo', 'Soosahnoh'], ['Amaterasu', 'Ahmahtehrahsoo'], ['Tanjiro', 'Tahnjeeroh'], ['Eren', 'Ehren'],
-  ['Giri', 'Geary'], ['Jin-Woo', 'Jin Woo'], ['Bagua', 'Bah gwah']];
+  ['Giri', 'Geary'], ['Jin-Woo', 'Jin Woo'], ['Bagua', 'Bah gwah'], ['Mangekyo', 'Mahngehkyoh'], ['Rinnegan', 'Rinnehgahn'], ['Getsuga', 'Getsoogah'],
+  ['Mugetsu', 'Moogetsoo'], ['Bajrang', 'Bahjrahng'], ['Sukuna', 'Sookoonah'], ['Kurama', 'Koorahmah'], ['Baryon', 'Bareeon'], ['Gojo', 'Gohjoh'],
+  ['Zoltraak', 'Zoltrahk'], ['Kaido', 'Kyedoh'], ['Agamotto', 'Agahmotto'], ['Vaapad', 'Vahpad'], ['Soresu', 'Sorehsoo'], ['Ataru', 'Ahtahroo'],
+  ['Apokolips', 'Apockoleeps'], ['Totsuka', 'Totsookah'], ['Raikiri', 'Rye keeree'], ['Snikt', 'Snickt']];
 function speakNames(s) { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); for (const [w, r] of PRON) s = s.replace(new RegExp(`\\b${w}\\b`, 'gi'), r); return s; }
 function say(s) { // make on-screen text speakable
   return s.replace(/\*/g, '')
-    .replace(/\(100% OUTPUT\)/gi, 'at a hundred percent output')
     .replace(/(\d+)\/10/g, '$1 out of 10')
-    .replace(/\bMassively FTL\+/gi, 'massively faster than light, plus').replace(/\bFTL\b/gi, 'faster than light')
-    .replace(/\+/g, ' plus').replace(/\bKO\b/g, 'K.O.').replace(/\bDR\./g, 'Doctor').replace(/·/g, ',')
-    .replace(/\(seriously\)/gi, 'seriously').replace(/\(ew\)/gi, '').replace(/ \/ /g, ' or ')
-    .replace(/\b[A-Z][A-Z'.-]+\b/g, w => ['KO', 'IQ', 'K.O.'].includes(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())
+    .replace(/\+/g, ' plus').replace(/\bKO\b/g, 'K.O.').replace(/\bDR\./gi, 'Doctor').replace(/·/g, ',')
+    .replace(/\bO\.D\.M\./g, 'O D M').replace(/ \/ /g, ' or ')
+    .replace(/\b[A-Z][A-Z'.-]+\b/g, w => ['KO', 'K.O.', 'O', 'D', 'M'].includes(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())
     .replace(/\bvs\b\.?/gi, 'versus').replace(/\s+/g, ' ').trim();
 }
 function narration(spec, a, b, W, L, v) {
-  const N = [], add = (t, end, text, tag = '') => N.push({ t, end, text: speakNames(say(text)), tag });
-  const T = spec.tl, V = T.verdict[0];
-  add(0.1, T.hook[1] - .05, `What if ${a.short} fought ${b.short}? ${spec.hook}`, '[excited]');
-  add(T.versions[0] + .15, T.versions[1] - .05, spec.story.a.line, '[serious]');
-  add(T.stats[0] + .2, T.stats[1] - .05, spec.story.b.line, '[serious]');
-  spec.faceoffLines.forEach((l, i, arr) => add(T.faceoff[0] + l.t0, arr[i + 1] ? T.faceoff[0] + arr[i + 1].t0 : T.faceoff[1] - .05, l.text, '[whispers]'));
-  spec.fight.captions.forEach((c, i, arr) => add(FT(c.t0) + .05, arr[i + 1] ? FT(arr[i + 1].t0) : V - .1, c.text, ''));
-  add(V + .3, V + 2.2, `The winner... ${W.short}! ${v.odds} fights.`, '[shouting]');
-  const rs = spec.verdict.reasons, two = rs.slice(0, 2).join('. ');
-  add(V + 2.3, V + 4.3, spec.epilogue);   // the story's ending; the on-screen reasons carry the power-scaling
-  add(V + 4.4, V + 6.5, `${spec.verdict.cta.replace(/\?$/, '?').replace(/([^?])$/, '$1.')}`);
+  const N = [], add = (t, end, text, tag = '') => N.push({ t: +t.toFixed(3), end: +end.toFixed(3), text: speakNames(say(text)), tag });
+  const T = spec.tl, V = T.verdict[0], s0 = T.select[0];
+  const P2 = T.stats[0], VS = T.vs[0] + .1;           // captions: story.a.line over tl.versions, story.b.line over tl.stats
+  add(0.1, s0 + .15, spec.hook, '[excited]');                                   // "What if A fought B?" over the cold open
+  add(s0 + .2, P2, spec.story.a.line, '[serious]');                            // P1 picked
+  add(P2, VS, spec.story.b.line, '[serious]');                                  // P2 picked
+  add(VS, T.fight[0], spec.faceoffLines[0].text, '[whispers]');                // VS splash
+  // fight + power-up interludes, merged in time order
+  const ev = [];
+  T.pu.forEach(p => { const e = FT9(T, p.at); ev.push({ t: e - p.dur + .05, text: p.line, tag: p.level === 2 ? '[shouting]' : '[excited]' }); });
+  spec.fight.captions.forEach(c => ev.push({ t: FT9(T, c.t0) + .05, text: c.text, tag: '' }));
+  ev.sort((x, y) => x.t - y.t).forEach((e, i, arr) => add(e.t, arr[i + 1] ? arr[i + 1].t : V + .3, e.text, e.tag));
+  add(V + .3, V + 2.3, spec.verdict.winLine, '[shouting]');
+  add(V + 2.3, V + 4.4, spec.epilogue);
+  add(V + 4.4, T.end, spec.verdict.ctaSay);
   return N;
 }
 
@@ -238,39 +245,44 @@ function pub(c) { // what the renderer needs
   return { id, name, short, color, color2, version, source, look, moves, franchise, flies: !!look.flies, canon: c.canon || {}, anim: c.anim || {} };
 }
 
-// Sound cues on the fixed timeline (absolute seconds)
+// Sound cues on the v9 timeline (absolute seconds). Types must exist in lib/sfx.py.
+const kindSnd = { missiles: 'launch', blasts: 'pew', beam: 'beam', lightning: 'zap', slash: 'slash', force: 'pulse', web: 'thwip', throw: 'spin', rush: 'punches', flames: 'fire', bomb: 'charge', megabeam: 'beam', storm: 'zap' };
 function cues(spec) {
-  const c = [], T = spec.tl, V = T.verdict[0];
+  const c = [], T = spec.tl, V = T.verdict[0], f = spec.fight;
   const add = (t, type, extra = {}) => c.push({ t: +t.toFixed(3), type, ...extra });
-  const addF = (x, type, extra = {}) => add(FT(x), type, extra.dur ? { ...extra, dur: extra.dur * FS } : extra); // fight beat-units
-  // hook
-  add(0, 'impact'); add(.05, 'boom'); add(.75, 'hit'); add(.78, 'debris'); add(1.45, 'slam'); add(1.5, 'whoosh'); add(1.85, 'boom'); add(2.08, 'whoosh'); add(2.69, 'tick');   // cold open, then title card
-  // arrival A: a rift cracks open, the fighter walks out, title card
-  add(T.versions[0], 'riser', { dur: .9 }); add(T.versions[0] + .9, 'boom'); add(T.versions[0] + 1.0, 'charge'); add(T.versions[0] + 1.6, 'stamp');
-  // arrival B: drops from the sky, superhero landing, title card
-  add(T.stats[0] + .1, 'whoosh'); add(T.stats[0] + .95, 'impact'); add(T.stats[0] + 1.0, 'boom'); add(T.stats[0] + 1.02, 'debris'); add(T.stats[0] + 1.8, 'stamp');
-  // face-off: low boom, wind, slow riser into FIGHT!
-  add(T.faceoff[0], 'boom'); add(T.faceoff[0] + .2, 'scan', { dur: 3 }); add(T.faceoff[0] + 1.9, 'whoosh'); add(T.faceoff[1] - 2.6, 'riser', { dur: 2.6 });
-  // fight: generic per-kind sounds
-  const kindSnd = { missiles: 'launch', blasts: 'pew', beam: 'beam', lightning: 'zap', slash: 'slash', force: 'pulse', web: 'thwip', throw: 'spin', rush: 'punches', flames: 'fire', bomb: 'charge', megabeam: 'beam', storm: 'zap' };
-  const f = spec.fight, F = 0; { const add = addF;
-  add(F + .3, kindSnd[f.opener.move.kind] || 'whoosh', { dur: 1.6 });
-  add(F + 2.0, 'explosion'); add(F + 2.5, f.opener.def.kind === 'clones' ? 'poof' : 'hit');
-  if (f.style === 'close') { add(F + 4.2, 'whoosh'); add(F + 4.6, 'punches', { dur: 1.1 }); add(F + 5.7, 'charge', { dur: .3 }); }
-  else { add(F + 4.3, 'scan', { dur: 1.3 }); add(F + 5.7, 'whoosh'); } add(F + 6.0, 'impact'); add(F + 6.05, 'hit');
-  add(F + 8.3, 'charge', { dur: 1.2 }); add(F + 9.5, kindSnd[f.big.move.kind] || 'beam', { dur: 2.1 }); add(F + 9.6, 'hit');
-  if (f.clash) { add(F + 9.55, f.clash.type === 'beam' ? (kindSnd[f.clash.move.kind] || 'beam') : 'slash', { dur: 2.0 }); add(F + 9.6, 'boom'); if (f.clash.type === 'melee') for (let i = 0; i < 7; i++) add(F + 9.6 + i * .22, i % 2 ? 'hit' : 'slash', { dur: .3 }); add(F + 11.5, 'explosion'); }
-  else add(F + 11.6, 'whoosh');
-  add(F + 13, 'boom'); add(F + 13.2, 'charge', { dur: 4.0 }); add(F + 17.3, kindSnd[f.ult.move.kind] || 'whoosh', { dur: .7 });
-  add(F + 18, 'impact'); add(F + 18.05, 'explosion', { big: true }); add(F + 19.6, 'debris', { dur: 2 }); }
+  const addF = (x, type, extra = {}) => add(FT9(T, x), type, extra.dur ? { ...extra, dur: +(extra.dur * T.fs).toFixed(3) } : extra); // fight beat-units
+  const ultSnd = kindSnd[f.ult.move.kind] || 'whoosh';
+  // cold open (engine sceneColdOpen9): charge (beats 13–13.9) → flash at .9 → ult release (beat 17.3 ≈ 1.57 s) → impact (beat 18 ≈ 2.92 s)
+  add(0, 'charge', { dur: .9 }); add(.05, 'slam'); add(.88, 'boom'); add(.9, 'whoosh'); add(1.57, ultSnd, { dur: 1.3 });
+  add(2.88, 'impact'); add(2.92, 'explosion', { big: true }); add(2.95, 'debris', { dur: 1.2 });
+  // character select (scenes-intro.js timing): eased cursor hops, then a lock-in stamp for each pick, READY, VS splash
+  [3.30, 3.47, 3.66, 3.87, 4.10, 4.36, 4.65, 4.98, 6.10, 6.27, 6.46, 6.67, 6.90, 7.16, 7.45, 7.78].forEach(t => add(t, 'tick'));
+  [5.4, 8.0].forEach(t => { add(t, 'stamp'); add(t + .01, 'impact'); add(t + .02, 'boom'); });
+  add(8.55, 'slam'); add(9.1, 'whoosh');
+  add(T.vs[0] + .05, 'whoosh'); add(T.vs[0] + .52, 'slam'); add(T.vs[0] + .52, 'boom'); add(T.vs[0] + 2.1, 'whoosh');
+  // power-up interludes: a riser into the burst
+  T.pu.forEach(p => { const st = FT9(T, p.at) - p.dur; add(st + .4, 'riser', { dur: 2.0 }); add(st + 2.45, 'boom'); add(st + 2.45, 'charge', { dur: .9 }); add(st + 2.47, 'impact'); });
+  // fight: generic per-kind sounds, on the beat clock
+  addF(.3, kindSnd[f.opener.move.kind] || 'whoosh', { dur: 1.6 });
+  addF(2.0, 'explosion'); addF(2.5, f.opener.def.kind === 'clones' ? 'poof' : 'hit');
+  if (f.style === 'close') { addF(4.2, 'whoosh'); addF(4.6, 'punches', { dur: 1.1 }); addF(5.7, 'charge', { dur: .3 }); }
+  else { addF(4.3, 'scan', { dur: 1.3 }); addF(5.7, 'whoosh'); }
+  addF(6.0, 'impact'); addF(6.05, 'hit');
+  addF(8.3, 'charge', { dur: 1.2 }); addF(9.5, kindSnd[f.big.move.kind] || 'beam', { dur: 2.1 }); addF(9.6, 'hit');
+  if (f.clash) {
+    addF(9.55, f.clash.type === 'beam' ? (kindSnd[f.clash.move.kind] || 'beam') : 'slash', { dur: 2.0 }); addF(9.6, 'boom');
+    if (f.clash.type === 'melee') for (let i = 0; i < 7; i++) addF(9.6 + i * .22, i % 2 ? 'hit' : 'slash', { dur: .3 });
+    addF(11.5, 'explosion');
+  } else addF(11.6, 'whoosh');
+  addF(13.2, 'charge', { dur: 4.0 }); addF(17.3, ultSnd, { dur: .7 });
+  addF(18, 'impact'); addF(18.05, 'explosion', { big: true }); addF(19.6, 'debris', { dur: 2 });
   // verdict
-  add(V, 'riser', { dur: .3 }); add(V + .3, 'slam'); add(V + .8, 'boom'); add(V + 1.8, 'stamp');
-  for (let i = 0; i < 3; i++) add(V + 2.3 + i * .56, 'swish');
+  add(V, 'riser', { dur: .3 }); add(V + .3, 'slam'); add(V + .8, 'boom');
   add(V + 4.4, 'tick'); add(V + 5.6, 'slam');
   return c.sort((x, y) => x.t - y.t);
 }
 
-// Caption: never reveals the winner (that's what the video is for), teases by fight type,
+// Caption: never reveals the winner (that's what the video is for); a story tease,
 // and only tags the universes actually in the fight.
 const CAPTION_NAME = { naruto: 'Six Paths Naruto', ironman: 'Iron Man', vader: 'Darth Vader', goku: 'Ultra Instinct Goku', superman: 'Superman',
   spiderman: 'Spider-Man', batman: 'Batman', gojo: 'Gojo', zoro: 'King of Hell Zoro', doom: 'Doctor Doom', jinwoo: 'Shadow Monarch Jin-Woo',
@@ -282,18 +294,17 @@ function post(spec, W, L, v) {
   const slug = x => '#' + x.replace(/[^a-z0-9]/gi, '').toLowerCase();
   const genre = f => (f === 'Marvel' ? '#marvel' : f === 'DC' ? '#dc' : f === 'Star Wars' ? '#starwars' : '#anime');
   const a = spec.a, b = spec.b, st = spec.fight.style;
-  const nm = x => x.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (m, p, c) => p + c.toUpperCase());
-  const teases = st === 'close' ? ['and it is closer than you think 😳', 'this one comes down to the wire 😳', 'nobody agrees on this one 😳', 'one move decides this 😳', 'the comments are split on this one 😳']
-    : st === 'stomp' ? ['one of them never stood a chance 👀', 'the comments are going to be mad 👀', 'this one is not even debatable 👀']
-    : ['only one walks away ⚔️', 'power scaling settles it ⚔️', 'the gap is real ⚔️'];
-  const tease = teases[(spec.episode || 0) % teases.length];
+  const teases = st === 'close' ? ['and it comes down to the last hit 😳', 'this one goes to the wire 😳', 'nobody agrees on this one 😳', 'one move decides it 😳', 'wait for the last transformation 😳']
+    : st === 'stomp' ? ['wait for the last transformation 👀', 'the comments are going to be mad 👀', 'watch till the end 👀']
+    : ['only one walks away ⚔️', 'wait for the final form ⚔️', 'one of them was holding back ⚔️'];
+  const tease = (t => t.charAt(0).toUpperCase() + t.slice(1))(teases[(spec.episode || 0) % teases.length]);
   const custom = require('../data/captions')[`${a.id}-vs-${b.id}`];
-  const tags = ['#whatif', '#powerscaling', '#versus', ...(a.id === 'doommcu' || b.id === 'doommcu' ? ['#avengersdoomsday', '#doctordoom'] : []), slug(a.short), slug(b.short), slug(a.franchise), slug(b.franchise), genre(a.franchise), genre(b.franchise), '#fyp'];
+  const tags = ['#whatif', '#versus', '#animation', ...(a.id === 'doommcu' || b.id === 'doommcu' ? ['#avengersdoomsday', '#doctordoom'] : []), slug(a.short), slug(b.short), slug(a.franchise), slug(b.franchise), genre(a.franchise), genre(b.franchise), '#fyp'];
   return [
-    custom || `${CAPTION_NAME[a.id] || nm(a.short)} vs ${CAPTION_NAME[b.id] || nm(b.short)}, ${tease}`,
+    custom || `What if ${CAPTION_NAME[a.id] || nice(a.short)} fought ${CAPTION_NAME[b.id] || nice(b.short)}? ${tease}`,
     `Who wins? Comment your pick 👇`,
     [...new Set(tags)].join(' '),
   ].join('\n');
 }
 
-module.exports = { buildSpec };
+module.exports = { buildSpec, FT9, tl9, speakNames, say };

@@ -1544,7 +1544,7 @@ function sceneVerdict(t) {
   if (Wn.look.orbs) orbs(W / 2, fy - 380, 170, t, 9, 1, 18);
   txt('WINNER', W / 2, 300, 140, '#ffe14a', { stroke: 18, scale: eBack(seg(t, .3, .55)) + .01, chroma: 6 * (1 - seg(t, .55, 1)) });
   txt(Wn.short, W / 2, 470, fit(Wn.short, 190, 900), Wn.color, { stroke: 24, scale: eBack(seg(t, .8, 1.05)) + .01, glow: Wn.color, glowBlur: 50, skew: -.12 });
-  const sk = seg(t, 1.8, 2.0);
+  const sk = SP.tl.v9 ? 0 : seg(t, 1.8, 2.0);
   if (sk > 0) { ctx.save(); ctx.translate(800, 570); ctx.rotate(-.18); ctx.scale(lerp(2.5, 1, eOut(sk)), lerp(2.5, 1, eOut(sk))); ctx.globalAlpha = sk; ctx.fillStyle = 'rgba(7,6,15,.8)'; ctx.fillRect(-190, -66, 380, 132); ctx.strokeStyle = '#ff2e88'; ctx.lineWidth = 10; ctx.strokeRect(-190, -66, 380, 132); txt(SP.verdict.odds + ' FIGHTS', 0, 4, 64, '#ff2e88', {}); ctx.restore(); }
   if (!SP.tl.v9) SP.verdict.reasons.forEach((r, i) => {
     const k = seg(t, 2.6 + i * .9, 3.0 + i * .9); if (k <= 0) return; const y = 690 + i * 110;
