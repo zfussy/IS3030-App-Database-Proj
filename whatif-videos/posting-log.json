@@ -84,6 +84,13 @@
         "001-ironman-vs-naruto"
       ],
       "version": "v9 flagship (cold-open ult, character select, 4 power-up stages, story narration, 62s); one video at a time per user"
+    },
+    {
+      "date": "2026-12-22",
+      "videos": [
+        "034-goku-vs-luffy"
+      ],
+      "version": "v9 (all-60 QA pass: canon power-up styles, bespoke attack FX)"
     }
   ]
 }
