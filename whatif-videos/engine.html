@@ -711,7 +711,32 @@ function fightPath(t) {
   const air = airOf(t); P.fly.a += air.a; P.fly.b += air.b; P.air = air; P.seg = k;
   return P;
 }
+// LIVING FACES (from the hand-drawn reference study: faces carry the acting): blinks, a > < pain face when hit,
+// a battle cry on big attacks, eyes shut when knocked out. Power-up acting faces (opt.face) always win.
+let FIGHT_T = null;
+const EXPR_EYES = ['dot', 'big', 'sharingan', 'ripple', 'lens'];
+function autoFace(F, t) { const e = autoFace0(F, t); if (!e) return null;
+  const L = F.look || {}, st = L.blindfold ? 'none' : L.eyes, eyesOK = ['face', 'alien', 'cowl', 'mask'].includes(L.head) && EXPR_EYES.includes(st), mouthOK = ['face', 'alien', 'cowl'].includes(L.head) && !L.maskLower;
+  const r = {}; if (eyesOK) { if (e.closed) r.closed = true; if (e.pain) r.pain = true; if (e.brow) r.brow = e.brow; } if (mouthOK && e.mouth) r.mouth = e.mouth;
+  return Object.keys(r).length ? r : null; }
+function autoFace0(F, t) {
+  const sd = F === A ? 'a' : F === B ? 'b' : null;
+  if (sd && FIGHT_T !== null) {
+    const ft = FIGHT_T, lS = SP.winner === 'a' ? 'b' : 'a';
+    if (sd === lS && ft >= 18) return { closed: true, brow: 'pain' };                                                     // K.O.
+    for (const x of impactsOf()) { const d = ft - x.t;
+      if (x.at === sd && x.p >= .8 && d >= 0 && d < .2 + .15 * x.p) return { pain: true, brow: 'pain', mouth: 'grit' };   // took a real hit
+      if (x.at === sd && x.p < .8 && d >= 0 && d < .12) return { brow: 'pain', mouth: 'grit' };                               // jab: a wince
+      if ((x.at === 'a' || x.at === 'b') && x.at !== sd && x.p >= 1.1 && d > -.35 && d < .12) return { brow: 'angry', mouth: 'shout' };   // delivering a big blow
+    }
+  }
+  const ph = (hashS(F.id || F.short || '') % 97) / 97, per = 3.1 + 1.4 * ph, u = ((t + ph * 7) % per + per) % per;   // blink: ~3-4.5 s apart, 3 frames shut
+  if (u < .055) return { closed: true };
+  if ((((t + ph * 7 + 1.7) % (per * 2.3)) + per * 2.3) % (per * 2.3) < .055) return { closed: true };                  // the odd double blink
+  return null;
+}
 function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
+  if (!opt.face && !opt.silhouette && CANON_ON) { const af = autoFace(F, t); if (af) opt = { ...opt, face: af }; }
   if (CANON_ON && F.canon) { opt = { ...opt, aura: auraOf(F, opt.aura || 0) }; if (F.canon.powers === false || F._noPalm) opt.palm = 0; }
   if (STYLE2D || !window.RIG3D) return drawFighter2D(F, x, y, s, f, pose, t, opt);
   const L = F.look, bulk = L.bulk || 1; s *= (L.small || 1);
@@ -1334,7 +1359,7 @@ function drawWounds(sd, R, tr, fsF, Fs) {
   ctx.restore();
 }
 function sceneFight(t, gt) {
-  const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(rampT(t)); gt -= (tr - t) * fsF;   // speed ramp (fast in, slow-mo on contact) + hitstop freeze
+  const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(rampT(t)); gt -= (tr - t) * fsF; FIGHT_T = t;   // speed ramp (fast in, slow-mo on contact) + hitstop freeze
   let { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU } = fightState(t, gt);
   st = smoothFight(t, gt, st);
   // lagged state (~80 ms behind) for follow-through: forearms, shins and head trail the body; velocity for leaning into motion
@@ -1789,7 +1814,7 @@ function postFX(k = .5) {
 function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
   if (ctx.reset) ctx.reset(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
-  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null;
+  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null; FIGHT_T = null;
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();

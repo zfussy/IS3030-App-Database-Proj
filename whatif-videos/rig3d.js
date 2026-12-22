@@ -170,14 +170,17 @@
       paintEyes(g, false);
       // acting variants (power-up lines): eye centres per eye style, so a lid or tint lands on the eye that is drawn
       const EC = st === 'lens' ? [[-12, -5, 24, 15]] : st === 'big' ? [[-12, -4, 20, 18]] : [[-11, -6.5, 17, 14]], eyes = u0 => [[-Math.abs(u0[0]), u0[1], u0[2], u0[3]], [Math.abs(u0[0]), u0[1], u0[2], u0[3]]];
-      const lid = ([u, v, w, h]) => { g.fillStyle = col(base); g.fillRect(...R(u - w / 2, v - h / 2 - 1, w, h + 2)); g.strokeStyle = st === 'lens' ? '#ffffff' : ink; g.lineWidth = 1.9 * U; g.lineCap = 'round';
+      const lidCol = L.head === 'cowl' && L.skin ? L.skin : base, lid = ([u, v, w, h]) => { g.fillStyle = col(lidCol); g.fillRect(...R(u - w / 2, v - h / 2 - 1, w, h + 2)); g.strokeStyle = st === 'lens' ? '#ffffff' : ink; g.lineWidth = 1.9 * U; g.lineCap = 'round';
         g.beginPath(); g.arc(X(u), Y(v - 4), (w * .36) * U, .2 * Math.PI, .8 * Math.PI); g.stroke(); };
       if (L._closed || L._wink) eyes(EC[0]).forEach((e, i) => { if (L._closed || i === 1) lid(e); });
+      if (L._pain && !L._closed) eyes(EC[0]).forEach(([u, v, w, h]) => {   // anime pain face: eyes squeezed shut as > <
+        g.fillStyle = col(lidCol); g.fillRect(...R(u - w / 2, v - h / 2 - 1, w, h + 2)); g.strokeStyle = st === 'lens' ? '#ffffff' : ink; g.lineWidth = 2.1 * U; g.lineCap = 'round'; g.lineJoin = 'round';
+        const d = u < 0 ? 1 : -1; g.beginPath(); g.moveTo(X(u - d * w * .32), Y(v - h * .3)); g.lineTo(X(u + d * w * .3), Y(v)); g.lineTo(X(u - d * w * .32), Y(v + h * .3)); g.stroke(); });
       if (L._tint && !L._closed && (st === 'dot' || st === 'sharingan' || st === 'ripple')) eyes(EC[0]).forEach(([u, v]) => { if ((L._wink || L._one) && u > 0) return;
         g.fillStyle = L._tint; g.beginPath(); g.ellipse(X(u), Y(v), 3.8 * U * 1.12, 4.6 * U * 1.32, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(...R(u - 3, v - 3.3, 2.2, 2.2)); });
       if (L._mark) { g.fillStyle = L._mark; g.strokeStyle = shade(L._mark, -.45); g.lineWidth = .7 * U; markPath(g); }
       if (isFace && !L.blindfold && !L.maskEyes && st !== 'big') { // angled brows: inner ends low = determined
-        g.fillStyle = col(browCol); [-11, 11].forEach(u => { g.save(); g.translate(X(u), Y(-16)); g.rotate(u < 0 ? .2 : -.2); g.fillRect(-7.5 * U, -1.7 * U, 15 * U, 3.4 * U); g.restore(); });
+        g.fillStyle = col(browCol); [-11, 11].forEach(u => { g.save(); g.translate(X(u), Y(-16)); const br = L._brow === 'angry' ? .42 : L._brow === 'pain' ? -.32 : .2; g.translate(0, (L._brow === 'pain' ? -2.5 : L._brow === 'angry' ? 1.2 : 0) * U); g.rotate(u < 0 ? br : -br); g.fillRect(-7.5 * U, -1.7 * U, 15 * U, 3.4 * U); g.restore(); });
       }
       if (L.scarEye) { g.strokeStyle = '#8a1f24'; g.lineWidth = 1.2 * U; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(X(7 + i * 3), Y(-20)); g.lineTo(X(9 + i * 3), Y(3)); g.stroke(); } }
       if (L.scarUnder) { g.strokeStyle = '#6b2a20'; g.lineWidth = .9 * U; g.beginPath(); g.moveTo(X(6), Y(2.5)); g.lineTo(X(16), Y(2.5)); g.stroke(); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(X(8 + i * 3), Y(1)); g.lineTo(X(8 + i * 3), Y(4)); g.stroke(); } }
@@ -189,6 +192,12 @@
           g.beginPath(); g.moveTo(X(u - 2), Y(top)); g.lineTo(X(u + 2), Y(top)); g.lineTo(X(u), Y(top + 6)); g.fill(); g.beginPath(); g.moveTo(X(u + .4), Y(bot)); g.lineTo(X(u + 4.4), Y(bot)); g.lineTo(X(u + 2.4), Y(bot - 5.5)); g.fill(); }
       }
       else if (L.grin) { g.fillStyle = '#b5121b'; g.beginPath(); g.moveTo(X(-17), Y(9)); g.quadraticCurveTo(X(0), Y(24), X(17), Y(9)); g.quadraticCurveTo(X(0), Y(17), X(-17), Y(9)); g.fill(); g.fillStyle = '#fff'; g.fillRect(...R(-9, 12.5, 18, 2)); }
+      else if ((isFace || L.head === 'cowl') && !L.maskLower && L._mouth === 'shout') {   // battle cry: wide open mouth with tongue
+        g.fillStyle = '#3a0c12'; g.beginPath(); g.moveTo(X(-8), Y(11)); g.quadraticCurveTo(X(0), Y(9), X(8), Y(11)); g.quadraticCurveTo(X(7), Y(24), X(0), Y(24.5)); g.quadraticCurveTo(X(-7), Y(24), X(-8), Y(11)); g.fill();
+        g.fillStyle = '#d24a5a'; g.beginPath(); g.ellipse(X(0), Y(21.5), 4.6 * U, 2.4 * U, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(...R(-6, 11, 12, 2)); }
+      else if ((isFace || L.head === 'cowl') && !L.maskLower && L._mouth === 'grit') {   // clenched teeth (pain / strain)
+        g.fillStyle = '#ffffff'; g.fillRect(...R(-8, 12, 16, 5)); g.strokeStyle = '#3a0c12'; g.lineWidth = 1.2 * U; g.strokeRect(...R(-8, 12, 16, 5));
+        g.lineWidth = .7 * U; g.beginPath(); g.moveTo(X(-8), Y(14.5)); g.lineTo(X(8), Y(14.5)); for (let i = -1; i <= 1; i++) { g.moveTo(X(i * 4), Y(12)); g.lineTo(X(i * 4), Y(17)); } g.stroke(); }
       else if (isFace && !L.maskLower && !L.beard) { g.fillStyle = 'rgba(70,20,26,.9)'; g.fillRect(...R(-6, 13.5, 12, 2.2)); g.fillRect(...R(-7.5, 14.6, 2, 1.6)); g.fillRect(...R(5.5, 14.6, 2, 1.6)); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(...R(-4, 17, 8, 1.4)); }
       bevel(g, S, .5);
     });
@@ -455,7 +464,7 @@
       R.wpn.forEach(Wp => { if (Wp) Wp.wrist.visible = !want || want === 'mjolnir'; }); if (R.mouthSword) R.mouthSword.visible = !want || want === 'grenade'; }
     { // acting (power-up lines): face variant, hair tint, blade ignite
       const fc = opt.face, key = fc ? JSON.stringify(fc) : '';
-      if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark, _markK: fc.markK }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }
+      if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark, _markK: fc.markK, _pain: fc.pain, _brow: fc.brow, _mouth: fc.mouth }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }
         if (R.faceMat.map !== v.map) { R.faceMat.map = v.map; R.faceMat.emissiveMap = v.emissiveMap; R.faceMat.needsUpdate = true; } }
       if (R.hairMat) { const k = opt.hairTint ? opt.hairTint[1] : 0; R.hairMat.color.copy(R.hairBase); if (k > 0) R.hairMat.color.lerp(new T3.Color(opt.hairTint[0]), k);
         if (R.hairMat.emissive) R.hairMat.emissive.set(k > 0 ? opt.hairTint[0] : '#000000').multiplyScalar(.45 * k); }

@@ -203,6 +203,22 @@ LIB = {
     'spin': lambda c: s_spin(c.get('dur', 1.6)), 'punches': lambda c: s_punches(c.get('dur', 1.5)), 'fire': lambda c: s_fire(c.get('dur', 1.5)),
     'scan': lambda c: s_scan(c.get('dur', 1.3)), 'debris': lambda c: s_debris(c.get('dur', 2)),
 }
+def crack(n, tone=900, k=1.0):
+    """the transient that makes a hit READ on a phone speaker: a 3 ms click + a short pitched 'tok' + bright noise snap"""
+    out = np.zeros(n); m = min(n, int(.09 * SR)); t = np.arange(m) / SR
+    out[:m] += .9 * band(noise(m), 1500, 7000) * np.exp(-t * 90)
+    out[:m] += .6 * np.sin(2 * np.pi * tone * t * (1 - t * 2)) * np.exp(-t * 55)
+    out[:int(.003 * SR)] += .8
+    return out * k
+
+def with_crack(f, tone, k):
+    def g(c):
+        x = f(c); return norm(x + crack(len(x), tone, k))
+    return g
+
+for _k, _tone, _amt in (('hit', 1100, .9), ('impact', 700, .8), ('slam', 800, .7), ('punches', 1200, .5), ('slash', 2400, .45), ('stamp', 800, .6)):
+    LIB[_k] = with_crack(LIB[_k], _tone, _amt)
+
 LEVEL = {'tick': .5, 'swish': .5, 'scan': .5, 'debris': .6, 'riser': .6, 'whoosh': .7}
 
 
@@ -246,12 +262,12 @@ def music(total, seed, warp=lambda x: x, tl=None):
         f = mtof(roots[bar])
         L = int(beat / 2 * SR * .9)
         tt = np.arange(L) / SR
-        bass = sum(np.sin(2 * np.pi * f * k * tt) / k for k in range(1, 6)) * env(L, .005, curve=3) * .25 * I
+        bass = sum(np.sin(2 * np.pi * f * k * tt) / k for k in range(1, 6)) * env(L, .005, curve=3) * .11 * I
         place(bass, t)
         if step % 16 == 0 and t >= warp(tl['stats'][0]):  # pad stab
             L2 = int(beat * 4 * SR)
             tt2 = np.arange(L2) / SR
-            chord = sum(np.sin(2 * np.pi * mtof(roots[bar] + 24 + iv) * tt2) for iv in (0, 3, 7)) * env(L2, .05, curve=1.5) * .05 * I
+            chord = sum(np.sin(2 * np.pi * mtof(roots[bar] + 24 + iv) * tt2) for iv in (0, 3, 7, 12)) * env(L2, .05, curve=1.5) * .085 * I
             place(chord, t)
         t += beat / 2 * 1  # 8th grid
         step += 1
@@ -278,29 +294,88 @@ def main():
         with wave.open(ndir + '/narration.wav') as w:
             voice = np.frombuffer(w.readframes(w.getnframes()), np.int16).astype(np.float32) / 32768
     n = int(total * SR)
-    mix = music(total, sum(map(ord, spec['id'])), warp, spec.get('tl'))[:n]
-    fx = np.zeros(n)
-    for c in spec['cues']:
+    music_m = at_rms(tone_shape(music(total, sum(map(ord, spec['id'])), warp, spec.get('tl'))[:n], MUSIC_EQ), MUSIC_DB)
+    fxL = np.zeros(n); fxR = np.zeros(n)
+    for ci, c in enumerate(spec['cues']):
         f = LIB.get(c['type'])
         if not f: continue
-        s = f(c) * LEVEL.get(c['type'], 1.0)
+        x = f(c) * LEVEL.get(c['type'], 1.0)
         p = int(warp(c['t']) * SR)
-        L = min(len(s), n - p)
-        if L > 0: fx[p:p + L] += s[:L]
-    envfx = np.convolve(np.abs(fx), np.ones(2048) / 2048, mode='same')
-    mix = mix * (1 - np.clip(envfx * 1.2, 0, .6)) + fx * .8
-    if voice is not None:
-        v = np.zeros(n); L = min(n, len(voice)); v[:L] = voice[:L]
-        # duck music+sfx under the voice (smooth envelope, ~-9 dB)
-        venv = np.convolve(np.abs(v), np.ones(4410) / 4410, mode='same')
-        venv = np.clip(venv / (venv.max() or 1) * 6, 0, 1)
-        mix = mix * (1 - .74 * venv) + v * 1.1
-    mix[-int(.8 * SR):] *= np.linspace(1, 0, int(.8 * SR))
-    mix = np.tanh(mix * 1.4) * .9
-    pcm = (mix * 32767).astype(np.int16)
-    stereo = np.repeat(pcm[:, None], 2, axis=1)
-    with wave.open(outp, 'wb') as w:
-        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes(stereo.tobytes())
+        L = min(len(x), n - p)
+        if L <= 0: continue
+        pan = 0.0 if c['type'] in ('boom', 'explosion', 'tick', 'riser', 'stamp', 'charge') else (.35 if ci % 2 else -.35)   # hits alternate sides, big ones stay centred
+        fxL[p:p + L] += x[:L] * np.sqrt((1 - pan) / 2) * 1.414; fxR[p:p + L] += x[:L] * np.sqrt((1 + pan) / 2) * 1.414
+    fxL = tone_shape(fxL, FX_EQ); fxR = tone_shape(fxR, FX_EQ); gfx = 10 ** (FX_DB / 20) / (np.sqrt(((fxL ** 2 + fxR ** 2) / 2).mean()) or 1); fxL *= gfx; fxR *= gfx
+    # space: a short synthetic room on the SFX and a longer hall on the music, decorrelated L/R for width
+    fxL += .14 * reverb(fxL, .9, 11); fxR += .14 * reverb(fxR, .9, 12)
+    musL = music_m + .2 * reverb(music_m, 1.6, 21); musR = music_m + .2 * reverb(music_m, 1.6, 22)
+    envfx = np.convolve(np.abs(fxL + fxR) / 2, np.ones(2048) / 2048, mode='same')
+    duckm = 1 - np.clip(envfx * 1.2, 0, .55)
+    L_ = musL * duckm + fxL; R_ = musR * duckm + fxR
+    if ndir:
+        v = np.zeros(n); vc = voice_chain(ndir + '/narration.wav'); vc = at_rms(vc, VOICE_DB, active=True); Lv = min(n, len(vc)); v[:Lv] = vc[:Lv]
+        # sidechain duck: fast attack (10 ms), slow release (350 ms), ~-9 dB under the voice
+        lvl = np.abs(v); a, r = np.exp(-1 / (.01 * SR)), np.exp(-1 / (.35 * SR))
+        envv = follow(lvl, a, r); envv = np.clip(envv / (np.percentile(envv[envv > 1e-4], 90) if (envv > 1e-4).any() else 1), 0, 1)
+        g = 1 - .65 * envv
+        L_ = L_ * g + v * 1.0; R_ = R_ * g + v * 1.0
+    fade = int(.8 * SR); L_[-fade:] *= np.linspace(1, 0, fade); R_[-fade:] *= np.linspace(1, 0, fade)
+    master(np.stack([L_, R_], 1), outp)
+
+
+# ---------------- mix tools ----------------
+# stem levels (RMS dBFS before mastering): the narrator leads, hits punch through, the music sits underneath
+VOICE_DB, FX_DB, MUSIC_DB = -16.0, -22.0, -27.0
+
+def at_rms(x, db, active=False):
+    sel = x[np.abs(x) > 1e-3] if active else x   # voice: measure only while speaking
+    r = np.sqrt((sel ** 2).mean()) if len(sel) else 1
+    return x * (10 ** (db / 20) / (r or 1))
+
+MUSIC_EQ = [(0, 35, -18), (35, 60, -7), (60, 160, -5), (160, 400, -2.5), (2000, 6000, 1.5)]   # phones cannot play sub-bass; it only muddies the voice
+FX_EQ = [(0, 30, -18), (30, 70, -3), (70, 160, -2), (900, 3200, 2.5), (4500, 9000, -1)]                        # keep the thump, push the crack
+
+def tone_shape(x, bands):
+    X = np.fft.rfft(x); f = np.fft.rfftfreq(len(x), 1 / SR); gdb = np.zeros_like(f)
+    for lo, hi, db in bands:   # smooth (raised-cosine) band edges, no ringing
+        w = np.clip((f - lo) / max(lo * .3, 8), 0, 1) * np.clip((hi - f) / max(hi * .3, 8), 0, 1) if lo > 0 else np.clip((hi - f) / max(hi * .3, 8), 0, 1)
+        gdb += db * (.5 - .5 * np.cos(np.pi * w))
+    return np.fft.irfft(X * 10 ** (gdb / 20), len(x))
+
+def reverb(x, rt, seed):
+    r = np.random.default_rng(seed); m = int(rt * SR); t = np.arange(m) / SR
+    ir = r.standard_normal(m) * np.exp(-6.9 * t / rt); ir[:int(.012 * SR)] = 0   # 12 ms pre-delay, -60 dB at rt
+    ir = band(ir, 200, 7000); ir /= np.sqrt((ir ** 2).sum())
+    N = 1 << int(np.ceil(np.log2(len(x) + m)))
+    return np.fft.irfft(np.fft.rfft(x, N) * np.fft.rfft(ir, N), N)[:len(x)]
+
+def follow(x, a, r):   # attack/release envelope follower, block-processed for speed
+    blk = 64; y = np.abs(x[:len(x) // blk * blk]).reshape(-1, blk).max(1); e = np.zeros_like(y); s = 0.0
+    ab, rb = a ** blk, r ** blk
+    for i, v in enumerate(y):
+        s = ab * s + (1 - ab) * v if v > s else rb * s + (1 - rb) * v; e[i] = s
+    out = np.repeat(e, blk); return np.pad(out, (0, len(x) - len(out)), mode='edge')
+
+def voice_chain(path):
+    """broadcast narration chain: rumble cut, de-mud, presence, compression, de-ess"""
+    import subprocess
+    af = 'highpass=f=85,equalizer=f=280:t=q:w=1.1:g=-2.5,equalizer=f=2100:t=q:w=1.2:g=2.5,equalizer=f=3600:t=q:w=1.3:g=1.5,equalizer=f=9000:t=q:w=1:g=1.5,acompressor=threshold=-21dB:ratio=3.2:attack=6:release=90:makeup=3dB,deesser=i=0.35'
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-af', af, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    v = np.frombuffer(raw, np.float32).astype(np.float64); return v / (np.max(np.abs(v)) or 1) * .5
+
+def master(st, outp):
+    """-14 LUFS integrated (TikTok / Shorts playback level), true peak <= -1 dBTP, via ffmpeg loudnorm two-pass"""
+    import subprocess, tempfile, os
+    st = st / (np.max(np.abs(st)) or 1) * .7
+    tmp = tempfile.mktemp(suffix='.wav')
+    with wave.open(tmp, 'wb') as w:
+        w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((st * 32767).astype(np.int16).tobytes())
+    pre = 'acompressor=threshold=-14dB:ratio=2:attack=15:release=200:makeup=1dB'
+    m = subprocess.run(['ffmpeg', '-hide_banner', '-i', tmp, '-af', pre + ',loudnorm=I=-14:TP=-1:LRA=11:print_format=json', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    js = json.loads(m[m.rindex('{'):m.rindex('}') + 1])
+    ln = f"loudnorm=I=-14:TP=-1:LRA=11:measured_I={js['input_i']}:measured_TP={js['input_tp']}:measured_LRA={js['input_lra']}:measured_thresh={js['input_thresh']}:offset={js['target_offset']}:linear=true"
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', tmp, '-af', pre + ',' + ln + ',alimiter=limit=0.89:attack=2:release=60:level=disabled', '-ar', str(SR), '-c:a', 'pcm_s16le', outp], check=True)
+    os.remove(tmp)
 
 
 if __name__ == '__main__':

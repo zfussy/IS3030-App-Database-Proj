@@ -243,3 +243,16 @@ Every narration line must be visible on screen.
 | **Remotion** ideas | `spring()` uses the same damped-spring model as Remotion's, in seconds, for title landings. Motion-blurred sparks follow its motion-blur idea. Remotion itself (React) is not used: the engine is already a deterministic frame renderer, and its skills install from GitHub. |
 | **Synthesized SFX** (the cinema-plugin idea) | Already in place: `lib/sfx.py` makes every sound in code. |
 | Not used | **Blender MCP** needs a desktop Blender and doesn't fit the procedural three.js rig. **Stickman kit** and **Vox-style skill** are explainer formats, not fight animation. |
+
+## Animation + audio study (v9.4)
+Learned from the reference videos, measured with FFmpeg rather than guessed:
+- **Faces carry the acting** (hand-drawn Naruto reference): every 3D face now blinks (3 frames, every ~3–4.5 s, the odd double blink),
+  squeezes into an anime `> <` pain face when hit, winces on jabs, shouts on big blows and shuts its eyes on a K.O.
+  Masked heads get only what fits (Batman/Gojo: mouth; Spider-Man: lenses). Power-up acting faces override. Check with
+  `node tools/facesheet.js <spec> out.jpg`.
+- **Audio** (`lib/sfx.py`), against the references' spectrum and loudness:
+  narrator leads (stem RMS voice −16 / SFX −22 / music −27 dBFS) through a broadcast chain (high-pass, de-mud, 2–3.6 kHz presence,
+  compression, de-ess); sub-bass the phone speakers cannot play is cut; every hit gets a transient "crack" layer that reads on a phone;
+  hits pan left/right, short room reverb on SFX, hall on music; sidechain duck with 10 ms attack / 350 ms release;
+  mastered by two-pass loudnorm to **−14 LUFS, −1 dBTP** (TikTok/Shorts level) instead of tanh saturation.
+  Result on 036: spectrum within ~2 dB of the references in every band; speech-recognition word errors 14.0% → 11.4%.
