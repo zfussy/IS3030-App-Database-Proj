@@ -1439,9 +1439,11 @@ function sceneFight(t, gt) {
   if (t >= 13.5 && t < 18.1) {
     const m = u.move, [hx, hy] = ORG(wS, m), tgt = C(lS), lo = F[lS].moves.open;
     if (glowsUp(wS, m)) powerUpGround(st[wS].x, 1300, seg(t, 13.3, 14.6) * (1 - seg(t, 17.2, 17.6)), m.color, gt);
-    if (m.kind !== 'bomb' && m.kind !== 'megabeam' && t < 17.3 && powered(wS, m)) chargeFX(hx, hy, seg(t, 13.5, 16.8), m.color, gt, 1.2);
+    const byD = CANON_ON && typeof ultByDesign === 'function' && ultByDesign(m);
+    if (!byD && m.kind !== 'bomb' && m.kind !== 'megabeam' && t < 17.3 && powered(wS, m)) chargeFX(hx, hy, seg(t, 13.5, 16.8), m.color, gt, 1.2);
     if (t > 15.5 && t < 17.3 && rnd(Math.floor(gt * 8)) > .3) attackFX(lo.kind === 'rush' && !(CANON_ON && lo.fists) ? { kind: (F[lS].canon || {}).powers === false ? 'throw' : 'blasts', color: F[lS].color } : lo, ORG(lS, lo), C(wS), (gt * 1.5) % 1, gt, .7);
-    if (m.kind === 'bomb' && CANON_ON && m.shape === 'fist') {
+    if (byD) designUlt(m, [hx, hy], tgt, t, gt, 1.6);
+    else if (m.kind === 'bomb' && CANON_ON && m.shape === 'fist') {
       const sh = P(wS), growth = eOut(seg(t, 14, 17.2)), launch = eIn(seg(t, 17.3, 18.0)), r = 30 + 150 * growth;
       const fx0 = sh[0] + (wS === 'a' ? 1 : -1) * (60 + 140 * growth), fy0 = sh[1] - 120 - 260 * growth;
       giantFist(sh[0], sh[1], lerp(fx0, tgt[0], launch), lerp(fy0, tgt[1], launch), r, m.skin || '#f2c39b', gt);
@@ -1650,12 +1652,12 @@ function postFX(k = .5) {
 }
 function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
-  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
+  if (ctx.reset) ctx.reset(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
   ARENA_FX = null; ARENA_CUR = null; LB = 0;
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();
-  for (const fn of OVERLAY) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); fn(); ctx.restore(); } OVERLAY = [];
+  for (const fn of OVERLAY) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowBlur = 0; fn(); ctx.restore(); } OVERLAY = [];
   for (const [a] of TL) if (a > 0 && gt >= a && gt < a + .12) flash(.8 * (1 - (gt - a) / .12));
   const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 300; i++) { ctx.fillStyle = `rgba(255,255,255,${rnd(i + gt * 97) * .06})`; ctx.fillRect(rnd(i * 3 + gt * 13) * W, rnd(i * 7 + gt * 17) * H, 2, 2); }
