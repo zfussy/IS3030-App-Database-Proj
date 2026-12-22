@@ -6,11 +6,12 @@
 //   [6] the gap opens · [7] L's last try · [8] W's finisher (keep it the bare attack name) · [9] KO · [10] the winner's last beat
 // pu: the 4 transformations in order L1, W1, L2, W2. Length budget ≈ 15 spoken characters per second of the beat
 // (node whatif.js check flags lines that run long). *word* = highlighted caption word.
+// a / b play while the select cursor is still scrolling past other fighters: name the fighter in the line.
 module.exports = {
   // Two people who never quit. Luffy pushes Naruto to the edge; Naruto wins, and it costs Kurama.
   'luffy-vs-naruto': {
-    a: 'He wants to be the *freest* man alive.',
-    b: 'The kid nobody wanted. Now he\'s *Hokage.*',
+    a: 'Luffy wants to be the *freest* man alive.',
+    b: 'Naruto. The kid nobody wanted. Now he\'s *Hokage.*',
     vs: 'Neither one knows how to quit.',
     pu: ['No warm-up. Luffy inflates. *Gear* *Fourth.*', 'Naruto goes still. Orange eyes. *Sage* *Mode.*',
       'Then Luffy starts laughing. *Gear* *Fifth.*', 'Kurama gives his life for him. *Baryon* *Mode.*'],
@@ -23,8 +24,8 @@ module.exports = {
   },
   // Two men who lost everyone they loved. One carried on, one chose rage.
   'kakashi-vs-vader': {
-    a: 'He carries his dead best friend\'s *eye.*',
-    b: 'He lost everyone he loved. He chose *rage.*',
+    a: 'Kakashi carries his dead best friend\'s *eye.*',
+    b: 'Vader lost everyone he loved. He chose *rage.*',
     vs: 'Same pain. Different choices.',
     pu: ['Red blade. Pure hatred. *The* *dark* *side.*', 'Kakashi lifts his headband. Obito\'s eye. *Sharingan.*',
       'Behind the mask, Anakin is *screaming.* *Pure* *rage.*', 'Obito lends him both eyes. *Perfect* *Susanoo.*'],
@@ -38,7 +39,7 @@ module.exports = {
   // Worthiness: the boy nobody believed in against the god who lost everything and is still worthy.
   'naruto-vs-thor': {
     a: 'Nobody believed in him. Now he\'s *Hokage.*',
-    b: 'A god who lost everything. Still *worthy.*',
+    b: 'Thor lost everything. Still *worthy.*',
     vs: 'Both have something to prove.',
     pu: ['The sky goes black. *God* *of* *Thunder.*', 'Naruto stops. Nature flows in. *Sage* *Mode.*',
       'Lightning fills his eyes. *Bifrost* *power.*', 'Kurama burns his own life. *Baryon* *Mode.*'],
@@ -51,8 +52,8 @@ module.exports = {
   },
   // A gift against a promise: the strongest alive, bored, meets a man who swore to a dead friend he'd be the best.
   'zoro-vs-gojo': {
-    a: 'He promised a dead friend he\'d be the *best.*',
-    b: 'The strongest sorcerer alive. And he *knows* it.',
+    a: 'Zoro promised a dead friend he\'d be the *best.*',
+    b: 'Gojo. The strongest alive. And he *knows* it.',
     vs: 'A gift versus a promise.',
     pu: ['The blindfold comes off. *Six* *Eyes.*', 'One blade in his teeth. *Three-Sword* *Style.*',
       'Gojo stops smiling. *Unlimited* *Void.*', 'A promise he made as a kid. *King* *of* *Hell.*'],
