@@ -65,7 +65,9 @@ async function render(spec, opts = {}) {
     // a fresh page every RECYCLE frames: long-lived WebGL pages build up GPU memory and can crash the renderer
     let ctxB = null, page = null, used = 0;
     const open = async () => { if (ctxB) await ctxB.close(); ctxB = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 }); page = await ctxB.newPage();
-      await page.addInitScript(`window.SPEC=${JSON.stringify(spec)};`); await page.goto('file://' + path.join(ROOT, 'engine.html') + '?render=1'); await page.evaluate(() => window.ready); used = 0; };
+      await page.addInitScript(`window.SPEC=${JSON.stringify(spec)};`); await page.goto('file://' + path.join(ROOT, 'engine.html') + '?render=1'); await page.evaluate(() => window.ready); used = 0;
+      const miss = await page.evaluate(() => ['RIG3D', 'GPU', 'gsap', 'ACTS'].filter(n => !window[n] && !(n === 'GPU' && typeof GPU !== 'undefined' && GPU) && !(n === 'ACTS' && typeof ACTS !== 'undefined')));
+      if (miss.length) throw new Error('engine incomplete, missing: ' + miss.join(', ') + ' (run node whatif.js check)'); };
     await open();
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'faster', '-crf', '20', '-pix_fmt', 'yuv420p', '-threads', '1', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
@@ -149,7 +151,11 @@ function check() {
   if (!pos.length || pos[0] === 'help') { console.log(fs.readFileSync(__filename, 'utf8').split('\n').slice(2, 12).join('\n')); return; }
   if (pos[0] === 'list') { for (const c of CHARS) console.log(`${c.id.padEnd(14)} ${c.short.padEnd(16)} ${c.franchise.padEnd(18)} ${c.version.join(', ')}`); return; }
   if (pos[0] === 'rank') { CHARS.map(c => [S.baseScore(c), c]).sort((x, y) => y[0] - x[0]).forEach(([s, c], i) => console.log(`${String(i + 1).padStart(2)}. ${c.short.padEnd(16)} ${s.toFixed(1).padStart(5)}  AP ${S.apLabel(c.ap).padEnd(16)} SPD ${S.speedLabel(c.spd).padEnd(22)} (${c.version[0]})`)); return; }
-  if (pos[0] === 'check') { process.exit(check() ? 0 : 1); }
+  if (pos[0] === 'check') {   // also syntax-check every browser script: one bad edit silently drops the 3D rig to the 2D fallback
+    let ok = true; for (const f of ['rig3d.js', 'fx-gpu.js', 'fx-kinetic.js', 'fx-attacks.js', 'scenes-intro.js', 'data/acts.js']) { try { execFileSync(process.execPath, ['--check', path.join(__dirname, f)], { stdio: 'pipe' }); } catch (e) { ok = false; console.log('SYNTAX ERROR in ' + f + ':\n' + e.stderr.toString().split('\n').slice(0, 5).join('\n')); } }
+    const html = fs.readFileSync(path.join(__dirname, 'engine.html'), 'utf8'), inl = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
+    try { new Function(inl); } catch (e) { ok = false; console.log('SYNTAX ERROR in engine.html inline script: ' + e.message); }
+    console.log(ok ? 'scripts: syntax ok' : 'scripts: FAILED'); process.exit(check() && ok ? 0 : 1); }
   if (pos[0] === 'captions') {   // rewrite every caption .txt (and re-stamp hashes after a caption-only change) without re-rendering
     for (const h of history()) {
       const [x, y] = h.id.split('-vs-'); const spec = makeSpec(byId(x), byId(y), false);

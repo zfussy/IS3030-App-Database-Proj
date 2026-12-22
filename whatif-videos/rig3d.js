@@ -396,6 +396,9 @@
     else if (type === 'popgun' || type === 'glovegun') { const g = mk(0), big = type === 'glovegun';                    // cartoon gun: fat barrel, a glove or a flag at the muzzle
       g.add(at(box(10, 20, 12, toon('#2a1838'), 1.5), 0, 2, 0)); g.add(at(box(16, big ? 70 : 50, 16, toon(big ? '#6a2bd6' : '#ff2b5c'), 1.5), 0, big ? -32 : -24, 5));
       if (big) g.add(at(box(26, 22, 22, toon('#ff2b3b'), 2), 0, -72, 5)); else g.add(at(box(14, 10, 3, toon('#ffe14a'), .6), 8, -54, 5)); out.push(g); }
+    else if (type === 'mjolnir') { const g = mk(1), steel = toon('#8d939e'), dark = toon('#3a3f48'), lea = toon('#5a3a22');   // Mjolnir in the free hand: wrapped handle, strap, heavy head past the fist
+      g.scale.setScalar(1.45); g.add(at(box(8, 46, 8, lea, 1.5), 0, -16, 0)); g.add(at(box(10, 6, 10, dark, 1), 0, 8, 0)); g.add(at(box(3, 18, 3, lea, .5), 0, 16, 0));
+      g.add(at(box(40, 26, 26, steel, 3), 0, -48, 0)); [-1, 1].forEach(sx => g.add(at(box(4, 28, 28, dark, 1.5), sx * 19, -48, 0))); out.push(g); }
     R.props[type] = out; return out;
   }
   function buildWeapon(R, hand, wp, idx = 0) {
@@ -446,10 +449,10 @@
   }
   function posePose(R, F, f, pose, t, opt) {
     const id = F.id || F.short, L = R.L;
-    { const want = opt.prop || null;   // a move's prop replaces the sword in hand for as long as the move plays
+    { const want = opt.prop || null;   // a move's prop replaces the sword in hand for as long as the move plays (Mjolnir goes in the free hand: the shield stays)
       if (want) buildProp(R, want);
       for (const k in (R.props || {})) R.props[k].forEach(g => { g.visible = k === want; });
-      R.wpn.forEach(Wp => { if (Wp) Wp.wrist.visible = !want; }); if (R.mouthSword) R.mouthSword.visible = !want || want === 'grenade'; }
+      R.wpn.forEach(Wp => { if (Wp) Wp.wrist.visible = !want || want === 'mjolnir'; }); if (R.mouthSword) R.mouthSword.visible = !want || want === 'grenade'; }
     { // acting (power-up lines): face variant, hair tint, blade ignite
       const fc = opt.face, key = fc ? JSON.stringify(fc) : '';
       if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark, _markK: fc.markK }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }

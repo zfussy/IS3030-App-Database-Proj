@@ -472,6 +472,8 @@ const PU_ACT_POSE = {
   armUp: tau => blend(PU_STILL, { aL: 2.95, eL: .12, aR: -.25, eR: .5, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: -.06, crouch: 6 }, eInOut(seg(tau, .45, 1.6))),
   handFace: (tau, t, bk) => { const up = { aL: 2.55, eL: 2.75, aR: -.25, eR: .5, lL: .2, kL: -.1, lR: -.2, kR: -.05, lean: .02, crouch: 4 }; const p = blend(PU_STILL, up, eInOut(seg(tau, .3, .95)));
     return bk >= 0 ? blend(p, { aL: .9, eL: 1.2, aR: -.25, eR: .5, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: .04, crouch: 8 }, eOut(seg(bk, 0, .2))) : p; },              // the hand pulls it down on the burst
+  armUp2: tau => blend(PU_STILL, { aL: .22, eL: .45, aR: 2.55, eR: .2, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: -.06, crouch: 6 }, eInOut(seg(tau, .9, 1.7))),     // the free hand reaches up (Mjolnir)
+  rise: tau => blend({ aL: .5, eL: 1.2, aR: -.1, eR: .9, lL: 1.2, kL: -2.0, lR: -.2, kR: -1.3, lean: .35, crouch: 70 }, PU_STILL, eInOut(seg(tau, .6, 1.6))),   // down on one knee, then up
   bladeUp: tau => blend(PU_STILL, POSE.kesaW || POSE.slash, eInOut(seg(tau, .4, 1.3))),
   biteArm: tau => blend(PU_SQUAT, { aL: 2.3, eL: 2.65, aR: -.4, eR: 1.1, lL: .6, kL: -.5, lR: -.6, kR: -.3, lean: .12, crouch: 30 }, eInOut(seg(tau, .4, .9))),
   cord: (tau, t, bk) => { const p = blend(PU_STILL, { aL: 1.1, eL: 2.4, aR: -.2, eR: .5, lL: .4, kL: -.3, lR: -.4, kR: -.2, lean: .1, crouch: 14 }, eInOut(seg(tau, .4, 1.0)));
@@ -534,6 +536,8 @@ function _actFX(kind, col, n, tau, bk, out, ctxP) {
   else if (kind === 'laugh') { const hd = out && out.head; if (hd) for (let i = 0; i < 5 * (n || 1); i++) { const ph = (t * .8 + i / (5 * (n || 1))) % 1;   // "HA HA HA" floating off
     txt(i % 3 === 2 ? 'HA!' : 'HA', hd[0] + (rnd(i) - .5) * 420 + Math.sin(t * 3 + i) * 20, hd[1] - 60 - ph * 420, 70 + 40 * rnd(i + 1), col, { font: 'Anton', stroke: 10, rot: (rnd(i + 2) - .5) * .6, alpha: Math.sin(ph * Math.PI) * on }); } }
   else if (kind === 'sense') { const hd = out && out.head; if (hd && typeof senseFX === 'function') senseFX(hd, Math.max(che, lit), t); }
+  else if (kind === 'bolt') { const h = out && out.hand2; if (h && bk >= -.05 && bk < .9) { const q = Math.floor(t * 30);   // lightning answers the raised hammer
+    for (let j = 0; j < 3; j++) bolt(h[0] + (rnd(q + j) - .5) * 300, -200, h[0], h[1] - 40, col, t, 9 - j * 2, q + j * 7); glow(h[0], h[1] - 40, 160, '#ffffff', col, .9 * Math.exp(-Math.max(0, bk) * 2)); } }
   else if (kind === 'gas') { for (let i = 0; i < 16; i++) { const ph = (t * 1.4 + rnd(i)) % 1, sd = i % 2 ? 1 : -1, x = FX + sd * (90 + 260 * ph), y = GY - 420 + 120 * rnd(i) - 80 * ph, r = 30 + 100 * ph;   // O.D.M. gas hissing out
     const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${.5 * (1 - ph)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); } }
   ctx.restore();
@@ -631,14 +635,14 @@ function scenePowerUp(pu, k, gt) {
   const fa = ACT.faceAt, showFace = fa ? tau >= fa[0] && tau < fa[1] : bk >= 0, face = showFace && ACT.face ? ACT.face : (ACT.face0 && tau > .5 ? ACT.face0 : null);
   const faceX = face && face.mark ? Object.assign({}, face, { markK: Math.round(seg(tau, (fa ? fa[0] : BT) , (fa ? fa[0] : BT) + .8) * 5) / 5 }) : face;   // the mark spreads, in 5 steps (cached textures)
   const neckTilt = ACT.pose === 'neck' ? .42 * (eOut(seg(tau, .7, .82)) - eOut(seg(tau, 1.25, 1.37)) * 2 + eOut(seg(tau, 1.8, 1.95))) : 0;   // crack left, crack right, back to centre
-  const actO = { face: faceX, hairTint: ACT.hair ? [ACT.hair, bk >= 0 ? eOut(seg(bk, 0, .15)) : 0] : null, ignite: ACT.ignite ? (bk >= 0 ? eOut(seg(bk, 0, .14)) : 0) : 1, headTilt: neckTilt };
+  const actO = { prop: ACT.prop && tau >= (ACT.propAt || 0) ? ACT.prop : null, face: faceX, hairTint: ACT.hair ? [ACT.hair, bk >= 0 ? eOut(seg(bk, 0, .15)) : 0] : null, ignite: ACT.ignite ? (bk >= 0 ? eOut(seg(bk, 0, .14)) : 0) : 1, headTilt: neckTilt };
   if (typeof GPU !== 'undefined' && GPU) { GRADE = { look: GPU.lookOf(F0), k: 1 };   // the fighter's own film look while they transform
     const cyP = HY + 260 * S * small;
     if (!noPow && bk < .1) GPU.particles('charge', FX, cyP, tau, { c1: col, c2: '#ffffff', scale: .9 * X, n: .25 + .55 * che, gain: .9 });   // energy spiralling into the body
     if (bk >= 0 && bk < 1.6) GPU.particles('burst', FX, cyP, bk, { c1: col, c2: _siLite(col, .4), scale: .9 * X, life: 1.2, n: noPow ? .3 : .9, dots: .25 });   // the release: 120k sparks
     if (L2 && bk >= 0) GPU.particles('embers', 0, 0, t, { c1: col, c2: '#ffe9b0', n: .05, gain: .8 }); }
   const fxP = { FX, GY, S: SA, t, F, f, pose, che }; (ACT.fx || []).forEach(([kd, c, n]) => _actFX(kd, c || col, n, tau, bk, null, Object.assign({ back: true }, fxP)));
-  const out = drawFighter(F, FX, GY, SA, f, pose, t, Object.assign({ aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: (bk >= 0 ? 1 : che) * (noPow ? 0 : 1), yaw: ACT.pose === 'point' ? 1.25 : 1.0, squash: sq, stretch: 0 }, actO));
+  const out = drawFighter(F, FX, GY, SA, f, pose, t, Object.assign({ aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: (bk >= 0 ? 1 : che) * (noPow ? 0 : 1), yaw: ACT.yaw ?? (ACT.pose === 'point' ? 1.25 : 1.0), spin: ACT.spin || 0, squash: sq, stretch: 0 }, actO));
   (ACT.fx || []).forEach(([kd, c, n]) => _actFX(kd, c || col, n, tau, bk, out, Object.assign({ back: false }, fxP)));
   if (ACT.pose === 'neck' && out && out.head) [.76, 1.31].forEach(tc => { const q = seg(tau, tc, tc + .22); if (q <= 0 || q >= 1) return;   // the crack: a pop at the neck
     ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.globalAlpha = 1 - q; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, r0 = 30 + 60 * q; ctx.beginPath(); ctx.moveTo(out.head[0] + Math.cos(a) * r0, out.head[1] + 70 + Math.sin(a) * r0); ctx.lineTo(out.head[0] + Math.cos(a) * (r0 + 40), out.head[1] + 70 + Math.sin(a) * (r0 + 40)); ctx.stroke(); }

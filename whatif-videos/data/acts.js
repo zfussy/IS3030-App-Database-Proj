@@ -7,6 +7,7 @@
 //    face0   face before the burst · face after it: { wink, closed, tint: '#hex', mark: '#hex', noBlind }
 //    faceAt  [t0, t1] seconds into the interlude when `face` shows (default: from the burst on)
 //    hair    '#hex' hair colour from the burst (Super Saiyan Blue, Ultra Instinct silver ...)
+//    prop    a held prop from propAt seconds on (Mjolnir for Cap); it stays in the fight after a level-2 act
 //    ignite  true = the blade lights / is drawn at the burst
 //    grow    body scale after the burst (Hulk angrier and bigger, Gear Fourth ...)
 //    fx      [[kind, colour?, n?], ...] breath · shadows · clones · armor · runes · mist · nanites · goo · steel · stones ·
@@ -37,7 +38,7 @@ const ACTS = {
   thanos:      [{ pose: 'armUp', keep: true, fx: [['stones', null, 4]] }, { pose: 'armUp', keep: true, fx: [['stones', null, 6]] }],
   strange:     [{ fx: [['runes', '#2cff6a']] }, { fx: [['runes', '#ffb02e', 3]] }],
   wanda:       [{ fx: [['mist', '#ff2a5c']] }, { fx: [['mist', '#ff2a5c']] }],
-  cap:         [{ pose: 'still', keep: true }, { pose: 'armUp' }],
+  cap:         [{ pose: 'rise', keep: true }, { pose: 'armUp2', keep: true, prop: 'mjolnir', propAt: 1.1, fx: [['bolt', '#bfe9ff']] }],
   wolverine:   [{ ignite: true }, { face: { tint: '#ffffff' } }],
   deadpool:    [{ pose: 'point', keep: true, face: { wink: true }, faceAt: [1.05, 1.75] }, { pose: 'neck' }],
   blackpanther:[{ fx: [['nanites', '#a855f7']] }, {}],

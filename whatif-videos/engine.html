@@ -408,6 +408,9 @@ const POSE = {
   punch: { aL: 1.6, eL: 0, aR: -.4, eR: 1.4, lL: .6, kL: -.2, lR: -.6, kR: -.2, lean: .25, crouch: 10 },
   cast: { aL: 1.45, eL: .1, aR: 1.3, eR: .3, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: .05, crouch: 6 },
   raise: { aL: 2.9, eL: .1, aR: -.2, eR: .4, lL: .2, kL: -.1, lR: -.2, kR: -.1, lean: -.04, crouch: 0 },
+  flickW: { aL: 1.5, eL: 1.7, aR: -.3, eR: .5, lL: .25, kL: -.15, lR: -.25, kR: -.1, lean: .02, crouch: 6 },   // blood flick: blade hand crosses in...
+  flick: { aL: -.55, eL: .15, aR: -.25, eR: .45, lL: .25, kL: -.15, lR: -.25, kR: -.1, lean: -.02, crouch: 4 },   // ...then snaps out and down, blade low at the side
+  calm: { aL: -.35, eL: .2, aR: -.15, eR: .35, lL: .15, kL: -.08, lR: -.15, kR: -.05, lean: 0, crouch: 0 },
   hover: { aL: .35, eL: .4, aR: -.25, eR: .5, lL: .1, kL: .25, lR: -.12, kR: .35, lean: .05, crouch: 0 },
   fire: { aL: 1.55, eL: 0, aR: 1.45, eR: 0, lL: .3, kL: -.1, lR: -.3, kR: -.1, lean: .1, crouch: 4 },
   slash: { aL: 2.4, eL: .2, aR: .8, eR: 1.2, lL: .7, kL: -.3, lR: -.5, kR: -.2, lean: .3, crouch: 20 },
@@ -525,6 +528,8 @@ function propAt(sd, t) { const f = SP.fight, wS = SP.winner, Fs = sd === 'a' ? A
   if (f.big.by === sd && t >= 8 && t < (f.style === 'close' && f.clash ? (f.clash.type === 'melee' ? 9.35 : 11.6) : 11.6) && pr(f.big.move)) return pr(f.big.move);
   if (wS === sd && t >= 13 && t < 18.4 && pr(f.ult.move)) return pr(f.ult.move);
   if (wS !== sd && f.style !== 'close' && t > 15.5 && t < 17.3 && pr(Fs.moves.open)) return pr(Fs.moves.open);
+  { const a2 = CANON_ON && typeof ACTS !== 'undefined' && (ACTS[Fs.id] || [])[1], pu = (SP.tl.pu || []).find(p => p.side === sd && (p.level || 1) >= 2);   // a prop gained in a level-2 power-up is kept
+    if (a2 && a2.prop && pu && t >= pu.at) return a2.prop; }
   return null; }
 const INK = '#07060f';
 function limb(x, y, a1, l1, a2, l2) { const ex = x + Math.sin(a1) * l1, ey = y + Math.cos(a1) * l1; return [ex, ey, ex + Math.sin(a1 + a2) * l2, ey + Math.cos(a1 + a2) * l2]; }
@@ -643,6 +648,8 @@ function arenaOf(k) {   // a different battlefield per segment, deterministic pe
   const keys = Object.keys(ARENAS), a0 = (SP && SP.arena) || 'rift'; if (!k) return a0;
   const rest = keys.filter(x => x !== a0), h = hashS(SP.id); return rest[(h + (k - 1) * 2) % rest.length];
 }
+const STOIC = ['levi', 'itachi', 'obiwan', 'yoda', 'frieren', 'zoro', 'madara'];   // no victory pose: they flick the blade clean and walk away
+const isStoic = F => CANON_ON && F && STOIC.includes(F.id);
 const isSuper = F => !(CANON_ON && F.canon && F.canon.powers === false);    // no powers (Batman, Joker...) → human-height jumps
 function blinkTimes() {   // every blow of an exchange happens after a teleport
   const f = SP.fight, T = []; if (f.style === 'close') for (let k = 0; k < 7; k++) T.push(4.66 + k * .16);
@@ -1256,8 +1263,13 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     st[lS].x = base[lS][0] + away * 140 * eOut(kt); st[lS].y = 1300 + 204 * kt * kt - 520 * Math.sin(kt * Math.PI) * (1 - kt * .35);   // ends exactly where the body lies flat (no pop at 19.3)
     st[lS].roll = -(TAU * 3 * eOut(kt)) - Math.PI / 2 * eOut(kt);
     if (t >= 19.3) { st[lS].roll = -Math.PI / 2; st[lS].y = 1300 + 120 * 1.7; st[lS].squash = 1 - .2 * Math.sin(seg(t, 19.3, 19.55) * Math.PI); }
+    if (isStoic(F[wS])) {   // stoic winner: a blood flick, then turns his back on the loser and does not look back
+      st[wS].pose = t < 19.5 ? blend(POSE.idle, POSE.flickW, eInOut(seg(t, 18.9, 19.35))) : blend(POSE.flickW, POSE.flick, eOut(seg(t, 19.5, 19.62)));
+      if (t > 20.3) st[wS].pose = blend(POSE.flick, POSE.calm, eInOut(seg(t, 20.3, 20.9)));
+      st[wS].yaw = lerp(.62, 2.3, eInOut(seg(t, 19.7, 20.4)));                                                                                            // turns away from the loser
+    } else {
     const kv = seg(t, 18.5, 19.3); st[wS].spin = TAU * eInOut(kv); st[wS].yaw = lerp(.62, 1.25, eOut(seg(t, 19.1, 19.6)));                        // victory spin, then faces camera
-    if (t >= 19.3) { st[wS].pose = blend(POSE.idle, POSE.raise, eBack(seg(t, 19.3, 19.6))); st[wS].squash = 1 + .1 * Math.sin(seg(t, 19.3, 19.7) * Math.PI); }
+    if (t >= 19.3) { st[wS].pose = blend(POSE.idle, POSE.raise, eBack(seg(t, 19.3, 19.6))); st[wS].squash = 1 + .1 * Math.sin(seg(t, 19.3, 19.7) * Math.PI); } }
   }
 
   // ---- anime layer: airborne bodies tuck their legs (strikes still use the arms), blows in the air become flying kicks,
@@ -1355,8 +1367,9 @@ function sceneFight(t, gt) {
       [6.45, -.15, 2.2, .85, 0, cT, .8], [6.95, .45, .35, .85, .04, cT, .7], [7.45, .35, .45, .78, 0, cT, .75], [7.9, -.5, 1.5, 1.15, 0],
       [8.4, .95 * sgn(bg.by), .85, .66, .02, bg.by, .7], [9.5, .55 * sgn(bg.by), AIRCL ? -2.2 : .6, .95, 0], [9.9, .12, AIRCL ? .4 : 1.3, AIRCL ? .78 : 1.0, 0], [10.6, -.45, AIRCL ? 1.6 : 1.0, AIRCL ? .74 : 1.05, -.04], [11.4, -.2, 1.0, .92, 0], [12.349, -.4, 2.4, 1.35, 0],
       [12.35, -.6, 4.5, 2.0, 0], [13.2, .45 * sgn(wS), .1, .78, .03, wS, .7], [13.95, .4 * sgn(wS), .2, .8, .02, wS, .7], [14.0, .55 * sgn(lS), .45, .78, 0, lS, .75], [14.75, .4 * sgn(lS), .5, .8, 0, lS, .7], [14.8, -.3 * sgn(wS), .4, .85, 0, wS, .55], [15.0, -.3 * sgn(wS), .5, .88, 0, wS, .5], [15.6, .6 * sgn(lS), .9, .9, 0, lS, .5], [16.8, .55 * sgn(wS), .6, .74, .04, wS, .5],
-      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.0, .45, 1.2, 1.0, 0, lS, .5], [19.6, .55, .7, .8, 0, lS, .75], [20.35, -.4 * sgn(wS), .35, .78, 0, wS, .7], [22, -.7 * sgn(wS), .5, .72, .02, wS, .75]];
-    let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0;
+      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.0, .45, 1.2, 1.0, 0, lS, .5], [19.6, .55, .7, .8, 0, lS, .75, -.8], [20.3, .5, .7, .8, 0, lS, .75, -.8], ...(isStoic(wS === 'a' ? A : B) ? [[20.6, 1.25 * sgn(wS), .3, .8, 0, wS, .52, -.2], [22, 1.3 * sgn(wS), .32, .74, .01, wS, .55, -.2]]   // stoic: winner walks off with the loser down behind him
+        : [[20.35, -.4 * sgn(wS), .35, .78, 0, wS, .7], [22, -.7 * sgn(wS), .5, .72, .02, wS, .75]])];
+    let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0, lookOff = 0;
     for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], u = clamp((t - A0[0]) / (A1[0] - A0[0])), k = eInOut(u);
       // camera glides through keys on a cubic Hermite spline (velocity carries across keys instead of stopping at each);
       // a key next to a hard cut (two keys 1 ms apart) or at the ends gets zero velocity so cuts stay clean
@@ -1365,7 +1378,7 @@ function sceneFight(t, gt) {
       const herm = j => { const m0 = cut(Ap, A0) ? 0 : tan(Ap, A1, j) * h, m1 = cut(A1, An) ? 0 : tan(A0, An, j) * h, u2 = u * u, u3 = u2 * u;
         return (2 * u3 - 3 * u2 + 1) * A0[j] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * A1[j] + (u3 - u2) * m1; };
       if (h < .01) { psi = A1[1]; camH = A1[2]; dm = A1[3]; cr = A1[4]; } else { psi = herm(1); camH = herm(2); dm = Math.max(.5, herm(3)); cr = herm(4); }
-      const f0 = A0[5] ? A0[6] : 0, f1 = A1[5] ? A1[6] : 0; fw = lerp(f0, f1, k); fside = (k < .5 ? A0[5] : A1[5]) || A0[5] || A1[5] || null; break; }
+      const f0 = A0[5] ? A0[6] : 0, f1 = A1[5] ? A1[6] : 0; fw = lerp(f0, f1, k); lookOff = lerp(A0[7] || 0, A1[7] || 0, k); fside = (k < .5 ? A0[5] : A1[5]) || A0[5] || A1[5] || null; break; }
     psi += .06 * Math.sin(gt * .23) + .02 * Math.sin(gt * 1.7); camH += .12 * Math.sin(gt * .31); cr += .008 * Math.sin(gt * 2.3);   // handheld drift
     dm *= 1 - Math.min(.35, punch * 1.6);
     const Pf = fside === 'a' ? Pa : fside === 'b' ? Pb : null, solo = Pf && fw > .45;
@@ -1375,7 +1388,7 @@ function sceneFight(t, gt) {
     const cdx = nx * Math.cos(psi) + ex * Math.sin(psi), cdz = nz * Math.cos(psi) + ez * Math.sin(psi), rx = -cdz, rz = cdx;   // camera direction + right
     const fov = 46, fpx = 960 / Math.tan(fov * Math.PI / 360);
     const lat = solo ? 0 : Math.abs((Pb[0] - Pa[0]) * rx + (Pb[2] - Pa[2]) * rz), top = Math.max(Pa[1], Pb[1]) - Math.min(Pa[1], Pb[1]) + 2.1;
-    const lookY = Math.max(Mg + .9, altMid + .95);
+    const lookY = Math.max(Mg + .9, altMid + .95) + lookOff;   // optional 8th key value: aim lower (a body lying on the ground) or higher
     const D = Math.max((lat / 2 + 1.3) * fpx / (540 * .92), (solo ? 2.3 : top + .3) * fpx / (960 * 1.3), 3.0) * dm;
     let Df = D;
     const placeCam = () => { const cy = Math.max(lookY - .9 + camH * Df / D, WORLD3D.groundH(Mx + cdx * Df, Mz + cdz * Df) + .45); WORLD3D.setCam([Mx + cdx * Df, cy, Mz + cdz * Df], [Mx, lookY, Mz], cr, fov); };
@@ -1556,8 +1569,8 @@ function sceneFight(t, gt) {
       if (t >= 16.6) attackFX(m, P(wS), tgt, seg(t, 16.6, 18.0), gt, 1.6);
     }
   }
-  explosion(C(lS)[0], C(lS)[1], seg(t, 18.0, 20.4), 2.6, 21);
-  explosion(C(lS)[0] + (lS === 'a' ? 140 : -140), C(lS)[1] + 120, seg(t, 18.2, 20.0), 1.4, 31);
+  explosion(C(lS)[0], C(lS)[1], seg(t, 18.0, 19.0), 1.5, 21);   // short: the narrator says he is down, so the body must be seen
+  explosion(C(lS)[0] + (lS === 'a' ? 140 : -140), C(lS)[1] + 120, seg(t, 18.2, 18.9), .8, 31);
   if (t >= 18.3 && t < 22) for (let i = 0; i < 14; i++) { const k = seg(t, 18.5 + i * .1, 21.5); ctx.fillStyle = hexA(F[lS].color, 1 - k); ctx.fillRect(base[lS][0] + (rnd(i) - .5) * 300, 950 + k * 350 + rnd(i + 2) * 100, 14, 6); }
   const hitAt = x => x.at === 'ghost' ? (GHOST ? GHOST.chest : C(oT)) : x.at === 'mid' ? [(C('a')[0] + C('b')[0]) / 2, (C('a')[1] + C('b')[1]) / 2] : C(x.at);
   for (const x of IMP) { const du = x.p < 1 ? .28 : .7, d = (tr - x.t) * fsF; if (d >= 0 && d < du) { const [hx, hy] = hitAt(x); impactBurst(hx, hy, d / du, x.col, x.p < 1 ? x.p * .45 : x.p); } }   // jabs: a quick small pop, heavy hits: the full ring
@@ -1626,13 +1639,47 @@ function sceneFight(t, gt) {
   });
 }
 
+// the epilogue line is SHOWN on the winner card (2.3–4.4 s): the rift seals, the portal snaps shut, the eye closes, the shard goes quiet, rain, snow
+function epilogueFX(t, back) {
+  const e = (SP.epilogue || '').toLowerCase(), k = seg(t, 2.3, 4.4), Wn = SP.winner === 'a' ? A : B; if (t < 2.1) return;
+  const cx = W / 2, cy = 900; ctx.save();
+  if (back && /rift|portal/.test(e)) {   // a glowing tear (rift) or ring (portal) behind the winner closes, then a flash where it was
+    const close = eInOut(seg(t, 2.5, 3.9)), gone = close >= 1, col = /portal/.test(e) ? '#7fe3ff' : '#c48cff';
+    if (!gone) { ctx.globalCompositeOperation = 'lighter';
+      if (/rift/.test(e)) { const w = 120 * (1 - close) + 4, h = 1100 * (1 - .3 * close); ctx.beginPath(); for (let i = 0; i <= 24; i++) { const y = cy - h / 2 + h * i / 24, j = (rnd(i + 3) - .5) * 40 * (1 - close); ctx.lineTo(cx + j + w * Math.sin(i / 24 * Math.PI) * .5, y); }
+        for (let i = 24; i >= 0; i--) { const y = cy - h / 2 + h * i / 24, j = (rnd(i + 3) - .5) * 40 * (1 - close); ctx.lineTo(cx + j - w * Math.sin(i / 24 * Math.PI) * .5, y); } ctx.closePath();
+        ctx.fillStyle = '#ffffff'; ctx.shadowColor = col; ctx.shadowBlur = 80; ctx.fill(); ctx.fillStyle = hexA(col, .5); ctx.fill(); }
+      else { const r = 420 * (1 - close) + 6; ctx.lineWidth = 34 * (1 - close) + 4; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 60; ctx.beginPath(); ctx.ellipse(cx, cy, r, r * 1.15, 0, 0, 7); ctx.stroke();
+        for (let i = 0; i < 6; i++) { ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(cx, cy, r * (.4 + .1 * i), t * 3 + i, t * 3 + i + 1.6); ctx.stroke(); } } }
+    const sn = seg(t, 3.9, 4.4); if (sn > 0 && sn < 1) { ctx.globalCompositeOperation = 'lighter'; glow(cx, cy, 500 * (1 - sn) + 60, '#ffffff', col, 1 - sn); }
+  }
+  if (back && /eye|watcher/.test(e)) {   // the eye in the sky closes
+    const op = 1 - eInOut(seg(t, 2.6, 3.8)), ey = 760; ctx.translate(cx, ey);
+    ctx.fillStyle = '#fff6d8'; ctx.beginPath(); ctx.ellipse(0, 0, 330, 150 * op + 1, 0, 0, 7); ctx.fill();
+    if (op > .05) { ctx.save(); ctx.beginPath(); ctx.ellipse(0, 0, 330, 150 * op, 0, 0, 7); ctx.clip(); ctx.fillStyle = '#ffb020'; ctx.beginPath(); ctx.ellipse(0, 0, 120, 120, 0, 0, 7); ctx.fill(); ctx.fillStyle = '#100808'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 104, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    ctx.strokeStyle = '#07060f'; ctx.lineWidth = 12; ctx.beginPath(); ctx.ellipse(0, 0, 330, 150 * op + 1, 0, 0, 7); ctx.stroke();
+  }
+  if (!back && /shard/.test(e)) {   // the shard rises over the winner's hand, then its light dies
+    const up = eOut(seg(t, 2.3, 3.2)), quiet = /quiet/.test(e) ? seg(t, 3.2, 4.2) : 0, y = 1000 - 180 * up; ctx.translate(cx + 160, y); ctx.rotate(Math.sin(t * 2) * .1);
+    ctx.globalCompositeOperation = 'lighter'; glow(0, 0, 150 * (1 - .8 * quiet), '#ffffff', Wn.color, (1 - quiet) * up); ctx.globalCompositeOperation = 'source-over';
+    ctx.fillStyle = quiet > .5 ? '#6a6f80' : '#e8f7ff'; ctx.strokeStyle = '#07060f'; ctx.lineWidth = 6; ctx.beginPath(); ctx.moveTo(0, -70); ctx.lineTo(28, 0); ctx.lineTo(0, 70); ctx.lineTo(-28, 0); ctx.closePath(); ctx.globalAlpha = up; ctx.fill(); ctx.stroke();
+  }
+  if (!back && /rain/.test(e)) { const stop = /stops/.test(e) ? seg(t, 2.8, 3.6) : 0; ctx.strokeStyle = 'rgba(200,220,255,.55)'; ctx.lineWidth = 3;   // rain over the card
+    for (let i = 0; i < 160 * (1 - stop); i++) { const x = (rnd(i) * 1.2 - .1) * W, y = ((rnd(i + 7) + t * 2.2) % 1) * (H + 200) - 100; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - 10, y + 60); ctx.stroke(); } }
+  if (!back && /snow/.test(e)) { ctx.fillStyle = 'rgba(255,255,255,.85)';   // snow falling, settling white at the bottom
+    for (let i = 0; i < 220; i++) { const x = (rnd(i) + .03 * Math.sin(t + i)) * W, y = ((rnd(i + 5) + t * (.1 + .1 * rnd(i + 9))) % 1) * H, r = 2 + 4 * rnd(i + 2); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+    const g = ctx.createLinearGradient(0, H - 260 * k, 0, H); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(240,246,255,.9)'); ctx.fillStyle = g; ctx.fillRect(0, H - 260 * k, W, 260 * k); }
+  ctx.restore();
+}
 function sceneVerdict(t) {
   const Wn = SP.winner === 'a' ? A : B;
   bgSplit(t + 43);
   ctx.save(); ctx.globalAlpha = .5; sunburst(t, W / 2, 900, hexA(Wn.color, .35), 32); ctx.restore();
   const rise = eOut(seg(t, 0, .6)), fy = lerp(2100, 1640, rise);
-  drawFighter(Wn, W / 2, fy, 1.75, 1, blend(POSE.idle, POSE.raise, eOut(seg(t, .45, 1.15))), t + 43, { aura: 1, palm: 1, yaw: 1.45, spin: Math.PI * 2 * eOut(seg(t, 0, .7)), squash: 1 + .08 * Math.sin(seg(t, .55, .95) * Math.PI) });
+  epilogueFX(t, true);
+  drawFighter(Wn, W / 2, fy, 1.75, 1, isStoic(Wn) ? POSE.calm : blend(POSE.idle, POSE.raise, eOut(seg(t, .45, 1.15))), t + 43, { aura: 1, palm: 1, yaw: 1.45, spin: isStoic(Wn) ? 0 : Math.PI * 2 * eOut(seg(t, 0, .7)), squash: 1 + .08 * Math.sin(seg(t, .55, .95) * Math.PI) });
   if (Wn.look.orbs) orbs(W / 2, fy - 380, 170, t, 9, 1, 18);
+  epilogueFX(t, false);
   txt('WINNER', W / 2, 300, 140, '#ffe14a', { stroke: 18, scale: eBack(seg(t, .3, .55)) + .01, chroma: 6 * (1 - seg(t, .55, 1)) });
   txt(Wn.short, W / 2, 470, fit(Wn.short, 190, 900), Wn.color, { stroke: 24, scale: eBack(seg(t, .8, 1.05)) + .01, glow: Wn.color, glowBlur: 50, skew: -.12 });
   const sk = SP.tl.v9 ? 0 : seg(t, 1.8, 2.0);
