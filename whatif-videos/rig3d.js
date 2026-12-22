@@ -1,5 +1,7 @@
 // =====================================================================
-//  3D blocky fighters (three.js, rendered offscreen, composited into the 2D canvas).
+//  3D anime fighters (three.js, rendered offscreen, composited into the 2D canvas).
+//  Every part is a smooth rounded solid (rounded boxes with true smooth normals, tapered limbs),
+//  cel-shaded with ink outlines, on anime proportions: long legs, narrow waist, smaller head.
 //  Same skeleton and POSE angles as the old 2D rig, so every move in the
 //  choreography still works. Each fighter is built once from its `look`:
 //  box limbs, toon shading, ink outlines, and block-built hair, horns, hats,
@@ -25,7 +27,7 @@
   const rim = new T3.DirectionalLight(0xffffff, 0.34); rim.position.set(1.6, 0.9, -1.1); scene.add(rim);
   const SS = 1.5;                                             // supersampling: render 1.5x, downsample when compositing
   // 4-band toon ramp (deep shadow, shadow, mid, lit)
-  const ramp = new T3.DataTexture(new Uint8Array([66, 66, 66, 255, 128, 128, 128, 255, 196, 196, 196, 255, 255, 255, 255, 255]), 4, 1);
+  const ramp = new T3.DataTexture(new Uint8Array([104, 104, 112, 255, 168, 168, 176, 255, 236, 236, 240, 255, 255, 255, 255, 255]), 4, 1);
   ramp.minFilter = ramp.magFilter = T3.NearestFilter; ramp.needsUpdate = true;
 
   const matCache = {};
@@ -34,9 +36,8 @@
   // This is what makes plain boxes read as finished, sculpted blocks instead of flat polygons.
   function bevel(g, S, k = 1) {
     g.save(); g.globalCompositeOperation = 'multiply';
-    const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#f4f4f4'); gr.addColorStop(.55, '#e2e2e2'); gr.addColorStop(1, '#bdbdbd'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
-    g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = S * .025 * k; g.strokeRect(S * .1, S * .1, S * .8, S * .8); g.restore();
-    g.save(); g.globalCompositeOperation = 'screen'; g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = S * .07 * k; g.strokeRect(S * .035, S * .035, S * .93, S * .93); g.restore();
+    const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#f2f2f2'); gr.addColorStop(1, '#dadada'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
+    g.restore();
   }
   const BEVEL = canvasTex(128, (g, S) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); bevel(g, S); });
   const toon = (c, extra = {}) => { const custom = extra.map || extra.emissiveMap; const k = col(c) + JSON.stringify(Object.keys(extra)); if (!custom && matCache[k]) return matCache[k];
@@ -45,15 +46,30 @@
   const flat = c => { const k = 'flat' + col(c); return matCache[k] || (matCache[k] = new T3.MeshBasicMaterial({ color: new T3.Color(col(c)) })); };
   const inkMat = new T3.MeshBasicMaterial({ color: INK, side: T3.BackSide });
 
-  // box with an inverted-hull ink outline; (w, h, d) = size along x (front/back), y (up), z (left/right)
-  function box(w, h, d, mat, o = 3.2) {
-    const g = new T3.BoxGeometry(w, h, d); const m = new T3.Mesh(g, mat);
+  // rounded box with smooth normals: r = corner radius as a fraction of the smallest side (.5 = capsule-like),
+  // tb / tz = taper of the bottom end along x / z (limbs thin toward wrist and ankle, the torso toward the waist)
+  const geoCache = {};
+  function rgeo(w, h, d, r = .28, tb = 0, tz = tb) {
+    const key = [w, h, d, r, tb, tz].map(v => Math.round(v * 100)).join(); if (geoCache[key]) return geoCache[key];
+    const rad = Math.min(w, h, d) * Math.min(.5, r), sg = r > .15 ? 6 : 2, g = new T3.BoxGeometry(w, h, d, sg, Math.max(sg, Math.round(sg * h / Math.min(w, d) * .5)), sg);
+    const pa = g.attributes.position, na = g.attributes.normal, ix = w / 2 - rad, iy = h / 2 - rad, iz = d / 2 - rad, v = new T3.Vector3(), c = new T3.Vector3();
+    for (let i = 0; i < pa.count; i++) {
+      v.fromBufferAttribute(pa, i); c.set(Math.max(-ix, Math.min(ix, v.x)), Math.max(-iy, Math.min(iy, v.y)), Math.max(-iz, Math.min(iz, v.z)));
+      const n = v.clone().sub(c); if (n.lengthSq() < 1e-6) n.fromBufferAttribute(na, i); n.normalize(); v.copy(c).addScaledVector(n, rad);
+      const k = (h / 2 - v.y) / h; v.x *= 1 - tb * k; v.z *= 1 - tz * k;
+      pa.setXYZ(i, v.x, v.y, v.z); na.setXYZ(i, n.x, n.y, n.z);
+    }
+    pa.needsUpdate = na.needsUpdate = true; g.computeBoundingSphere(); return (geoCache[key] = g);
+  }
+  // rounded solid with an inverted-hull ink outline; (w, h, d) = size along x (front/back), y (up), z (left/right)
+  function box(w, h, d, mat, o = 3.2, r = .4, tb = 0, tz = tb) {
+    const g = rgeo(w, h, d, r, tb, tz); const m = new T3.Mesh(g, mat);
     if (o > 0) { const ol = new T3.Mesh(g, inkMat); ol.scale.set((w + 2 * o) / w, (h + 2 * o) / h, (d + 2 * o) / d); m.add(ol); }
     return m;
   }
   // 4-sided pyramid (blocky spike) pointing +y, base centred at origin
   function spike(r, h, mat, o = 2.5) {
-    const g = new T3.ConeGeometry(r, h, 4); g.rotateY(Math.PI / 4); g.translate(0, h / 2, 0);
+    const g = new T3.ConeGeometry(r, h, 7); g.rotateY(Math.PI / 4); g.translate(0, h / 2, 0);
     const m = new T3.Mesh(g, mat);
     if (o > 0) { const ol = new T3.Mesh(g, inkMat); ol.scale.set(1 + o / r, 1 + o / h, 1 + o / r); ol.position.y = -o * .5; m.add(ol); }
     return m;
@@ -85,6 +101,7 @@
       }
       if (st === 'dot' || st === 'sharingan' || st === 'ripple') { // anime eye: sclera, iris, pupil, double highlight, heavy upper lash
         [-11, 11].forEach(u => {
+          g.save(); g.translate(X(u), Y(-6.5)); g.scale(1.12, 1.32); g.translate(-X(u), -Y(-6.5));   // big anime eyes
           g.fillStyle = st === 'ripple' ? '#d9c8ff' : '#fbfbff'; g.fillRect(...R(u - 6.5, -11, 13, 9.5));
           if (st === 'ripple') { g.strokeStyle = '#3b2160'; g.lineWidth = .9 * U; [1.4, 2.8, 4.2].forEach(r => { g.beginPath(); g.arc(X(u), Y(-6.5), r * U, 0, 7); g.stroke(); }); g.fillStyle = '#3b2160'; g.beginPath(); g.arc(X(u), Y(-6.5), .9 * U, 0, 7); g.fill(); }
           else {
@@ -96,6 +113,7 @@
           }
           g.fillStyle = ink; g.fillRect(...R(u - 7.5, -12.6, 15, 2.6)); g.fillRect(...R(u + (u < 0 ? -8.5 : 6.5), -12.6, 2, 4)); // lash + outer flick
           g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(...R(u - 6, -1.6, 12, 1));
+          g.restore();
         });
       }
       else if (st === 'big') { // huge dark eyes (Grogu)
@@ -219,16 +237,21 @@
   // ---------- build a fighter ----------
   function build(F) {
     const L = F.look, bulk = L.bulk || 1;
-    const tw = 66 * bulk, td = 38 * bulk, th = 104, aw = 24 * bulk, lw = 28 * bulk;
+    const tw = 64 * bulk, td = 38 * bulk, th = 100, aw = 25 * bulk, lw = 30 * bulk;   // anime proportions: long legs (HIP), slim limbs
     const root = new T3.Group(), roll = new T3.Group(), body = new T3.Group();
     root.add(roll); roll.add(body); roll.position.y = 150; body.position.y = -150;
-    const R = { root, roll, body, L, bulk, tw, td, th, parts: {} };
+    const stub = (L.small || 1) < .7, l1 = stub ? 50 : 82, l2 = stub ? 52 : 84;                      // tiny characters (Grogu) keep stubby legs
+    const R = { root, roll, body, L, bulk, tw, td, th, parts: {}, hip: l1 + l2 };
     const C = k => col(L[k] || '#888888');
     // torso (front = +x)
     const chestTex = chestTexture(L);
     const torsoMat = toon(C('torso')), front = toon('#ffffff', { map: chestTex });
     const torso = new T3.Group(); body.add(torso); R.torso = torso;
-    const tb = box(td, th, tw, [front, torsoMat, torsoMat, torsoMat, torsoMat, torsoMat]); tb.position.y = -th / 2; torso.add(tb);
+    const tb = box(td, th, tw, [front, torsoMat, torsoMat, torsoMat, torsoMat, torsoMat], 3.2, .4, .1, .24); tb.position.y = -th / 2; torso.add(tb);   // V-shaped chest → narrow waist
+    torso.add(at(box(td * .92, 30, tw * .8, toon(C('leg')), 3, .46), 0, -th + 4, 0));                        // pelvis joins the legs smoothly
+    [-1, 1].forEach(sz => torso.add(at(box(aw * 1.35, aw * 1.25, aw * 1.35, torsoMat, 3, .5), 0, -10, sz * (tw / 2 + aw * .3))));   // rounded shoulders
+    const neckCol = L.head === 'face' || L.head === 'alien' || L.head === 'cowl' ? (L.skin || C('torso')) : (L.headColor || C('torso'));
+    torso.add(at(box(17 * bulk, 24, 17 * bulk, toon(neckCol), 2.6, .5), 0, 8, 0));
     if (L.torso2 && L.torso2 !== L.torso) [-1, 1].forEach(sz => torso.add(at(box(td + 8, 16, 24 * bulk, toon(L.torso2)), 0, -6, sz * (tw / 2 - 6))));
     if (L.belt) { torso.add(at(box(td + 4, 12, tw + 4, toon(L.belt), 2), 0, -th + 10, 0)); torso.add(at(box(4, 10, 14, toon(shade(L.belt, .35)), 1.6), td / 2 + 3, -th + 10, 0));
       if (L.pouches) [-1, 1].forEach(sz => [0, 1, 2].forEach(i => torso.add(at(box(8, 12, 9, toon(shade(L.belt, -.15)), 1.6), td / 2 + 4, -th + 8, sz * (14 + i * 10))))); }
@@ -247,26 +270,27 @@
       let p = cape; for (let i = 0; i < 5; i++) { const seg = new T3.Group(); seg.position.y = i ? -32 : 0; p.add(seg); seg.add(at(box(4, 32, tw * 1.12, cm, 2.2), 0, -16, 0)); R.cape.push(seg); p = seg; }
     }
     // head
-    const head = new T3.Group(); head.position.y = 36; head.scale.setScalar(.84); torso.add(head); R.head = head;
+    const head = new T3.Group(); head.position.y = 36; head.scale.setScalar(.8); torso.add(head); R.head = head;
     buildHead(R, head, L);
     // limbs: group pivot, upper box, child pivot, lower box, end
     const limb = (len1, len2, w, mat, endMat, endSize) => {
-      const p1 = new T3.Group(), s1 = at(box(w, len1 + 4, w, mat), 0, -len1 / 2, 0); p1.add(s1);
-      const p2 = new T3.Group(), s2 = at(box(w * .96, len2 + 4, w * .96, mat), 0, -len2 / 2, 0); p2.position.y = -len1; p1.add(p2); p2.add(s2);
+      const p1 = new T3.Group(), s1 = at(box(w * 1.06, len1 + 10, w * 1.06, mat, 3.2, .5, .16), 0, -len1 / 2, 0); p1.add(s1);       // muscle tapers to the joint
+      const p2 = new T3.Group(), s2 = at(box(w * .98, len2 + 10, w * .98, mat, 3.2, .5, .3), 0, -len2 / 2, 0); p2.position.y = -len1; p1.add(p2); p2.add(s2);
+      p2.add(box(w * .9, w * .9, w * .9, mat, 2.6, .5));                                                                               // smooth elbow / knee
       const end = new T3.Group(); end.position.y = -len2; p2.add(end);
-      if (endMat) end.add(at(box(endSize, endSize, endSize, endMat), 0, -endSize * .2, 0));
+      if (endMat) end.add(at(box(endSize * .92, endSize * 1.05, endSize * .86, endMat, 3, .44), 0, -endSize * .25, 0));
       return { p1, p2, end, s1, s2, len1, len2 };
     };
-    R.legs = [1, -1].map(sz => { const l = limb(72, 74, lw, toon(C('leg')), null, 0); l.p1.position.set(0, 148, sz * (lw / 2 + 1)); body.add(l.p1);
-      l.end.add(at(box(46, 16, lw + 2, toon(C('foot'))), 10, -2, 0)); if (L.knee) l.p2.add(at(box(8, 14, lw * .7, toon(L.knee), 2), lw / 2 + 3, 0, 0)); return l; });
-    R.arms = [1, -1].map(sz => { const a = limb(56, 56, aw, toon(C('arm')), toon(C('hand')), 24 * bulk); a.p1.position.set(0, -8, sz * (tw / 2 + aw / 2 + 1)); torso.add(a.p1); return a; });
+    R.legs = [1, -1].map(sz => { const l = limb(l1, l2, lw, toon(C('leg')), null, 0); l.p1.position.set(0, R.hip, sz * (lw / 2 + 2)); body.add(l.p1);
+      l.end.add(at(box(44, 17, lw * .92, toon(C('foot')), 3, .45, 0, .1), 9, -3, 0)); if (L.knee) l.p2.add(at(box(8, 14, lw * .7, toon(L.knee), 2), lw / 2 + 3, 0, 0)); return l; });
+    R.arms = [1, -1].map(sz => { const a = limb(58, 60, aw, toon(C('arm')), toon(C('hand')), 23 * bulk); a.p1.position.set(0, -10, sz * (tw / 2 + aw / 2 + 2)); torso.add(a.p1); return a; });
     if (L.weapon) buildWeapon(R, R.arms[0].end, L.weapon);
     if (L.gauntlet) ['#ffd23f', '#ff3b3b', '#2f6bff', '#a855f7', '#2cff6a', '#ff8a1f'].forEach((c, i) => R.arms[1].end.add(at(box(5, 6, 5, flat(c), 1.2), 14 * bulk, -2 - (i % 3) * 7, -8 + Math.floor(i / 3) * 14)));
-    if (L.hand && L.arm && L.hand !== L.arm && L.hand !== L.skin) R.arms.forEach(a => a.p2.add(at(box(aw * 1.12, 10, aw * 1.12, toon(L.hand), 2), 0, -50, 0))); // glove cuffs
-    if (L.foot && L.leg && L.foot !== L.leg) R.legs.forEach(l => l.p2.add(at(box(lw * 1.1, 10, lw * 1.1, toon(L.foot), 2), 0, -60, 0)));   // boot tops
+    if (L.hand && L.arm && L.hand !== L.arm && L.hand !== L.skin) R.arms.forEach(a => a.p2.add(at(box(aw * 1.12, 10, aw * 1.12, toon(L.hand), 2, .45), 0, -52, 0))); // glove cuffs
+    if (L.foot && L.leg && L.foot !== L.leg) R.legs.forEach(l => l.p2.add(at(box(lw * 1.1, 10, lw * 1.1, toon(L.foot), 2, .45), 0, -68, 0)));   // boot tops
     // markers
     R.mk = {}; const mk = (name, parent, x, y, z) => { const o = new T3.Object3D(); o.position.set(x, y, z); parent.add(o); R.mk[name] = o; };
-    mk('hand', R.arms[0].end, 0, -4, 0); mk('hand2', R.arms[1].end, 0, -4, 0); mk('chest', torso, td / 2, -30, 0); mk('head', head, 0, 0, 0); mk('center', body, 0, 90, 0);
+    mk('hand', R.arms[0].end, 0, -4, 0); mk('hand2', R.arms[1].end, 0, -4, 0); mk('chest', torso, td / 2, -30, 0); mk('head', head, 0, 0, 0); mk('center', body, 0, 100, 0);
     return R;
   }
   function buildHead(R, head, L) {
@@ -279,22 +303,22 @@
     if (L.head === 'dome') { hx = 70; hy = 66; hz = 70; }
     if (L.head === 'helmet') { hx = 64; hy = 64; hz = 62; }
     const top = L.head === 'face' || L.head === 'alien' ? toon((L.hair && L.hair.style !== 'bald' && L.hair.color) || baseCol) : side;
-    head.add(box(hx, hy, hz, [frontMat, side, top, side, side, side]));
+    head.add(box(hx, hy, hz, [frontMat, side, top, side, side, side], 3.2, .5, .08, .26));   // soft skull, tapered anime chin
     const hc = toon((L.hair && L.hair.color) || '#111');
     const hairStyle = (L.hair && L.hair.style) || 'bald';
     const topY = hy / 2;
     if (L.head === 'face' || L.head === 'alien') {
       if (['short', 'long', 'slick', 'antenna', 'spiky', 'spiky-up', 'flame', 'tilted'].includes(hairStyle)) { // cap + back block
-        head.add(at(box(hx + 6, 14, hz + 6, hc), -2, topY + 2, 0));
-        head.add(at(box(14, hy * .7, hz + 6, hc), -hx / 2 - 2, topY - hy * .32, 0));
+        head.add(at(box(hx + 10, 34, hz + 10, hc, 3.2, .5), -3, topY - 5, 0));
+        head.add(at(box(18, hy * .78, hz + 6, hc, 3.2, .5, 0, .1), -hx / 2 + 1, topY - hy * .34, 0));
         if (hairStyle !== 'slick') head.add(at(box(10, 12, hz + 6, hc), hx / 2 - 2, topY - 6, 0)); // fringe
       }
       if (hairStyle === 'long') { const g = new T3.Group(); g.position.set(-hx / 2 - 4, topY - 6, 0); head.add(g); g.add(at(box(14, 96, hz + 4, hc), 0, -48, 0)); R.longHair = g; }
       if (hairStyle === 'slick') head.add(at(box(8, 8, hz * .6, hc), hx / 2 - 4, topY + 6, 6));
-      if (hairStyle === 'spiky') for (let i = 0; i < 9; i++) { const a = -1.25 + i * .31, s = spike(12, 44, hc); s.position.set(-4 + Math.sin(a * .6) * 6, topY + 4, Math.sin(a) * 30); s.rotation.set(Math.sin(a) * .9, 0, -.35 + Math.cos(a) * .1); head.add(s); }
-      if (hairStyle === 'spiky-up') for (let i = 0; i < 6; i++) { const z = -26 + i * 10.4, s = spike(11, 58 - Math.abs(i - 2.5) * 7, hc); s.position.set(0, topY + 6, z); s.rotation.x = (i - 2.5) * .08; head.add(s); }
-      if (hairStyle === 'flame') for (let i = 0; i < 7; i++) { const z = -30 + i * 10, s = spike(13, 96 - Math.abs(i - 3) * 14, hc); s.position.set(-6, topY + 4, z); s.rotation.set((i - 3) * .07, 0, .22); head.add(s); }
-      if (hairStyle === 'tilted') for (let i = 0; i < 5; i++) { const s = spike(14, 60, hc); s.position.set(-4, topY + 4, -22 + i * 11); s.rotation.z = 1.0 + i * .05; head.add(s); }
+      if (hairStyle === 'spiky') for (let i = 0; i < 9; i++) { const a = -1.25 + i * .31, s = spike(18, 52, hc); s.position.set(-4 + Math.sin(a * .6) * 6, topY + 4, Math.sin(a) * 30); s.rotation.set(Math.sin(a) * .9, 0, -.35 + Math.cos(a) * .1); head.add(s); }
+      if (hairStyle === 'spiky-up') for (let i = 0; i < 6; i++) { const z = -26 + i * 10.4, s = spike(16, 62 - Math.abs(i - 2.5) * 7, hc); s.position.set(0, topY + 6, z); s.rotation.x = (i - 2.5) * .08; head.add(s); }
+      if (hairStyle === 'flame') for (let i = 0; i < 7; i++) { const z = -30 + i * 10, s = spike(18, 96 - Math.abs(i - 3) * 14, hc); s.position.set(-6, topY + 4, z); s.rotation.set((i - 3) * .07, 0, .22); head.add(s); }
+      if (hairStyle === 'tilted') for (let i = 0; i < 5; i++) { const s = spike(18, 62, hc); s.position.set(-4, topY + 4, -22 + i * 11); s.rotation.z = 1.0 + i * .05; head.add(s); }
       if (hairStyle === 'antenna') [-10, 12].forEach((z, i) => { const s = spike(5, 70, hc); s.position.set(2, topY + 8, z); s.rotation.x = (i ? -1 : 1) * .25; head.add(s); });
       if (L.ears === 'long') [-1, 1].forEach(sz => { const s = spike(9, 50, toon(L.skin)); s.position.set(-4, 2, sz * hz / 2); s.rotation.x = sz * 1.35; head.add(s); });
       if (L.beard) head.add(at(box(12, 22, hz * .9, toon(L.beard)), hx / 2 + 2, -hy / 2 + 6, 0));
@@ -310,7 +334,7 @@
       if (L.ears === 'fins') [-1, 1].forEach(sz => { const s = spike(8, 50, hm); s.position.set(-8, 8, sz * hz / 2); s.rotation.x = sz * 1.0; s.rotation.z = .5; head.add(s); });
       if (L.horns) [-1, 1].forEach(sz => { const s = spike(6, 30, toon(L.horns)); s.position.set(-6, 12, sz * hz / 2); s.rotation.x = sz * 1.1; s.rotation.z = .6; head.add(s); });
     }
-    if (L.head === 'hood') { const hm = toon(L.headColor); const H = 74; head.add(at(box(H + 4, 10, H, hm), -4, topY + 6, 0)); head.add(at(box(10, H, H, hm), -hx / 2 - 6, 0, 0)); [-1, 1].forEach(sz => head.add(at(box(H, H, 8, hm), -2, 0, sz * (hz / 2 + 5)))); head.add(at(box(12, 10, H * .7, hm), hx / 2 + 4, topY + 2, 0)); }
+    if (L.head === 'hood') { const hm = toon(L.headColor); head.add(at(box(72, 80, 80, hm, 3.2, .5, 0, .06), -14, 4, 0)); head.add(at(box(20, 14, 58, hm, 2.6, .5), hx / 2 - 8, topY + 4, 0)); }   // one soft hood shell framing the face
     if (L.head === 'dome') { const hm = toon(L.headColor); head.add(at(box(hx + 14, 16, hz + 20, hm), -4, -hy / 2 + 2, 0)); head.add(at(box(hx + 4, 12, hz + 4, hm), -2, topY - 2, 0)); }
     if (L.head === 'helmet') head.add(at(box(14, hy * .8, hz + 2, toon(L.headColor)), -hx / 2 + 4, -2, 0));
     if (L.head === 'chainsaw') { const bar = box(16, 110, 12, toon('#c7ccd6')); bar.position.set(8, topY + 52, 0); head.add(bar); for (let i = 0; i < 9; i++) [-1, 1].forEach(s => { const tooth = spike(4, 9, flat('#07060f'), 0); tooth.position.set(8 + s * 9, topY + 6 + i * 11, 0); tooth.rotation.z = -s * Math.PI / 2; head.add(tooth); }); }
@@ -366,14 +390,14 @@
     const follow = (lg.lean - pose.lean);                                                                   // body catches up late → head/limbs drag
     R.body.rotation.z = -(pose.lean + moveLean + shift * (grounded ? 1 : calm ? 0 : .3));
     R.body.rotation.y = -twist * .45;                                                                       // hips counter-rotate
-    const breathe = Math.sin(t * 3.1 + ph) * 3, hip = 148 - pose.crouch - (grounded ? 7 * bounce - 4 : 0);
+    const breathe = Math.sin(t * 3.1 + ph) * 3, hip = R.hip - pose.crouch - (grounded ? 7 * bounce - 4 : 0);
     R.legs.forEach(l => { l.p1.position.y = hip; });
     const knee = grounded ? 1 - bounce : 0;                                                                 // knees flex with the bounce
     R.legs[0].p1.rotation.z = pose.lL + .05 * knee; R.legs[0].p2.rotation.z = pose.kL - .14 * knee + .4 * (lg.kL - pose.kL);
     R.legs[1].p1.rotation.z = pose.lR - .05 * knee; R.legs[1].p2.rotation.z = pose.kR - .12 * knee + .4 * (lg.kR - pose.kR);
     R.legs[0].p1.rotation.x = .1; R.legs[1].p1.rotation.x = -.1;                                           // stance width
     if (fly) { R.legs[0].p2.rotation.z += .12 * Math.sin(t * 2.3 + ph); R.legs[1].p2.rotation.z += .12 * Math.sin(t * 2.3 + ph + 1); }
-    R.torso.position.y = hip + 100 + breathe;
+    R.torso.position.y = hip + R.th + breathe;
     R.torso.rotation.y = twist * 1.45;                                                                      // shoulders drive the punch
     R.torso.rotation.x = .06 * Math.sin(t * 1.9 + ph);
     const tremble = (opt.aura || 0) > .85 ? Math.sin(t * 57) * .03 : 0;                                    // power-up strain
@@ -421,7 +445,7 @@
   // =====================================================================
   const WORLD = { key: null };
   const wcam = new T3.PerspectiveCamera(46, 1080 / 1920, .3, 2000);
-  const wscene = new T3.Scene();
+  let wscene = new T3.Scene();
   const WRS = .6;                                     // world renders at 60% size, upscaled (it is background)
   let wrd = null;
   const hashN = (x, z) => { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); };
@@ -474,7 +498,10 @@
   }
   function worldSetup(key, T, path) {
     if (!wrd) { wrd = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); wrd.setPixelRatio(1); wrd.setSize(Math.round(1080 * WRS), Math.round(1920 * WRS), false); }
-    if (WORLD.key !== key) { buildWorld(T, path); WORLD.key = key; }
+    // one cached scene per location, so the fight can cut between battlefields without rebuilding
+    const C = WORLD.cache || (WORLD.cache = {});
+    if (!C[key]) { wscene = new T3.Scene(); WORLD.spin = null; buildWorld(T, path); C[key] = { scene: wscene, props: WORLD.props, occ: WORLD.occ, spin: WORLD.spin }; }
+    if (WORLD.key !== key) { const c = C[key]; wscene = c.scene; WORLD.props = c.props; WORLD.occ = c.occ; WORLD.spin = c.spin; WORLD.key = key; }
   }
   // camera: position, look-at point, roll, vertical fov (deg)
   function worldCam(pos, look, roll = 0, fov = 46) { wcam.fov = fov; wcam.updateProjectionMatrix(); wcam.position.set(pos[0], pos[1], pos[2]); wcam.up.set(0, 1, 0); wcam.lookAt(look[0], look[1], look[2]); WORLD.look = look; wcam.rotateZ(roll); wcam.updateMatrixWorld(true); }

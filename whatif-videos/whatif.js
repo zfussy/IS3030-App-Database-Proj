@@ -97,7 +97,7 @@ async function render(spec, opts = {}) {
 function renderHash(spec, take) {
   const h = require('crypto').createHash('sha1');
   const { timing, post, ...rest } = spec; h.update(JSON.stringify(rest));   // caption text doesn't change the video
-  for (const f of ['engine.html', 'lib/sfx.py', 'lib/narrate.py']) h.update(fs.readFileSync(path.join(ROOT, f)));
+  for (const f of ['engine.html', 'rig3d.js', 'lib/sfx.py', 'lib/narrate.py']) h.update(fs.readFileSync(path.join(ROOT, f)));
   if (take) h.update(fs.readFileSync(take));
   return h.digest('hex');
 }

@@ -50,30 +50,39 @@ function wrap(s, size, maxW, font) {
   for (const w of words) { const test = cur ? cur + ' ' + w : w; if (measure(test.replace(/\*/g, ''), size, font) > maxW && cur) { lines.push(cur); cur = w; } else cur = test; }
   if (cur) lines.push(cur); return lines;
 }
-// Reel-style subtitles: words pop in one at a time, *starred* words highlighted
+// TikTok-format subtitles: short pages (≤ 2 lines, ~5 words) inside TikTok's safe zone — clear of the top tabs,
+// the right-hand button column and the bottom caption/username area. Words pop in karaoke-style: the word being
+// said is green and bigger, *starred* words (names, moves) stay yellow.
 let NOCAP = false;
-function caption(s, t0, t1, t, y = 1330, who = null) {
+const CAP_X = 470, CAP_W = 760, CAP_YMAX = 1300;   // safe zone: centre shifted left of the like/comment buttons
+function caption(s, t0, t1, t, y = 1250, who = null) {
   if (NOCAP) return;
   if (!inWin(t, t0, t1)) return;
-  if (who) { // dialogue: a name tag in the speaker's color above the line
-    const k = eBack(clamp((t - t0) / .2)), out = seg(t, t1 - .15, t1), nm = who.short, tw = measure(nm, 40, 'Bebas Neue') + 44;
-    ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(W / 2, y - 78); ctx.scale(k, k);
-    ctx.fillStyle = '#07060f'; ctx.fillRect(-tw / 2 - 6, -30, tw + 12, 60); ctx.fillStyle = who.color; ctx.fillRect(-tw / 2, -24, tw, 48);
+  y = Math.min(y, CAP_YMAX);
+  const font = 'Anton', words = s.split(' ').filter(Boolean), total = words.length;
+  const rev = Math.max(.35, (t1 - t0) * .82), shown = clamp(Math.floor(((t - t0) / rev) * total) + 1, 1, total), out = seg(t, t1 - .12, t1);
+  // pages: break at sentence ends, or every 5 words / 2 lines
+  let size = 78; const pages = []; let cur = [];
+  words.forEach((w, i) => { cur.push(i); const ln = wrap(cur.map(j => words[j]).join(' ').replace(/\*/g, ''), size, CAP_W, font).length;
+    if (ln > 2) { cur.pop(); pages.push(cur); cur = [i]; } else if (cur.length >= 5 || /[.!?:]\**$/.test(w)) { pages.push(cur); cur = []; } });
+  if (cur.length) pages.push(cur);
+  const page = pages.find(pg => pg.includes(shown - 1)) || pages[pages.length - 1];
+  if (who) { // dialogue: a name tag in the speaker's color
+    const nm = who.short, tw = measure(nm, 40, 'Bebas Neue') + 44;
+    ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(CAP_X, y - 96); ctx.fillStyle = '#07060f'; ctx.fillRect(-tw / 2 - 6, -30, tw + 12, 60); ctx.fillStyle = who.color; ctx.fillRect(-tw / 2, -24, tw, 48);
     txt(nm, 0, 2, 40, '#07060f', { font: 'Bebas Neue' }); ctx.restore();
   }
-  const font = 'Anton'; let size = 66; let lines = wrap(s, size, 920, font);
-  if (lines.length > 3) { size = 56; lines = wrap(s, size, 940, font); }
-  const total = s.split(' ').length, rev = Math.min(.9, (t1 - t0) * .45);
-  const shown = Math.ceil(clamp((t - t0) / rev) * total), out = seg(t, t1 - .15, t1);
-  let wi = 0;
+  const text = page.map(j => words[j]).join(' '), lines = wrap(text, size, CAP_W, font);
+  let wi = page[0];
+  const y0 = y - (lines.length - 1) * size * .56;
   lines.forEach((ln, li) => {
-    const lw = measure(ln.replace(/\*/g, ''), size, font); let x = W / 2 - lw / 2; const yy = y + li * size * 1.12;
+    const lw = measure(ln.replace(/\*/g, ''), size, font); let x = CAP_X - lw / 2; const yy = y0 + li * size * 1.12;
     ln.split(' ').forEach(w => {
-      const hl = /\*/.test(w), clean = w.replace(/\*/g, ''), ww = measure(clean + ' ', size, font);
+      const hl = /\*/.test(w), clean = w.replace(/\*/g, ''), ww = measure(clean + ' ', size, font), act = wi === shown - 1;
       if (wi < shown) {
-        const pop = eBack(clamp(((t - t0) - wi * rev / total) / .18));
-        ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(x + ww / 2, yy); ctx.scale(lerp(.6, 1, pop), lerp(.6, 1, pop));
-        txt(clean, -measure(' ', size, font) / 2, 0, size, hl ? '#ffe14a' : '#fff8ec', { stroke: 14, font }); ctx.restore();
+        const pop = eBack(clamp(((t - t0) - wi * rev / total) / .14)), sc = lerp(.55, 1, pop) * (act ? 1.1 : 1);
+        ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(x + ww / 2, yy); ctx.scale(sc, sc);
+        txt(clean, -measure(' ', size, font) / 2, 0, size, act ? '#8dff5a' : hl ? '#ffe14a' : '#ffffff', { stroke: 16, font }); ctx.restore();
       }
       x += ww; wi++;
     });
@@ -116,8 +125,9 @@ const ARENAS = {
     ridge1: '#c8daf0', ridge2: '#6f8bb3', skyline: 'ice', bld: '#4a6488', haze: '200,230,255', floor: '#141d30', grid: '190,225,255', fx: 'snow' },
 };
 let ARENA_FX = null;   // set by bgArena each frame; drawFrame adds the matching foreground weather
+let ARENA_CUR = null;  // the fight's current location (it cuts between three); null = the matchup's main arena
 function bgArena(t, camX = 0, o = {}) {
-  const T = ARENAS[(SP && SP.arena) || 'rift'] || ARENAS.rift; ARENA_FX = T.fx;
+  const T = ARENAS[ARENA_CUR || (SP && SP.arena) || 'rift'] || ARENAS.rift; ARENA_FX = T.fx;
   if (o.sky) { ctx.save(); ctx.translate(0, o.dy || 0); }   // sky-only backdrop for the 3D battlefield, horizon follows the camera
   const g = ctx.createLinearGradient(0, 0, 0, H); T.sky.forEach(([p, c]) => g.addColorStop(p, c));
   ctx.fillStyle = g; ctx.fillRect(0, o.sky ? -2 * H : 0, W, o.sky ? 5 * H : H);
@@ -242,9 +252,10 @@ function impactsOf() { // every hit that lands, with a power 0.5 (jab) … 3 (K.
   I.push({ t: 2.0, p: ['dodge', 'phase'].includes(o.def.kind) ? .6 : o.def.kind === 'clones' ? 1.0 : 1.3, at: oT, col: o.move.color });
   if (CLOSE) for (let k = 0; k < 7; k++) I.push({ t: 4.66 + k * .16, p: .5, at: k % 2 ? 'b' : 'a', col: Fx[k % 2 ? 'a' : 'b'].color });
   I.push({ t: 6.0, p: 2, at: cT, col: Fx[c.by].color });
+  I.push({ t: 6.95, p: 1.1, at: cT, col: '#fff1d0' });                                                       // crash-down in the next location
   if (CLOSE && clash) {
     if (clash.type === 'beam') { I.push({ t: 9.6, p: 1.6, at: 'mid', col: mcol(clash.move) }); I.push({ t: 11.5, p: 2.2, at: bg.by, col: mcol(clash.move) }); }
-    else { for (let k = 0; k < 7; k++) I.push({ t: 9.62 + k * .22, p: .7, at: 'mid', col: Fx[k % 2 ? 'a' : 'b'].color }); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color }); }
+    else { for (let k = 0; k < 7; k++) I.push({ t: 9.62 + k * .22, p: .7, at: 'mid', col: Fx[k % 2 ? 'a' : 'b'].color }); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
   } else I.push({ t: 9.7, p: ['dodge', 'phase'].includes(bg.def.kind) ? .5 : bg.def.kind === 'shield' ? 1.2 : 1.4, at: bT, col: mcol(bg.move) });
   I.push({ t: u.move.kind === 'rush' || u.move.kind === 'slash' ? 17.6 : 17.45, p: 1.6, at: lS, col: mcol(u.move) });
   I.push({ t: 18.0, p: 3, at: lS, col: mcol(u.move) });
@@ -409,7 +420,9 @@ Object.assign(POSE, {
   slash2: { aL: .7, eL: .25, aR: .5, eR: 1.7, lL: .72, kL: -.32, lR: -.62, kR: -.2, lean: .34, crouch: 20 },
   block:  { aL: 1.25, eL: 2.45, aR: 1.05, eR: 2.55, lL: .45, kL: -.38, lR: -.48, kR: -.28, lean: -.06, crouch: 24 },
   snap:   { aL: .25, eL: 1.1, aR: -.35, eR: .9, lL: .18, kL: -.2, lR: -.55, kR: -.35, lean: -.48, crouch: 8 },
-  run:    { aL: 1.1, eL: 1.7, aR: -.7, eR: 1.6, lL: .9, kL: -.9, lR: -.6, kR: -.3, lean: .42, crouch: 18 },
+  run:    { aL: -1.15, eL: .35, aR: -1.3, eR: .3, lL: .95, kL: -1.25, lR: -.8, kR: -.75, lean: .7, crouch: 26 },   // anime dash: body low, arms trailing
+  air:    { aL: .95, eL: 1.6, aR: .55, eR: 1.9, lL: 1.05, kL: -1.7, lR: .25, kR: -1.45, lean: .12, crouch: 0 },     // mid-air tuck
+  airkick:{ aL: .5, eL: 1.7, aR: -.6, eR: 1.5, lL: 1.7, kL: -.05, lR: .15, kR: -1.5, lean: -.25, crouch: 0 },
 });
 const bump = (t, tc, up = .05, hold = .08, down = .25) => t < tc - up ? 0 : t < tc ? eOut(seg(t, tc - up, tc)) : (1 - eInOut(seg(t, tc + hold, tc + hold + down)));
 // one strike: weight shifts back (anticipation), the blow snaps out and lands exactly at tc, holds, recovers
@@ -544,24 +557,75 @@ function drawHead(L, hy, t) {
 const STYLE2D = new URLSearchParams(location.search).get('style') === '2d';
 const WORLD_ON = !/world=0/.test(location.search);   // 3D battlefield for the fight (?world=0 = old flat stage)
 let STM = new DOMMatrix(), STMI = new DOMMatrix(), WDRAW = null, WDEP = null;
+// ======================= ANIME FIGHT LAYER =======================
+// The fight cuts between three locations (opening ground, crash site after the counter, the final battleground),
+// goes airborne for the exchanges, teleports around on every blow (the camera whips to a new angle each hit),
+// and ramps speed: fast into a hit, slow-motion on contact.
+const CUTS = [0, 6.45, 12.35];
+const segOf = q => q >= CUTS[2] ? 2 : q >= CUTS[1] ? 1 : 0;
+function arenaOf(k) {   // a different battlefield per segment, deterministic per matchup
+  const keys = Object.keys(ARENAS), a0 = (SP && SP.arena) || 'rift'; if (!k) return a0;
+  const rest = keys.filter(x => x !== a0), h = hashS(SP.id); return rest[(h + (k - 1) * 2) % rest.length];
+}
+const isSuper = F => !(CANON_ON && F.canon && F.canon.powers === false);    // no powers (Batman, Joker...) → human-height jumps
+function blinkTimes() {   // every blow of an exchange happens after a teleport
+  const f = SP.fight, T = []; if (f.style === 'close') for (let k = 0; k < 7; k++) T.push(4.66 + k * .16);
+  if (f.style === 'close' && f.clash && f.clash.type === 'melee') for (let k = 0; k < 7; k++) T.push(9.62 + k * .22);
+  return T;
+}
+// speed ramp: windows centred on the big hits; f(u) = u + k/2π·sin(2πu)·sin²(πu) keeps the hit on time,
+// runs ~1.4x on the way in and drops to (1-k)x at the moment of contact
+function rampT(t) {
+  const f = SP.fight, clashEnd = f.style === 'close' && f.clash ? (f.clash.type === 'beam' ? 11.5 : 11.2) : 9.7;
+  for (const [tc, L, k] of [[2.0, .7, .7], [6.0, .95, .78], [clashEnd, .8, .72], [17.45, .6, .6], [18.0, 1.0, .8]]) {
+    const u = (t - (tc - L / 2)) / L; if (u <= 0 || u >= 1) continue;
+    return tc - L / 2 + L * (u + k / (2 * Math.PI) * Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u) ** 2);
+  }
+  return t;
+}
 // where the fight is on the battlefield at fight-time t: travel (S), heading (phi), per-fighter lead / depth / altitude
-function fightPath(t) {
+function fightPathRaw(t) {
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', c = f.counter, cT = oth(c.by), bg = f.big;
   const away = sd => sd === 'a' ? -1 : 1, Fx = { a: A, b: B };
   const phiAt = q => 1.15 * eInOut(seg(q, 7.3, 8.4)) + .85 * eInOut(seg(q, 12.3, 13.3));
   const S = [0, 0], lead = { a: 0, b: 0 }, depth = { a: 0, b: 0 }, fly = { a: 0, b: 0 };
   const travel = (q0, q1, dist, sign) => { const k = eInOut(seg(t, q0, q1)), ph = phiAt(q0); S[0] += Math.cos(ph) * dist * sign * k; S[1] += Math.sin(ph) * dist * sign * k; };
-  // counter: the target is launched ~11 m down the field, the attacker chases and the fight resumes there
   lead[cT] += away(cT) * 11 * (eOut(seg(t, 6.0, 6.8)) - eInOut(seg(t, 6.5, 7.6))); travel(6.5, 7.6, 11, away(cT));
-  // big move: whoever eats it is driven back; the fight drifts with them
   const bT = oth(bg.by); lead[bT] += away(bT) * 5 * (eOut(seg(t, 9.7, 10.4)) - eInOut(seg(t, 10.8, 12.2))); travel(10.8, 12.2, 5, away(bT));
-  // K.O.: the loser is blasted across the battlefield
   lead[lS] += away(lS) * 9 * eOut(seg(t, 18.0, 19.3));
   ['a', 'b'].forEach((sd, i) => {
-    depth[sd] = (Fx[sd].flies ? 1.6 : .45) * Math.sin(t * (Fx[sd].flies ? .9 : .7) + i * 2.4);           // weave in depth, never on a flat line
+    depth[sd] = (Fx[sd].flies ? 1.6 : .45) * Math.sin(t * (Fx[sd].flies ? .9 : .7) + i * 2.4);
     if (Fx[sd].flies) fly[sd] = 1.3 + .8 * Math.sin(t * .6 + i) + 1.5 * Math.sin(seg(t, 13, 17.5) * Math.PI) * (sd === wS ? 1 : 0);
   });
+  // blink-teleports: each blow of an exchange lands somewhere new on the field
+  blinkTimes().forEach((tc, k) => { const a = rnd(k + hashS(SP.id)) * 6.28, d = 2.2 * eInOut(seg(t, tc - .06, tc - .015)); S[0] += Math.cos(a) * d; S[1] += Math.sin(a) * d; });
   return { S, phi: phiAt(t), lead, depth, fly };
+}
+function airOf(t) {   // anime altitude (metres) on top of normal flight: super-jumps, aerial exchanges, crash-downs
+  const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', o = f.opener, c = f.counter, cT = oth(c.by), bg = f.big;
+  const Fx = { a: A, b: B }, air = { a: 0, b: 0 }, CLOSE = f.style === 'close', clash = f.clash, cap = sd => isSuper(Fx[sd]) ? 1 : .3;
+  const arc = (q0, q1, h) => h * Math.sin(seg(t, q0, q1) * Math.PI);
+  if (MELEE_KINDS.includes(o.move.kind)) air[o.by] += arc(.3, .9, 1.6) * cap(o.by);                                    // leaping dash
+  if (CLOSE) {   // the exchange goes airborne: both launch, trade blows at height (a new altitude every teleport), counter sends one flying
+    const up = eOut(seg(t, 4.12, 4.6));
+    ['a', 'b'].forEach(sd => { let h = 5.2 * up; blinkTimes().slice(0, 7).forEach((tc, k) => { h += (rnd(k * 3 + 1) - .45) * 1.6 * eInOut(seg(t, tc - .06, tc - .015)); }); if (t < CUTS[1]) air[sd] += h * cap(sd); });
+    if (t >= CUTS[1]) { air[cT] += 5.6 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95))); air[c.by] += 5.2 * cap(c.by) * (1 - eInOut(seg(t, CUTS[1], 7.45))); }
+  } else {
+    air[cT] += t < CUTS[1] ? 3.2 * cap(cT) * eOut(seg(t, 6.0, 6.45)) : 3.2 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95)));    // launched by the counter, crashes in the next scene
+    air[c.by] += arc(5.5, 6.2, 1.4) * cap(c.by);
+  }
+  if (CLOSE && clash && clash.type === 'melee') {   // sky clash: rise, zig-zag teleports, the loser is spiked down
+    const up = eOut(seg(t, 9.25, 9.6)), dn = eIn(seg(t, 11.2, 11.75));
+    ['a', 'b'].forEach(sd => { let h = 4.5 * up; blinkTimes().slice(7).forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * cap(sd); });
+  } else if (!(CLOSE && clash)) air[bg.by] += (Fx[bg.by].flies ? 1.5 : arc(9.3, 10.3, 2.2)) * cap(bg.by) * (t < 11.6 ? 1 : 0);   // leaps to fire down
+  if (t >= 13 && t < 18 && !Fx[wS].flies && isSuper(Fx[wS])) air[wS] += 2.6 * eOut(seg(t, 13.1, 13.9)) * (1 - eInOut(seg(t, 17.15, 17.45)));   // rises to power up
+  return air;
+}
+function fightPath(t) {
+  const P = fightPathRaw(t), k = segOf(t);
+  if (k) { const P0 = fightPathRaw(CUTS[k]); P.S = [P.S[0] - P0.S[0], P.S[1] - P0.S[1]]; }   // each location starts at its own centre
+  const air = airOf(t); P.fly.a += air.a; P.fly.b += air.b; P.air = air; P.seg = k;
+  return P;
 }
 function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
   if (CANON_ON && F.canon) { opt = { ...opt, aura: auraOf(F, opt.aura || 0) }; if (F.canon.powers === false || F._noPalm) opt.palm = 0; }
@@ -867,14 +931,14 @@ function letterbox(k, h = 230) { if (k <= 0) return; const hh = h * eOut(k); LB 
 function placeCard(s, t, t0) { // movie-style location slug, typed out in the top bar
   const k = seg(t, t0, t0 + .9); if (k <= 0) return; const str = s.toUpperCase(), n = Math.ceil(str.length * k), shown = str.slice(0, n);
   ctx.save(); ctx.globalAlpha = 1 - seg(t, t0 + 2.4, t0 + 2.8);
-  txt(shown + (k < 1 && Math.floor(t * 8) % 2 ? '_' : ''), 60, 150, fit(str, 46, 900, 'Bebas Neue'), '#d8d2f0', { align: 'left', font: 'Bebas Neue' }); ctx.restore();
+  txt(shown + (k < 1 && Math.floor(t * 8) % 2 ? '_' : ''), 60, 272, fit(str, 46, 820, 'Bebas Neue'), '#d8d2f0', { align: 'left', font: 'Bebas Neue' }); ctx.restore();
 }
 function titleCard(F, title, t, t0) { // lower-third name plate
-  const k = seg(t, t0, t0 + .5); if (k <= 0) return; const e = eOut(k), y = 1510;
+  const k = seg(t, t0, t0 + .5); if (k <= 0) return; const e = eOut(k), y = 1040;   // above the subtitles, inside TikTok's safe zone
   ctx.save(); ctx.globalAlpha = clamp(k * 2);
-  ctx.fillStyle = F.color; ctx.shadowColor = F.color; ctx.shadowBlur = 24; ctx.fillRect(W / 2 - 420 * e, y + 52, 840 * e, 5); ctx.shadowBlur = 0;
-  txt(F.name, W / 2, y, fit(F.name, 104, 940) * lerp(1.25, 1, e), '#fff8ec', { stroke: 14, glow: F.color, glowBlur: 26 });
-  const sub = title.toUpperCase(); txt(sub, W / 2, y + 100, fit(sub, 50, 900, 'Bebas Neue'), F.color, { font: 'Bebas Neue', stroke: 6, alpha: seg(t, t0 + .25, t0 + .6) });
+  ctx.fillStyle = F.color; ctx.shadowColor = F.color; ctx.shadowBlur = 24; ctx.fillRect(480 - 400 * e, y + 52, 800 * e, 5); ctx.shadowBlur = 0;
+  txt(F.name, 480, y, fit(F.name, 104, 820) * lerp(1.25, 1, e), '#fff8ec', { stroke: 14, glow: F.color, glowBlur: 26 });
+  const sub = title.toUpperCase(); txt(sub, 480, y + 100, fit(sub, 50, 800, 'Bebas Neue'), F.color, { font: 'Bebas Neue', stroke: 6, alpha: seg(t, t0 + .25, t0 + .6) });
   ctx.restore();
 }
 function rift(cx, cy, h, open, col, t) { // a jagged tear in the air
@@ -1106,6 +1170,18 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     if (t >= 19.3) { st[wS].pose = blend(POSE.idle, POSE.raise, eBack(seg(t, 19.3, 19.6))); st[wS].squash = 1 + .1 * Math.sin(seg(t, 19.3, 19.7) * Math.PI); }
   }
 
+  // ---- anime layer: airborne bodies tuck their legs (strikes still use the arms), blows in the air become flying kicks,
+  // the target of a crash-down hits the ground with a squash ----
+  const AIR = airOf(t), LEGS = ['lL', 'kL', 'lR', 'kR', 'crouch'];
+  ['a', 'b'].forEach(s => {
+    const k = clamp(AIR[s] / 1.4); if (k <= 0 || t >= 18) return;
+    const p = { ...st[s].pose }, reach = Math.max(p.aL, p.aR), hurt = p.lean < -.3;
+    LEGS.forEach(key => { p[key] = lerp(p[key], POSE.air[key], k); });
+    if (reach > 1.45 && !hurt && rnd(Math.floor(t * 6) + (s === 'a' ? 0 : 50)) > .55) LEGS.forEach(key => { p[key] = lerp(p[key], POSE.airkick[key], k * .9); });
+    st[s].pose = p;
+  });
+  if (inWin(t, 6.95, 7.25)) st[cT].squash = 1 - .3 * Math.sin(seg(t, 6.95, 7.25) * Math.PI);
+  if (CLOSE && clash && clash.type === 'melee' && inWin(t, 11.75, 12.05)) st[bg.by].squash = 1 - .3 * Math.sin(seg(t, 11.75, 12.05) * Math.PI);
   return { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU };
 }
 // Fluid motion: the choreography switches key poses instantly; sample it at nearby times and blend with a
@@ -1130,7 +1206,7 @@ function smoothFight(t, gt, cur) {
   return out;
 }
 function sceneFight(t, gt) {
-  const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(t); gt -= (tr - t) * fsF;   // hitstop: everyone freezes on contact
+  const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(rampT(t)); gt -= (tr - t) * fsF;   // speed ramp (fast in, slow-mo on contact) + hitstop freeze
   let { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU } = fightState(t, gt);
   st = smoothFight(t, gt, st);
   // lagged state (~80 ms behind) for follow-through: forearms, shins and head trail the body; velocity for leaning into motion
@@ -1147,41 +1223,51 @@ function sceneFight(t, gt) {
   const useWorld = WORLD_ON && window.WORLD3D;
   if (useWorld) {
     // ================= 3D BATTLEFIELD =================
-    const T = ARENAS[(SP && SP.arena) || 'rift'] || ARENAS.rift; ARENA_FX = T.fx;
-    const MS = .0045, fpath = fightPath, PTH = []; for (let q = 0; q <= 22; q += .5) { const P0 = fpath(q); PTH.push(P0.S); }
-    WORLD3D.setup(SP.id + (SP.arena || ''), T, PTH);
+    const SEG = segOf(t), AN = arenaOf(SEG), T = ARENAS[AN] || ARENAS.rift; ARENA_FX = T.fx; ARENA_CUR = AN;
+    const MS = .0045, fpath = fightPath, PTH = []; for (let q = CUTS[SEG]; q < (CUTS[SEG + 1] || 22); q += .25) PTH.push(fpath(q).S);
+    WORLD3D.setup(SP.id + AN + SEG, T, PTH);
     const Pp = fpath(t), phi = Pp.phi, ex = Math.cos(phi), ez = Math.sin(phi), nx = -ez, nz = ex;
     const stageX0 = (st.a.x + st.b.x) / 2;
     // world position of a fighter (stage px → metres, plus travel lead, depth weaving and flight altitude)
     const WP = (sd, x, y) => { const lat = (x - 540) * MS + Pp.lead[sd], dep = Pp.depth[sd], wx = Pp.S[0] + ex * lat + nx * dep, wz = Pp.S[1] + ez * lat + nz * dep; return [wx, WORLD3D.groundH(wx, wz) + (1300 - y) * MS + Pp.fly[sd], wz]; };
-    const Pa = WP('a', st.a.x, st.a.y), Pb = WP('b', st.b.x, st.b.y), Mx = (Pa[0] + Pb[0]) / 2, Mz = (Pa[2] + Pb[2]) / 2, Mg = WORLD3D.groundH(Mx, Mz);
+    const Pa = WP('a', st.a.x, st.a.y), Pb = WP('b', st.b.x, st.b.y);
     // director: orbit (psi), camera height, distance multiplier, roll, fov — keyframed per beat, auto-framed on both fighters
-    const sgn = v => v === 'a' ? -1 : 1;
-    const KF = [[0, -.55, 7, 2.4, 0], [.9, .25, 1.8, 1.05, 0], [1.9, .3, 1.5, .95, 0], [2.2, .1, 1.3, .85, -.03], [3.6, -.2, 2.2, 1.05, 0],
-      [4.3, CLOSE ? .45 : .3, CLOSE ? 1.0 : 1.6, CLOSE ? .8 : 1, 0], [5.8, CLOSE ? .55 : .35, 1.1, .85, 0], [6.05, .3, 1.2, .9, -.04], [7.0, -.35, 2.0, 1.15, 0], [7.8, -.5, 3.5, 1.4, 0],
-      [8.4, .95 * sgn(bg.by), 1.3, .95, .02], [9.5, .85 * sgn(bg.by), 1.2, 1.0, 0], [9.9, .15, 2.2, 1.25, 0], [11.4, .05, 1.8, 1.1, 0], [12.4, -.3, 3, 1.3, 0],
-      [13.2, -.45, 9, 2.6, 0], [15.6, .35, 12, 3.0, 0], [16.8, .55 * sgn(wS), 1.4, 1.05, .03], [17.3, .3, 1.4, .95, 0], [18.05, .25, 1.6, .85, -.03], [19.3, .5, 2.2, 1.0, 0], [22, 1.05, 1.5, .9, 0]];
-    let psi = 0, camH = 1.6, dm = 1;
-    for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], k = eInOut(clamp((t - A0[0]) / (A1[0] - A0[0]))); psi = lerp(A0[1], A1[1], k); camH = lerp(A0[2], A1[2], k); dm = lerp(A0[3], A1[3], k); cr = lerp(A0[4], A1[4], k); break; }
-    psi += .06 * Math.sin(gt * .23); camH += .15 * Math.sin(gt * .31);
+    const sgn = v => v === 'a' ? -1 : 1, AIRCL = CLOSE && clash && clash.type === 'melee';
+    // anime director: [time, orbit psi, height above the action, distance, roll, focus side, focus weight]; a pair of keys 1 ms apart = hard cut
+    const KF = [[0, -.6, .35, 1.25, 0], [.6, .95 * sgn(o.by), .8, .85, 0, o.by, .45], [1.5, .35, 1.1, .72, -.04, oT, .35], [2.0, .12, .55, .66, .05], [2.6, -.3, 2.0, 1.2, 0], [3.8, -.7, .3, 1.05, 0],
+      [4.25, .2, CLOSE ? -2.6 : .6, CLOSE ? 1.05 : 1.0, 0], [4.7, .6, .4, .78, .06], [5.3, -.25, 1.4, .72, -.05], [5.8, .5, -.4, .75, .04], [6.0, .25, .3, .64, -.08, cT, .45], [6.449, .2, .3, .7, -.06, cT, .45],
+      [6.45, -.15, 2.2, .85, 0, cT, .8], [6.95, .45, .35, .85, .04, cT, .7], [7.4, .3, .6, 1.0, 0, cT, .3], [7.8, -.5, 1.5, 1.15, 0],
+      [8.4, .95 * sgn(bg.by), .85, .66, .02, bg.by, .7], [9.5, .55 * sgn(bg.by), AIRCL ? -2.2 : .6, .95, 0], [9.9, .12, AIRCL ? .4 : 1.3, AIRCL ? .78 : 1.0, 0], [10.6, -.45, AIRCL ? 1.6 : 1.0, AIRCL ? .74 : 1.05, -.04], [11.4, -.2, 1.0, .92, 0], [12.349, -.4, 2.4, 1.35, 0],
+      [12.35, -.6, 4.5, 2.0, 0], [13.2, .45 * sgn(wS), .1, .78, .03, wS, .7], [15.0, -.3 * sgn(wS), .5, .88, 0, wS, .5], [15.6, .6 * sgn(lS), .9, .9, 0, lS, .5], [16.8, .55 * sgn(wS), .6, .74, .04, wS, .5],
+      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.3, .5, 2.0, 1.25, 0], [22, 1.0, 1.4, 1.1, 0]];
+    let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0;
+    for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], k = eInOut(clamp((t - A0[0]) / (A1[0] - A0[0])));
+      psi = lerp(A0[1], A1[1], k); camH = lerp(A0[2], A1[2], k); dm = lerp(A0[3], A1[3], k); cr = lerp(A0[4], A1[4], k);
+      const f0 = A0[5] ? A0[6] : 0, f1 = A1[5] ? A1[6] : 0; fw = lerp(f0, f1, k); fside = (k < .5 ? A0[5] : A1[5]) || A0[5] || A1[5] || null; break; }
+    psi += .06 * Math.sin(gt * .23) + .02 * Math.sin(gt * 1.7); camH += .12 * Math.sin(gt * .31); cr += .008 * Math.sin(gt * 2.3);   // handheld drift
     dm *= 1 - Math.min(.35, punch * 1.6);
+    const Pf = fside === 'a' ? Pa : fside === 'b' ? Pb : null, solo = Pf && fw > .45;
+    const fwp = Pf ? clamp(fw * 1.45) : 0;   // a close-up centres on its subject
+    const Mx = lerp((Pa[0] + Pb[0]) / 2, Pf ? Pf[0] : 0, fwp), Mz = lerp((Pa[2] + Pb[2]) / 2, Pf ? Pf[2] : 0, fwp), Mg = WORLD3D.groundH(Mx, Mz);
+    const altMid = lerp((Pa[1] + Pb[1]) / 2, Pf ? Pf[1] : 0, fwp);
     const cdx = nx * Math.cos(psi) + ex * Math.sin(psi), cdz = nz * Math.cos(psi) + ez * Math.sin(psi), rx = -cdz, rz = cdx;   // camera direction + right
     const fov = 46, fpx = 960 / Math.tan(fov * Math.PI / 360);
-    const lat = Math.abs((Pb[0] - Pa[0]) * rx + (Pb[2] - Pa[2]) * rz), top = Math.max(Pa[1], Pb[1]) - Mg + 2.1, lookY = Mg + Math.min(1.25, .45 * top) + .2;
-    const D = Math.max((lat / 2 + 1.5) * fpx / (540 * .92), (top - (lookY - Mg) + .5) * fpx / (960 * .72), 4.2) * dm;
+    const lat = solo ? 0 : Math.abs((Pb[0] - Pa[0]) * rx + (Pb[2] - Pa[2]) * rz), top = Math.max(Pa[1], Pb[1]) - Math.min(Pa[1], Pb[1]) + 2.1;
+    const lookY = Math.max(Mg + .9, altMid + .95);
+    const D = Math.max((lat / 2 + 1.3) * fpx / (540 * .92), (solo ? 2.3 : top + .3) * fpx / (960 * 1.3), 3.0) * dm;
     let Df = D;
-    const placeCam = () => { const cy = Math.max(Mg + camH * Df / D, WORLD3D.groundH(Mx + cdx * Df, Mz + cdz * Df) + .6); WORLD3D.setCam([Mx + cdx * Df, cy, Mz + cdz * Df], [Mx, lookY, Mz], cr, fov); };
+    const placeCam = () => { const cy = Math.max(lookY - .9 + camH * Df / D, WORLD3D.groundH(Mx + cdx * Df, Mz + cdz * Df) + .45); WORLD3D.setCam([Mx + cdx * Df, cy, Mz + cdz * Df], [Mx, lookY, Mz], cr, fov); };
     placeCam();
-    // perspective check: a fighter nearer the lens looks bigger and sits further out, so back off until both bodies fit the frame
+    // perspective check: back off until the bodies in shot fit the frame (a close-up only has to fit its subject)
     for (let it = 0; it < 4; it++) { let over = 0;
-      for (const Q of [Pa, Pb]) for (const hy of [0, 2]) { const [qx, qy, qd] = WORLD3D.project(Q[0], Q[1] + hy, Q[2]); if (qd <= .5) { over = Math.max(over, 1.6); continue; } over = Math.max(over, Math.abs(qx - 540) / 470, (qy < 960 ? 960 - qy : 0) / 690, (qy > 960 ? qy - 960 : 0) / 620); }
+      for (const Q of solo ? [Pf] : [Pa, Pb]) for (const hy of [0, 2]) { const [qx, qy, qd] = WORLD3D.project(Q[0], Q[1] + hy, Q[2]); if (qd <= .5) { over = Math.max(over, 1.6); continue; } over = Math.max(over, Math.abs(qx - 540) / 410, (qy < 960 ? 960 - qy : 0) / 600, (qy > 960 ? qy - 960 : 0) / 560); }
       if (over <= 1) break; Df *= Math.min(1.8, over * 1.08); placeCam(); }
     // sky backdrop (2D, turns with the camera), then the 3D world
     const camYaw = Math.atan2(cdx, cdz), hz = WORLD3D.project(Mx - cdx * 3000, Mg, Mz - cdz * 3000)[1];
     const sx0 = shakeN(gt, 0) * shake * .9, sy0 = shakeN(gt, 9) * shake * .9;
     ctx.save(); ctx.translate(sx0, sy0); bgArena(gt, -camYaw * 900, { sky: true, dy: hz - 1272 }); WORLD3D.render(ctx, gt); ctx.restore();
     // local affine "stage" transform around the fighters, so 2D FX drawn in stage px land in the right place
-    const WG = (x, y) => { const l2 = (x - 540) * MS + (Pp.lead.a + Pp.lead.b) / 2, d2 = (Pp.depth.a + Pp.depth.b) / 2; return [Pp.S[0] + ex * l2 + nx * d2, Mg + (1300 - y) * MS + (Pp.fly.a + Pp.fly.b) / 2 * .5, Pp.S[1] + ez * l2 + nz * d2]; };
+    const WG = (x, y) => { const l2 = (x - 540) * MS + (Pp.lead.a + Pp.lead.b) / 2, d2 = (Pp.depth.a + Pp.depth.b) / 2; return [Pp.S[0] + ex * l2 + nx * d2, Mg + (1300 - y) * MS + (Pp.fly.a + Pp.fly.b) / 2, Pp.S[1] + ez * l2 + nz * d2]; };
     const O = WORLD3D.project(...WG(stageX0, 1300)), X = WORLD3D.project(...WG(stageX0 + 100, 1300)), Y = WORLD3D.project(...WG(stageX0, 1200));
     const ax = (X[0] - O[0]) / 100, ay = (X[1] - O[1]) / 100, bx = (O[0] - Y[0]) / 100, by = (O[1] - Y[1]) / 100;
     STM = new DOMMatrix([ax, ay, bx, by, O[0] - ax * stageX0 - bx * 1300 + sx0, O[1] - ay * stageX0 - by * 1300 + sy0]); STMI = STM.inverse();
@@ -1269,6 +1355,9 @@ function sceneFight(t, gt) {
   shock(C(oT)[0], seg(t, 2.0, 2.9), o.move.color, .8, st[oT].y);
   shock(C(cT)[0], seg(t, 6.0, 7.0), F[c.by].color, 1.1, st[cT].y);
   shock(C(lS)[0], seg(t, 18.0, 19.4), F[wS].color, 1.5, st[lS].y);
+  // anime: a body spiked out of the sky leaves a crater: dust burst, debris ring, shockwave
+  [[6.95, cT], ...(CLOSE && clash && clash.type === 'melee' ? [[11.75, bg.by]] : [])].forEach(([tc, sd]) => { if (!inWin(t, tc, tc + 1.3)) return;
+    explosion(st[sd].x, st[sd].y - 40, seg(t, tc, tc + 1.2), 1.5, 77); smokePuff(st[sd].x, st[sd].y - 60, seg(t, tc + .05, tc + 1.3), 2.4, 5); shock(st[sd].x, seg(t, tc, tc + .9), '#efe6d2', 1.5, st[sd].y); });
   if (CLOSE && clash) {
     if (clash.type === 'beam' && t >= 9.5 && t < 11.7) {
       // beam struggle: the clash point wobbles toward the winner, then the winner overpowers it
@@ -1347,6 +1436,9 @@ function sceneFight(t, gt) {
     const seq = ['inv', 'bw', 'red', 'inv', 'neg', 'bw', 'red', 'inv', 'bw', 'neg'];
     impactFrameFX(seq[(step + x.i) % seq.length], sx, sy, x.col, x.p, step, x.i * 13 + step); }
   if (inWin(t, 18.28, 18.7)) flash(1 - seg(t, 18.28, 18.7));
+  // anime: a white streak on every teleport, and a whip-smear + flash on each cut to a new location
+  for (const tc of blinkTimes()) if (inWin(t, tc - .07, tc - .01)) hLines(gt, .45, '#ffffff');
+  for (const cc of [CUTS[1], CUTS[2]]) { if (inWin(t, cc - .12, cc)) hLines(gt, .9 * seg(t, cc - .12, cc), '#ffffff'); if (inWin(t, cc, cc + .16)) flash(.9 * (1 - seg(t, cc, cc + .16))); }
   if (inWin(t, 6.18, 6.35)) flash(.6 * (1 - seg(t, 6.18, 6.35)));
 
   // letterbox for the finisher
@@ -1361,6 +1453,7 @@ function sceneFight(t, gt) {
     else { hp[lS] -= .1 * seg(tt, 2.0, 2.6) * (o.by === wS ? 1 : 0) + .12 * seg(tt, 13.5, 15.5); }
     return { a: clamp(hp.a), b: clamp(hp.b) }; };
   const hp = hpAt(t), lag = hpAt(Math.max(0, t - .7));
+  ctx.save(); ctx.translate(0, 70);   // HUD sits below TikTok's top tabs (Following | For You)
   ctx.save(); const hg = ctx.createLinearGradient(0, 100, 0, 300); hg.addColorStop(0, 'rgba(7,6,15,.92)'); hg.addColorStop(1, 'rgba(7,6,15,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 100, W, 200); ctx.restore();
   const bar = (x, w, k, kl, col, dir) => {
     const y = 236, h = 30; ctx.save();
@@ -1387,6 +1480,7 @@ function sceneFight(t, gt) {
   const clock = String(Math.max(0, 99 - Math.floor(t * 3.2))).padStart(2, '0');
   ctx.save(); ctx.fillStyle = '#0b0a14'; ctx.beginPath(); ctx.arc(W / 2, 250, 52, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
   txt(clock, W / 2, 252, 64, '#ffe14a', { stroke: 8 });
+  ctx.restore();
   // big round callouts + FIGHT! + K.O.
   if (t < 1.0) txt('FIGHT!', W / 2, 660, 210, '#ff3b3b', { stroke: 24, scale: lerp(1.6, 1, eOut(seg(t, 0, .25))), alpha: 1 - seg(t, .8, 1.0), glow: '#ffb000', rot: -.05, chroma: 5 * (1 - seg(t, 0, .3)) });
   if (inWin(t, 18.25, 19.6)) { const kk = seg(t, 18.25, 18.5); txt('K.O.', W / 2, 700, 280, '#ff2b2b', { stroke: 28, scale: lerp(3, 1, eOut(kk)), alpha: 1 - seg(t, 19.3, 19.6), glow: '#ffffff', glowBlur: 60, chroma: 8 * (1 - kk) }); }
@@ -1400,20 +1494,20 @@ function sceneVerdict(t) {
   const rise = eOut(seg(t, 0, .6)), fy = lerp(2100, 1640, rise);
   drawFighter(Wn, W / 2, fy, 1.75, 1, blend(POSE.idle, POSE.raise, eOut(seg(t, .45, 1.15))), t + 43, { aura: 1, palm: 1, yaw: 1.45, spin: Math.PI * 2 * eOut(seg(t, 0, .7)), squash: 1 + .08 * Math.sin(seg(t, .55, .95) * Math.PI) });
   if (Wn.look.orbs) orbs(W / 2, fy - 380, 170, t, 9, 1, 18);
-  txt('WINNER', W / 2, 220, 140, '#ffe14a', { stroke: 18, scale: eBack(seg(t, .3, .55)) + .01, chroma: 6 * (1 - seg(t, .55, 1)) });
-  txt(Wn.short, W / 2, 400, fit(Wn.short, 200, 980), Wn.color, { stroke: 24, scale: eBack(seg(t, .8, 1.05)) + .01, glow: Wn.color, glowBlur: 50, skew: -.12 });
+  txt('WINNER', W / 2, 300, 140, '#ffe14a', { stroke: 18, scale: eBack(seg(t, .3, .55)) + .01, chroma: 6 * (1 - seg(t, .55, 1)) });
+  txt(Wn.short, W / 2, 470, fit(Wn.short, 190, 900), Wn.color, { stroke: 24, scale: eBack(seg(t, .8, 1.05)) + .01, glow: Wn.color, glowBlur: 50, skew: -.12 });
   const sk = seg(t, 1.8, 2.0);
   if (sk > 0) { ctx.save(); ctx.translate(800, 570); ctx.rotate(-.18); ctx.scale(lerp(2.5, 1, eOut(sk)), lerp(2.5, 1, eOut(sk))); ctx.globalAlpha = sk; ctx.fillStyle = 'rgba(7,6,15,.8)'; ctx.fillRect(-190, -66, 380, 132); ctx.strokeStyle = '#ff2e88'; ctx.lineWidth = 10; ctx.strokeRect(-190, -66, 380, 132); txt(SP.verdict.odds + ' FIGHTS', 0, 4, 64, '#ff2e88', {}); ctx.restore(); }
   SP.verdict.reasons.forEach((r, i) => {
     const k = seg(t, 2.6 + i * .9, 3.0 + i * .9); if (k <= 0) return; const y = 690 + i * 110;
-    ctx.save(); ctx.globalAlpha = k; ctx.translate((1 - eOut(k)) * -300, 0); ctx.fillStyle = 'rgba(7,6,15,.88)'; ctx.fillRect(60, y - 44, 960, 92); ctx.fillStyle = '#ffe14a'; ctx.fillRect(60, y - 44, 14, 92);
-    txt(r.toUpperCase(), 100, y + 2, fit(r.toUpperCase(), 46, 890, 'Bebas Neue'), '#fff8ec', { align: 'left', font: 'Bebas Neue' }); ctx.restore();
+    ctx.save(); ctx.globalAlpha = k; ctx.translate((1 - eOut(k)) * -300, 0); ctx.fillStyle = 'rgba(7,6,15,.88)'; ctx.fillRect(60, y - 44, 840, 92); ctx.fillStyle = '#ffe14a'; ctx.fillRect(60, y - 44, 14, 92);
+    txt(r.toUpperCase(), 100, y + 2, fit(r.toUpperCase(), 46, 780, 'Bebas Neue'), '#fff8ec', { align: 'left', font: 'Bebas Neue' }); ctx.restore();
   });
   const kc = seg(t, 6.0, 6.4);
-  if (kc > 0) { ctx.save(); ctx.globalAlpha = kc; ctx.fillStyle = 'rgba(7,6,15,.9)'; ctx.fillRect(60, 1040, 960, 150); ctx.strokeStyle = '#38f2ff'; ctx.lineWidth = 5; ctx.strokeRect(60, 1040, 960, 150); txt(SP.verdict.flip[0], W / 2, 1085, 46, '#38f2ff', { font: 'Bebas Neue' }); txt(SP.verdict.flip[1], W / 2, 1145, fit(SP.verdict.flip[1], 46, 900, 'Bebas Neue'), '#fff8ec', { font: 'Bebas Neue' }); ctx.restore(); }
+  if (kc > 0) { ctx.save(); ctx.globalAlpha = kc; ctx.fillStyle = 'rgba(7,6,15,.9)'; ctx.fillRect(60, 1040, 840, 150); ctx.strokeStyle = '#38f2ff'; ctx.lineWidth = 5; ctx.strokeRect(60, 1040, 840, 150); txt(SP.verdict.flip[0], 480, 1085, 46, '#38f2ff', { font: 'Bebas Neue' }); txt(SP.verdict.flip[1], 480, 1145, fit(SP.verdict.flip[1], 46, 790, 'Bebas Neue'), '#fff8ec', { font: 'Bebas Neue' }); ctx.restore(); }
   const kn = seg(t, 7.2, 7.5);
-  if (kn > 0) { ctx.save(); ctx.globalAlpha = kn; ctx.fillStyle = '#ffe14a'; ctx.fillRect(110, 1560, 860, 120); txt(SP.verdict.cta, W / 2, 1622, fit(SP.verdict.cta, 62, 800), '#07060f', { scale: eBack(kn) + .01 }); ctx.restore(); }
-  txt(SP.disclaimer, W / 2, 1760, fit(SP.disclaimer, 28, 980, 'Bebas Neue'), '#ffffffaa', { font: 'Bebas Neue' });
+  if (kn > 0) { ctx.save(); ctx.globalAlpha = kn; ctx.fillStyle = '#ffe14a'; ctx.fillRect(60, 1225, 840, 110); txt(SP.verdict.cta, 480, 1282, fit(SP.verdict.cta, 60, 780), '#07060f', { scale: eBack(kn) + .01 }); ctx.restore(); }
+  txt(SP.disclaimer, 480, 1385, fit(SP.disclaimer, 26, 820, 'Bebas Neue'), '#ffffffaa', { font: 'Bebas Neue' });
 }
 
 let TL = [[0, 4, sceneHook], [4, 9, sceneVersions], [9, 21, sceneStats], [21, 43, sceneFight], [43, 52, sceneVerdict]];
@@ -1430,9 +1524,9 @@ function sceneColdOpen(t, gt) {
   if (t > .72 && t < .8) flash(.7);
   const k = eBack(seg(t, .05, .3)) + .001;
   txt('WHO WINS?', W / 2, 470, 150, '#ffe14a', { stroke: 20, rot: -.05, scale: k, glow: '#ff2e88', glowBlur: 40, chroma: 5 * (1 - seg(t, .3, .7)) });
-  txt(A.short, W / 2, 1290, fit(A.short, 110, 900), A.color, { stroke: 14, skew: -.15, alpha: seg(t, .15, .35) });
-  txt('VS', W / 2, 1395, 80, '#fff8ec', { stroke: 12, alpha: seg(t, .25, .45) });
-  txt(B.short, W / 2, 1500, fit(B.short, 110, 900), B.color, { stroke: 14, skew: -.15, alpha: seg(t, .35, .55) });
+  txt(A.short, 480, 1060, fit(A.short, 110, 820), A.color, { stroke: 14, skew: -.15, alpha: seg(t, .15, .35) });
+  txt('VS', 480, 1160, 80, '#fff8ec', { stroke: 12, alpha: seg(t, .25, .45) });
+  txt(B.short, 480, 1260, fit(B.short, 110, 820), B.color, { stroke: 14, skew: -.15, alpha: seg(t, .35, .55) });
 }
 function buildTL(tl) { // spec.tl → scene table; the fight plays its 22 beat-units at tl.fs seconds each
   TL = [[...tl.hook, sceneColdOpen], [...tl.versions, tl.story && SP.story ? sceneArriveA : sceneVersions], [...tl.stats, tl.story && SP.story ? sceneArriveB : sceneStats], [...tl.faceoff, sceneFaceoff],
@@ -1460,7 +1554,7 @@ function postFX(k = .45) {
 function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.clearRect(0, 0, W, H);
-  ARENA_FX = null; LB = 0;
+  ARENA_FX = null; ARENA_CUR = null; LB = 0;
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();
