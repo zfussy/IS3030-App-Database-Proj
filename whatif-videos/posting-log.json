@@ -106,5 +106,15 @@
       ],
       "version": "v9.1 fluidity pass, evenly matched (6/10)"
     }
+  ],
+  "videos": [
+    {
+      "id": "035-deadpool-vs-tanjiro",
+      "file": "out/035-deadpool-vs-tanjiro.mp4",
+      "sent": "2026-12-22",
+      "winner": "tanjiro",
+      "rating": "6/10 close",
+      "notes": "first with slash arcs, kenjutsu cuts, real two-hand grips"
+    }
   ]
 }
