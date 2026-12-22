@@ -427,6 +427,20 @@ Object.assign(POSE, {
   air:    { aL: .95, eL: 1.6, aR: .55, eR: 1.9, lL: 1.05, kL: -1.7, lR: .25, kR: -1.45, lean: .12, crouch: 0 },     // mid-air tuck
   airkick:{ aL: .5, eL: 1.7, aR: -.6, eR: 1.5, lL: 1.7, kL: -.05, lR: .15, kR: -1.5, lean: -.25, crouch: 0 },
 });
+// ---------- KENJUTSU: real sword cuts, each with its own chamber. The blade sweeps because the arm travels from the chamber to the
+// finish while the wrist (rig3d) un-cocks: kesa-giri (diagonal down from over the shoulder), yoko (flat cut from across the body),
+// kiriage (rising cut from low behind), tsuki (thrust from the hip) ----------
+Object.assign(POSE, {
+  kesaW:   { aL: 2.85, eL: .75, aR: .9, eR: 1.6, lL: .4, kL: -.35, lR: -.5, kR: -.25, lean: -.12, crouch: 18 },
+  kesa:    { aL: 1.05, eL: .12, aR: .35, eR: 1.3, lL: .78, kL: -.5, lR: -.7, kR: -.2, lean: .42, crouch: 30 },
+  yokoW:   { aL: .35, eL: 2.5, aR: .2, eR: 1.9, lL: .45, kL: -.4, lR: -.5, kR: -.25, lean: -.05, crouch: 22 },
+  yoko:    { aL: 1.55, eL: .02, aR: -.35, eR: 1.1, lL: .7, kL: -.45, lR: -.66, kR: -.18, lean: .3, crouch: 26 },
+  kiriW:   { aL: -.55, eL: .35, aR: -.3, eR: .9, lL: .6, kL: -.7, lR: -.6, kR: -.4, lean: .2, crouch: 38 },
+  kiriage: { aL: 2.55, eL: .15, aR: .7, eR: 1.5, lL: .35, kL: -.1, lR: -.55, kR: -.25, lean: -.1, crouch: 6 },
+  tsukiW:  { aL: .35, eL: 1.95, aR: .1, eR: 1.7, lL: .5, kL: -.5, lR: -.55, kR: -.3, lean: -.08, crouch: 26 },
+  tsuki:   { aL: 1.62, eL: .02, aR: .4, eR: 1.4, lL: .9, kL: -.4, lR: -.85, kR: -.1, lean: .55, crouch: 30 },
+});
+const WIND_OF = new Map([[POSE.kesa, POSE.kesaW], [POSE.yoko, POSE.yokoW], [POSE.kiriage, POSE.kiriW], [POSE.tsuki, POSE.tsukiW]]);
 // ---------- ATTACK DESIGN POSES (data/attacks.js: each attack's wind-up → release) ----------
 { const G = { lL: .45, kL: -.35, lR: -.45, kR: -.2 }, P = (o, legs = G) => Object.assign({}, legs, o);
   const WIDE = { lL: .7, kL: -.45, lR: -.7, kR: -.25 }, LOW = { lL: .9, kL: -1.0, lR: -.9, kR: -.5 };
@@ -471,10 +485,11 @@ const designPose = (m, ph, fb) => (m && m.design && POSE[m.design[ph]]) || fb;
 const bump = (t, tc, up = .05, hold = .08, down = .25) => t < tc - up ? 0 : t < tc ? eOut(seg(t, tc - up, tc)) : (1 - eInOut(seg(t, tc + hold, tc + hold + down)));
 // one strike: weight shifts back (anticipation), the blow snaps out and lands exactly at tc, holds, recovers
 function strikeP(t, tc, hit, rest, wind = .1) {
+  const W0 = (typeof WIND_OF !== 'undefined' && WIND_OF.get(hit)) || POSE.windup; if (W0 !== POSE.windup) wind *= 1.35;
   const a0 = tc - wind - .08, a1 = tc - wind * .4;
   if (t < a0 || t > tc + .24) return null;
-  if (t < a1) return blend(rest, POSE.windup, eInOut(seg(t, a0, a1)));
-  if (t < tc) return blend(POSE.windup, hit, eIn(seg(t, a1, tc)));
+  if (t < a1) return blend(rest, W0, eInOut(seg(t, a0, a1)));
+  if (t < tc) return blend(W0, hit, eIn(seg(t, a1, tc)));
   if (t < tc + .07) return hit;
   return blend(hit, rest, eInOut(seg(t, tc + .07, tc + .24)));
 }
@@ -491,8 +506,8 @@ function reactP(t, list, rest) {
   return { p, dx };
 }
 const hashS = str => { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
-const BLADES = ['saber', 'katana', 'sword', 'axe', 'cleaver', 'staff'];
-function strikeSet(F) { const w = F.look.weapon && BLADES.includes(F.look.weapon.type); return w ? ['slash', 'slash2', 'jab', 'slash', 'kick', 'slash2', 'upper'] : ['jab', 'cross', 'hook', 'kick', 'jab', 'upper', 'cross']; }
+const BLADES = ['saber', 'katana', 'sword', 'axe', 'cleaver', 'staff', 'tensa', 'chokuto', 'odm', 'saberstaff', 'kanabo', 'dagger'];
+function strikeSet(F) { const w = F.look.weapon && BLADES.includes(F.look.weapon.type); return w ? ['kesa', 'yoko', 'tsuki', 'kiriage', 'kesa', 'kick', 'yoko'] : ['jab', 'cross', 'hook', 'kick', 'jab', 'upper', 'cross']; }
 const pickStrike = (F, i) => POSE[strikeSet(F)[(i + hashS(F.id || F.short)) % 7]];
 const INK = '#07060f';
 function limb(x, y, a1, l1, a2, l2) { const ex = x + Math.sin(a1) * l1, ey = y + Math.cos(a1) * l1; return [ex, ey, ex + Math.sin(a1 + a2) * l2, ey + Math.cos(a1 + a2) * l2]; }
@@ -647,13 +662,13 @@ function fightPathRaw(t) {
 }
 function airOf(t) {   // anime altitude (metres) on top of normal flight: super-jumps, aerial exchanges, crash-downs
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', o = f.opener, c = f.counter, cT = oth(c.by), bg = f.big;
-  const Fx = { a: A, b: B }, air = { a: 0, b: 0 }, CLOSE = f.style === 'close', clash = f.clash, cap = sd => isSuper(Fx[sd]) ? 1 : .3;
+  const Fx = { a: A, b: B }, air = { a: 0, b: 0 }, CLOSE = f.style === 'close', clash = f.clash, cap = sd => isSuper(Fx[sd]) ? 1 : .3, capX = Math.min(cap('a'), cap('b'));   // shared exchanges: both at the same height, or they swing at air
   const arc = (q0, q1, h) => h * Math.sin(seg(t, q0, q1) * Math.PI);
   if (MELEE_KINDS.includes(o.move.kind) || (o.move.design || {}).leap) air[o.by] += arc(.3, .9, 1.6) * cap(o.by);
   if ((f.ult.move.design || {}).leap && !Fx[wS].flies) air[wS] += arc(17.1, 17.75, 2.4) * cap(wS);                                    // leaping dash
   if (CLOSE) {   // the exchange goes airborne: both launch, trade blows at height (a new altitude every teleport), counter sends one flying
     const up = eOut(seg(t, 4.12, 4.6));
-    ['a', 'b'].forEach(sd => { let h = 5.2 * up; blinkTimes().slice(0, 7).forEach((tc, k) => { h += (rnd(k * 3 + 1) - .45) * 1.6 * eInOut(seg(t, tc - .06, tc - .015)); }); if (t < CUTS[1]) air[sd] += h * cap(sd); });
+    ['a', 'b'].forEach(sd => { let h = 5.2 * up; blinkTimes().slice(0, 7).forEach((tc, k) => { h += (rnd(k * 3 + 1) - .45) * 1.6 * eInOut(seg(t, tc - .06, tc - .015)); }); if (t < CUTS[1]) air[sd] += h * capX; });
     if (t >= CUTS[1]) { air[cT] += 5.6 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95))); air[c.by] += 5.2 * cap(c.by) * (1 - eInOut(seg(t, CUTS[1], 7.45))); }
   } else {
     air[cT] += t < CUTS[1] ? 3.2 * cap(cT) * eOut(seg(t, 6.0, 6.45)) : 3.2 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95)));    // launched by the counter, crashes in the next scene
@@ -661,7 +676,7 @@ function airOf(t) {   // anime altitude (metres) on top of normal flight: super-
   }
   if (CLOSE && clash && clash.type === 'melee') {   // sky clash: rise, zig-zag teleports, the loser is spiked down
     const up = eOut(seg(t, 9.25, 9.6)), dn = eIn(seg(t, 11.2, 11.75));
-    ['a', 'b'].forEach(sd => { let h = 4.5 * up; blinkTimes().slice(7).forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * cap(sd); });
+    ['a', 'b'].forEach(sd => { let h = 4.5 * up; blinkTimes().slice(7).forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * capX; });
   } else if (!(CLOSE && clash)) { const bd = bg.move.design; air[bg.by] += (Fx[bg.by].flies ? 1.5 : (!bd || bd.leap) ? arc(9.3, 10.3, 2.2) : 0) * cap(bg.by) * (t < 11.6 ? 1 : 0); }   // leaps to fire down
   if (t >= 13 && t < 18 && !Fx[wS].flies && isSuper(Fx[wS])) air[wS] += 2.6 * eOut(seg(t, 13.1, 13.9)) * (1 - eInOut(seg(t, 17.15, 17.45)));   // rises to power up
   return air;
@@ -1384,9 +1399,13 @@ function sceneFight(t, gt) {
   // canon: whose move is live right now (for palm glow and the ultimate-only aura)
   const curMove = sd => t < 2.6 && sd === o.by ? o.move : t >= 8.2 && t < 11.6 && sd === bg.by ? bg.move : t >= 13 && sd === wS ? u.move : t >= 15.5 && t < 17.3 && sd === lS ? F[lS].moves.open : null;
   ['a', 'b'].forEach(sd => { const mv = curMove(sd); F[sd]._ult = sd === wS && t >= 13; F[sd]._noPalm = !!(mv && (mv.clear || ['eyes', 'mouth', 'chest'].includes(mv.from))); });
+  const SWING = {};
+  ['a', 'b'].forEach(sd => { const lk = F[sd].look; if (!(lk.weapon && BLADES.includes(lk.weapon.type))) return; SWING[sd] = [];
+    for (let k = 1; k <= 6; k++) { const trk = tr - k / (60 * fsF); if (trk < 0) break; const tk = hitstop(rampT(trk)), gtk = gt - (tr - trk) * fsF - (trk - tk) * fsF + (tr - t) * fsF;
+      const sm = smoothFight(tk, gtk, fightState(tk, gtk).st)[sd]; SWING[sd].push({ pose: sm.pose, spin: sm.spin, roll: sm.roll, yaw: sm.yaw, squash: sm.squash, lag: LAG[sd].pose }); } });
   (WDEP && WDEP('a') < WDEP('b') ? ['b', 'a'] : ['a', 'b']).forEach(s => {
     if (st[s].alpha <= 0) return;
-    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s] });
+    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s] });
     if (WDRAW && R[s]) { st[s].x = R[s].feet[0]; st[s].y = R[s].feet[1]; }
     if (F[s].look.orbs) orbs(st[s].x, st[s].y - 330 * (F[s].look.small || 1), 140, gt, 9, st[s].alpha, 14);
     if (F[s].flies && t < 18 && (!CANON_ON || (F[s].canon || {}).flight === 'jets')) [-14, 14].forEach(dx => glow(st[s].x + dx * 1.7, st[s].y + 10, 40 + 10 * Math.sin(gt * 50), '#fff8e0', '#ff8a1f', .7 * st[s].alpha));
@@ -1489,11 +1508,11 @@ function sceneFight(t, gt) {
   explosion(C(lS)[0] + (lS === 'a' ? 140 : -140), C(lS)[1] + 120, seg(t, 18.2, 20.0), 1.4, 31);
   if (t >= 18.3 && t < 22) for (let i = 0; i < 14; i++) { const k = seg(t, 18.5 + i * .1, 21.5); ctx.fillStyle = hexA(F[lS].color, 1 - k); ctx.fillRect(base[lS][0] + (rnd(i) - .5) * 300, 950 + k * 350 + rnd(i + 2) * 100, 14, 6); }
   const hitAt = x => x.at === 'mid' ? [(C('a')[0] + C('b')[0]) / 2, (C('a')[1] + C('b')[1]) / 2] : C(x.at);
-  for (const x of IMP) { const d = (tr - x.t) * fsF; if (d >= 0 && d < .7) { const [hx, hy] = hitAt(x); impactBurst(hx, hy, d / .7, x.col, x.p); } }
+  for (const x of IMP) { const du = x.p < 1 ? .28 : .7, d = (tr - x.t) * fsF; if (d >= 0 && d < du) { const [hx, hy] = hitAt(x); impactBurst(hx, hy, d / du, x.col, x.p < 1 ? x.p * .45 : x.p); } }   // jabs: a quick small pop, heavy hits: the full ring
   ctx.restore();
 
-  // IMPACT FRAMES (overdone on purpose): a burst of high-contrast frames on every landed hit; the K.O. gets ~9
-  for (const x of IMP) { const d = (tr - x.t) * fsF, nSteps = x.p < 1 ? 1 : Math.round((.08 + .1 * x.p) * 24), step = Math.floor(d * 24); if (d < 0 || step >= nSteps) continue;
+  // IMPACT FRAMES (overdone on purpose): a burst of high-contrast frames on every heavy hit (jabs flow without them); the K.O. gets ~9
+  for (const x of IMP) { const d = (tr - x.t) * fsF, nSteps = x.p < 1 ? 0 : Math.round((.08 + .1 * x.p) * 24), step = Math.floor(d * 24); if (d < 0 || step >= nSteps) continue;
     const [hx, hy] = hitAt(x), sp0 = STM.transformPoint(new DOMPoint(hx, hy)), sx = sp0.x, sy = sp0.y;
     const seq = ['inv', 'bw', 'red', 'inv', 'neg', 'bw', 'red', 'inv', 'bw', 'neg'];
     impactFrameFX(seq[(step + x.i) % seq.length], sx, sy, x.col, x.p, step, x.i * 13 + step); }

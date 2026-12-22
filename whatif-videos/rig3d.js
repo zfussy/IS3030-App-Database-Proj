@@ -411,10 +411,8 @@
     if (!renderers[b]) { const r = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(Math.round(FW * b), Math.round(FH * b), false); r.setClearColor(0x000000, 0); renderers[b] = r; }
     return [renderers[b], b];
   }
-  function draw(ctx, F, x, y, s, f, pose, t, opt = {}) {
-    const id = F.id || F.short;
-    const R = models[id] || (models[id] = build(F));
-    const L = R.L;
+  function posePose(R, F, f, pose, t, opt) {
+    const id = F.id || F.short, L = R.L;
     const yaw = opt.yaw ?? .62, spin = opt.spin || 0;
     R.root.rotation.set(0, (f > 0 ? -yaw : Math.PI + yaw) + spin * (f > 0 ? 1 : -1), 0);
     R.roll.rotation.z = -(opt.roll || 0);
@@ -492,6 +490,21 @@
     if (R.cape) R.cape.forEach((sgm, i) => { sgm.rotation.z = (i ? 0 : -.18 + pose.lean * .5 - Math.abs(vx) * .00025) - (.05 + Math.sin(t * 6 - i * .9) * .09) * (i ? 1 : .5); sgm.rotation.x = Math.sin(t * 4.3 - i) * .03 * i; });
     if (R.tails) R.tails.forEach((sgm, i) => { sgm.rotation.z = i ? -(.04 + Math.sin(t * 6.5 - i) * .08) : -.12; });
     if (R.longHair) R.longHair.rotation.z = -.08 + Math.sin(t * 2.6) * .07;
+  }
+  function draw(ctx, F, x, y, s, f, pose, t, opt = {}) {
+    const id = F.id || F.short;
+    const R = models[id] || (models[id] = build(F));
+    const L = R.L;
+    posePose(R, F, f, pose, t, opt);
+    // ---- slash arcs: re-pose the model at the past samples the engine passes (opt.swing, newest first), sample each blade's
+    // tip and mid-point, then (after the model renders) fill the swept band as an anime smear
+    let sweep = null;
+    if (opt.swing && opt.swing.length && !opt.silhouette && R.wpn.some(w => w && w.grip)) {
+      const bandOf = () => { R.root.updateMatrixWorld(true); return R.wpn.map(Wp => { if (!Wp || !Wp.grip) return null; const tp = new T3.Vector3(0, -Wp.len, 0), md = new T3.Vector3(0, -Wp.len * .42, 0); Wp.g.localToWorld(tp); Wp.g.localToWorld(md); return [x + md.x * s, y - md.y * s, x + tp.x * s, y - tp.y * s]; }); };
+      sweep = [bandOf()];
+      for (const sm of opt.swing) { posePose(R, F, f, sm.pose, sm.t ?? t, { ...opt, ...sm }); sweep.push(bandOf()); }
+      posePose(R, F, f, pose, t, opt);
+    }
     scene.add(R.root);
     scene.overrideMaterial = opt.silhouette ? flat(opt.silhouette) : null;
     R.root.updateMatrixWorld(true);
@@ -503,6 +516,24 @@
     ctx.save(); if (opt.alpha !== undefined) ctx.globalAlpha *= opt.alpha; ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(rd.domElement, x + FR.L * s, y - FR.T * s, FW * s, FH * s);
     ctx.restore();
+    if (sweep) R.wpn.forEach((Wp, i) => { if (!Wp || !Wp.grip) return;
+      const P = sweep.map(b => b[i]).filter(Boolean); if (P.length < 3) return;
+      let path = 0; for (let k = 1; k < P.length; k++) path += Math.hypot(P[k][2] - P[k - 1][2], P[k][3] - P[k - 1][3]);
+      const k0 = Math.min(1, Math.max(0, (path / s - 70) / 160)); if (window.__SWDBG) window.__SWDBG.push(Math.round(path / s)); if (k0 <= 0) return;          // only a fast cut leaves an arc
+      const tint = Wp.glow ? Wp.glow.col : Wp.type === 'tensa' ? '#ff2a2a' : Wp.type === 'dagger' ? Wp.col : '#bfe3ff';
+      ctx.save(); if (opt.alpha !== undefined) ctx.globalAlpha *= opt.alpha;
+      const N = P.length, band = (w0, w1) => { ctx.beginPath(); for (let k = 0; k < N; k++) { const q = P[k], u = k / (N - 1), m = w0 + (w1 - w0) * u;   // band from the tip in toward the hilt, thinning with age
+          const ix = q[2] + (q[0] - q[2]) * m, iy = q[3] + (q[1] - q[3]) * m; k ? ctx.lineTo(q[2], q[3]) : ctx.moveTo(q[2], q[3]); q.ix = ix; q.iy = iy; }
+        for (let k = N - 1; k >= 0; k--) ctx.lineTo(P[k].ix, P[k].iy); ctx.closePath(); };
+      const g = ctx.createLinearGradient(P[0][2], P[0][3], P[N - 1][2], P[N - 1][3]);
+      g.addColorStop(0, tint); g.addColorStop(.55, tint + '88'.slice(0, 0)); g.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalCompositeOperation = Wp.type === 'tensa' ? 'source-over' : 'lighter';
+      ctx.globalAlpha *= .55 * k0; ctx.fillStyle = Wp.type === 'tensa' ? '#140608' : g; band(1, .15); ctx.fill();          // outer sweep (Tensa's is black with a red edge)
+      ctx.globalAlpha = (opt.alpha ?? 1) * .9 * k0; ctx.globalCompositeOperation = 'lighter';
+      const g2 = ctx.createLinearGradient(P[0][2], P[0][3], P[N - 1][2], P[N - 1][3]); g2.addColorStop(0, '#ffffff'); g2.addColorStop(.5, Wp.type === 'tensa' ? '#ff3030' : tint); g2.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = g2; band(.28, .03); ctx.fill();                                                                          // hot core along the edge
+      ctx.lineWidth = 3 * s; ctx.strokeStyle = g2; ctx.beginPath(); P.forEach((q, k) => k ? ctx.lineTo(q[2], q[3]) : ctx.moveTo(q[2], q[3])); ctx.stroke();   // crisp leading edge
+      ctx.restore(); });
     const P = o => { o.getWorldPosition(v3); return [x + v3.x * s, y - v3.y * s]; };
     const out = { hand: P(R.mk.hand), hand2: P(R.mk.hand2), chest: P(R.mk.chest), head: P(R.mk.head), center: P(R.mk.center) };
     if (!opt.silhouette) R.wpn.forEach(Wp => { const G = Wp && Wp.glow; if (!G) return;   // energy glow along every saber blade / staff gem, in 2D on top
