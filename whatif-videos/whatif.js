@@ -57,21 +57,23 @@ async function render(spec, opts = {}) {
   const workers = opts.workers || Math.max(1, Math.min(4, require('os').cpus().length));
   const N = Math.round(spec.timing.total * fps), per = Math.ceil(N / workers), BATCH = 6;
   const browser = await chromium.launch();
-  const t0 = Date.now(); let doneFrames = 0;
+  const t0 = Date.now(); let doneFrames = 0; const RECYCLE = 300;
   const segFiles = [];
   const worker = async w => {
     const from = w * per, to = Math.min(N, from + per); if (from >= to) return;
     const seg = `${base}.part${w}.mp4`; segFiles[w] = seg;
-    const ctxB = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 });
-    const page = await ctxB.newPage();
-    await page.addInitScript(`window.SPEC=${JSON.stringify(spec)};`);
-    await page.goto('file://' + path.join(ROOT, 'engine.html') + '?render=1');
-    await page.evaluate(() => window.ready);
+    // a fresh page every RECYCLE frames: long-lived WebGL pages build up GPU memory and can crash the renderer
+    let ctxB = null, page = null, used = 0;
+    const open = async () => { if (ctxB) await ctxB.close(); ctxB = await browser.newContext({ viewport: { width: 1080, height: 1920 }, deviceScaleFactor: 1 }); page = await ctxB.newPage();
+      await page.addInitScript(`window.SPEC=${JSON.stringify(spec)};`); await page.goto('file://' + path.join(ROOT, 'engine.html') + '?render=1'); await page.evaluate(() => window.ready); used = 0; };
+    await open();
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
       '-c:v', 'libx264', '-preset', 'faster', '-crf', '20', '-pix_fmt', 'yuv420p', '-threads', '1', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
     for (let i = from; i < to; i += BATCH) {
       const ts = []; for (let k = i; k < Math.min(to, i + BATCH); k++) ts.push(k / fps);
-      const urls = await page.evaluate(ts => ts.map(t => window.renderFrame(t)), ts);
+      if (used >= RECYCLE) await open();
+      let urls; try { urls = await page.evaluate(ts => ts.map(t => window.renderFrame(t)), ts); } catch (e) { await open(); urls = await page.evaluate(ts => ts.map(t => window.renderFrame(t)), ts); }   // one retry on a fresh page after a crash
+      used += urls.length;
       for (const url of urls) { const buf = Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'); if (!ff.stdin.write(buf)) await new Promise(r => ff.stdin.once('drain', r)); }
       doneFrames += urls.length;
       if (w === 0) process.stdout.write(`\r  ${spec.id}: ${doneFrames}/${N} frames (${((Date.now() - t0) / 1000).toFixed(0)}s)   `);
