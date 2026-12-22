@@ -238,7 +238,7 @@ function explosion(x, y, k, scale = 1, seed = 0) {
 function hitSpark(x, y, k, col = '#fff', s = 1) {
   if (k <= 0 || k >= 1) return; ctx.save(); ctx.globalAlpha = 1 - k; ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = col; ctx.lineWidth = 8 * s; ctx.shadowColor = col; ctx.shadowBlur = 20;
   for (let i = 0; i < 10; i++) { const a = i / 10 * 6.2832 + rnd(i) * .3, r0 = 30 * s + 80 * s * eOut(k), r1 = r0 + 70 * s * (1 - k); ctx.beginPath(); ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0); ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1); ctx.stroke(); }
-  ctx.restore(); glow(x, y, 90 * s * (1 - k), '#ffffff', col, 1 - k);
+  ctx.restore(); glow(x, y, 90 * s * (1 - k), '#ffffff', col, (1 - k) * (1 - k)); /* glow dies fast: a crisp pop, not a lingering blob */
   ctx.save(); ctx.globalAlpha = (1 - k) * .8; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * s * (1 - k); ctx.beginPath(); ctx.arc(x, y, (40 + 150 * eOut(k)) * s, 0, 7); ctx.stroke();
   for (let i = 0; i < 14; i++) { const a = rnd(i + 31) * 6.2832, d = (60 + 200 * rnd(i + 32)) * eOut(k) * s; ctx.fillStyle = i % 2 ? col : '#fff8d0'; ctx.fillRect(x + Math.cos(a) * d, y + Math.sin(a) * d + 160 * k * k * s, 6 * s, 6 * s); } ctx.restore();
 }
@@ -259,7 +259,7 @@ function impactsOf() { // every hit that lands, with a power 0.5 (jab) … 3 (K.
   } else I.push({ t: 9.7, p: ['dodge', 'phase'].includes(bg.def.kind) ? .5 : bg.def.kind === 'shield' ? 1.2 : 1.4, at: bT, col: mcol(bg.move) });
   I.push({ t: u.move.kind === 'rush' || u.move.kind === 'slash' ? 17.6 : 17.45, p: 1.6, at: lS, col: mcol(u.move) });
   I.push({ t: 18.0, p: 3, at: lS, col: mcol(u.move) });
-  I.forEach((x, i) => { x.h = .03 + .045 * x.p; x.c = (x.p < 1 ? 1.5 : 2.5) * x.h; x.i = i; });
+  I.forEach((x, i) => { x.h = x.p < 1 ? .012 : .03 + .045 * x.p; x.c = (x.p < 1 ? 2 : 2.5) * x.h; x.i = i; });   // barrage jabs: ~1-frame stop so exchanges flow; heavy hits keep the full freeze
   return (IMPACTS = I);
 }
 // hitstop: choreography freezes on contact (attacker AND target), then catches up through a fast follow-through
@@ -267,7 +267,10 @@ function hitstop(t) {
   let last = null; for (const x of impactsOf()) if (x.t <= t) last = x;
   if (!last) return t; const d = t - last.t;
   if (d < last.h) return last.t;
-  if (d < last.h + last.c) return last.t + (d - last.h) * (last.h + last.c) / last.c;
+  if (d < last.h + last.c) {   // catch-up: eases out of the freeze and lands at exactly normal speed (Hermite, no velocity step)
+    const u = (d - last.h) / last.c, m = last.c / (last.h + last.c);
+    return last.t + (last.h + last.c) * ((3 - 2 * u) * u * u + m * (u * u * u - u * u));
+  }
   return t;
 }
 // impact frames: a rapid sequence of high-contrast frames (inverted / ink / blood-red / negative) with
@@ -965,9 +968,11 @@ function sceneStats(t) {
 }
 
 // ---------- cinematic story intro (tl.story): each fighter arrives at the battleground ----------
+// soft max(0,x) and |x|: no corner, so knees and bob have no velocity kink at each footfall (the eye reads kinks as jitter)
+const smax0 = x => .5 * (x + Math.sqrt(x * x + .04)), sabs = x => Math.sqrt(x * x + .02);
 function walkPose(ph, amt = 1) { const s = Math.sin(ph), c = Math.cos(ph), P = POSE.idle;
-  return { ...P, lL: .5 * s * amt, kL: -(.35 + .35 * Math.max(0, -s)) * amt, lR: -.5 * s * amt, kR: -(.35 + .35 * Math.max(0, s)) * amt,
-    aL: -.45 * s * amt + .1, eL: .5, aR: .45 * s * amt - .1, eR: .6, lean: .06 * amt, crouch: 6 + 6 * Math.abs(c) * amt }; }
+  return { ...P, lL: .5 * s * amt, kL: -(.35 + .35 * smax0(-s)) * amt, lR: -.5 * s * amt, kR: -(.35 + .35 * smax0(s)) * amt,
+    aL: -.45 * s * amt + .1, eL: .5, aR: .45 * s * amt - .1, eR: .6, lean: .06 * amt, crouch: 6 + 6 * sabs(c) * amt }; }
 function mixPose(p, q, k) { const o = {}; for (const key in p) o[key] = lerp(p[key], q[key] ?? p[key], k); return o; }
 let LB = 0;
 function letterbox(k, h = 230) { if (k <= 0) return; const hh = h * eOut(k); LB = hh; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, hh); ctx.fillRect(0, H - hh, W, hh); }
@@ -1223,7 +1228,10 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     const k = clamp(AIR[s] / 1.4); if (k <= 0 || t >= 18) return;
     const p = { ...st[s].pose }, reach = Math.max(p.aL, p.aR), hurt = p.lean < -.3;
     LEGS.forEach(key => { p[key] = lerp(p[key], POSE.air[key], k); });
-    if (reach > 1.45 && !hurt && rnd(Math.floor(t * 6) + (s === 'a' ? 0 : 50)) > .55) LEGS.forEach(key => { p[key] = lerp(p[key], POSE.airkick[key], k * .9); });
+    // flying kick: smooth value-noise gate and a soft reach threshold (was a hard on/off toggle 6x a second)
+    const nq = t * 3, ni = Math.floor(nq), nf = nq - ni, sd0 = s === 'a' ? 0 : 50, nz = lerp(rnd(ni + sd0), rnd(ni + 1 + sd0), nf * nf * (3 - 2 * nf));
+    const kw = hurt ? 0 : clamp((reach - 1.3) / .3) * clamp((nz - .45) / .2);
+    if (kw > 0) LEGS.forEach(key => { p[key] = lerp(p[key], POSE.airkick[key], k * .9 * kw); });
     st[s].pose = p;
   });
   if (inWin(t, 6.95, 7.25)) st[cT].squash = 1 - .3 * Math.sin(seg(t, 6.95, 7.25) * Math.PI);
@@ -1233,7 +1241,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
 // Fluid motion: the choreography switches key poses instantly; sample it at nearby times and blend with a
 // gaussian window so every pose change, lunge, spin and knock-back eases over a few frames instead of snapping.
 function smoothFight(t, gt, cur) {
-  const SIG = .055, N = 5, fs = (SP.tl && SP.tl.fs) || 1, acc = {}, wsum = {};
+  const SIG = .075, N = 6, fs = (SP.tl && SP.tl.fs) || 1, acc = {}, wsum = {};
   for (let k = -N; k <= N; k++) {
     const dt = k * SIG * .45, ts = clamp(t + dt, 0, 21.999), w = Math.exp(-(dt * dt) / (2 * SIG * SIG));
     const S = k === 0 ? cur : fightState(ts, gt + (ts - t) * fs).st;
@@ -1287,8 +1295,14 @@ function sceneFight(t, gt) {
       [12.35, -.6, 4.5, 2.0, 0], [13.2, .45 * sgn(wS), .1, .78, .03, wS, .7], [15.0, -.3 * sgn(wS), .5, .88, 0, wS, .5], [15.6, .6 * sgn(lS), .9, .9, 0, lS, .5], [16.8, .55 * sgn(wS), .6, .74, .04, wS, .5],
       [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.3, .5, 2.0, 1.25, 0], [22, 1.0, 1.4, 1.1, 0]];
     let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0;
-    for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], k = eInOut(clamp((t - A0[0]) / (A1[0] - A0[0])));
-      psi = lerp(A0[1], A1[1], k); camH = lerp(A0[2], A1[2], k); dm = lerp(A0[3], A1[3], k); cr = lerp(A0[4], A1[4], k);
+    for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], u = clamp((t - A0[0]) / (A1[0] - A0[0])), k = eInOut(u);
+      // camera glides through keys on a cubic Hermite spline (velocity carries across keys instead of stopping at each);
+      // a key next to a hard cut (two keys 1 ms apart) or at the ends gets zero velocity so cuts stay clean
+      const Ap = KF[i - 2], An = KF[i + 1], h = A1[0] - A0[0], cut = (a, b) => !a || !b || Math.abs(b[0] - a[0]) < .01;
+      const tan = (P, Q, j) => cut(P, Q) ? 0 : (Q[j] - P[j]) / (Q[0] - P[0]);
+      const herm = j => { const m0 = cut(Ap, A0) ? 0 : tan(Ap, A1, j) * h, m1 = cut(A1, An) ? 0 : tan(A0, An, j) * h, u2 = u * u, u3 = u2 * u;
+        return (2 * u3 - 3 * u2 + 1) * A0[j] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * A1[j] + (u3 - u2) * m1; };
+      if (h < .01) { psi = A1[1]; camH = A1[2]; dm = A1[3]; cr = A1[4]; } else { psi = herm(1); camH = herm(2); dm = Math.max(.5, herm(3)); cr = herm(4); }
       const f0 = A0[5] ? A0[6] : 0, f1 = A1[5] ? A1[6] : 0; fw = lerp(f0, f1, k); fside = (k < .5 ? A0[5] : A1[5]) || A0[5] || A1[5] || null; break; }
     psi += .06 * Math.sin(gt * .23) + .02 * Math.sin(gt * 1.7); camH += .12 * Math.sin(gt * .31); cr += .008 * Math.sin(gt * 2.3);   // handheld drift
     dm *= 1 - Math.min(.35, punch * 1.6);
@@ -1396,7 +1410,7 @@ function sceneFight(t, gt) {
   if (!CLOSE && t >= 4.3 && t < 5.7) { const [x, y] = C(cT), r = lerp(260, 130, eOut(seg(t, 4.3, 5.3))); ctx.save(); ctx.translate(x, y); ctx.rotate(gt * 2); ctx.strokeStyle = F[c.by].color; ctx.lineWidth = 6; ctx.shadowColor = F[c.by].color; ctx.shadowBlur = 20; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 0, r, i * Math.PI / 2 + .2, i * Math.PI / 2 + 1.3); ctx.stroke(); } ctx.restore(); }
   if (t >= 6.0 && t < 6.6) speedLines(gt, C(cT)[0], C(cT)[1], 1 - seg(t, 6.0, 6.6));
   if (t >= 6.0 && t < 6.5) { const word = ['BAM!', 'WHAM!', 'KRAK!', 'BOOM!'][Math.floor(rnd(SP.id.length) * 4)]; txt(word, W / 2, 760, 220, '#ffe14a', { stroke: 22, rot: -.15, scale: eBack(seg(t, 6.0, 6.15)), glow: '#ff2e88' }); }
-  if (CLOSE && t >= 4.6 && t < 5.7) { const fr = Math.floor((t - 4.6) / .16), kk = ((t - 4.6) / .16) % 1, sideCol = fr % 2 ? A.color : B.color; hitSpark(540 + (rnd(fr) - .5) * 90, 1000 + (rnd(fr + 3) - .5) * 160, kk, sideCol, 1.1); if (kk < .3) { ctx.save(); ctx.globalAlpha = .5 * (1 - kk / .3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(540, 1020, 120 + kk * 400, 0, 7); ctx.stroke(); ctx.restore(); } if (fr % 3 === 0 && kk < .25) txt(['POW', 'THUD', 'KRAK', 'WHAP', 'BAM'][fr % 5], 540 + (rnd(fr + 7) - .5) * 300, 820 + rnd(fr + 8) * 120, 90, '#fff8ec', { stroke: 14, rot: (rnd(fr + 9) - .5) * .5, scale: eBack(kk / .25) }); }
+  if (CLOSE && t >= 4.6 && t < 5.7) { const fr = Math.floor((t - 4.6) / .16), kk = ((t - 4.6) / .16) % 1, sideCol = fr % 2 ? A.color : B.color; hitSpark(540 + (rnd(fr) - .5) * 90, 1000 + (rnd(fr + 3) - .5) * 160, kk / .5, sideCol, .85); /* each spark pops in ~5 frames, then the bodies read */ if (kk < .3) { ctx.save(); ctx.globalAlpha = .5 * (1 - kk / .3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(540, 1020, 120 + kk * 400, 0, 7); ctx.stroke(); ctx.restore(); } if (fr % 3 === 0 && kk < .25) txt(['POW', 'THUD', 'KRAK', 'WHAP', 'BAM'][fr % 5], 540 + (rnd(fr + 7) - .5) * 300, 820 + rnd(fr + 8) * 120, 90, '#fff8ec', { stroke: 14, rot: (rnd(fr + 9) - .5) * .5, scale: eBack(kk / .25) }); }
   const shock = (x, k, col, sc = 1, gy = 1300) => { if (k <= 0 || k >= 1) return; ctx.save(); ctx.globalAlpha = 1 - k; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 30; ctx.lineWidth = 14 * (1 - k) + 2; ctx.beginPath(); ctx.ellipse(x, gy, (80 + 520 * eOut(k)) * sc, (16 + 90 * eOut(k)) * sc, 0, 0, 7); ctx.stroke(); ctx.restore(); for (let i = 0; i < 10; i++) { const a = -Math.PI * rnd(i + 40), d = 380 * eOut(k) * (.4 + rnd(i + 41)), g = 900 * k * k; ctx.fillStyle = hexA('#2a2440', 1 - k); ctx.save(); ctx.translate(x + Math.cos(a) * d * sc, 1290 + Math.sin(a) * d * .9 * sc + g); ctx.rotate(k * 9 + i); ctx.fillRect(-10, -8, 20 * sc, 16 * sc); ctx.restore(); } };
   shock(C(oT)[0], seg(t, 2.0, 2.9), o.move.color, .8, st[oT].y);
   shock(C(cT)[0], seg(t, 6.0, 7.0), F[c.by].color, 1.1, st[cT].y);
@@ -1419,7 +1433,7 @@ function sceneFight(t, gt) {
       for (let i = 0; i < 26; i++) { const fr = Math.floor(gt * 24), a = rnd(i + fr) * 6.28, d = 40 + rnd(i * 3 + fr) * 260; ctx.fillStyle = i % 2 ? lCol : wCol; ctx.fillRect(kx + Math.cos(a) * d, ky + Math.sin(a) * d * .7, 12, 5); }
       if (inWin(t, 9.6, 10.6)) txt('CLASH!', W / 2, 700, 150, '#fff8ec', { stroke: 18, rot: -.08, scale: eBack(seg(t, 9.6, 9.8)), glow: wCol, alpha: 1 - seg(t, 10.3, 10.6) });
     }
-    if (clash.type === 'melee' && t >= 9.6 && t < 11.3) { const fr = Math.floor(t / .22), kk = (t / .22) % 1; hitSpark(540, 960 + (rnd(fr) - .5) * 120, kk, fr % 2 ? A.color : B.color, 1.6); if (kk < .35) { ctx.save(); ctx.globalAlpha = .7 * (1 - kk / .35); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(540, 980, 100 + kk * 700, 0, 7); ctx.stroke(); ctx.restore(); } if (inWin(t, 9.6, 10.6)) txt('CLASH!', W / 2, 700, 150, '#fff8ec', { stroke: 18, rot: -.08, scale: eBack(seg(t, 9.6, 9.8)), glow: F[bT].color, alpha: 1 - seg(t, 10.3, 10.6) }); }
+    if (clash.type === 'melee' && t >= 9.6 && t < 11.3) { const fr = Math.floor(t / .22), kk = (t / .22) % 1; hitSpark(540, 960 + (rnd(fr) - .5) * 120, kk / .55, fr % 2 ? A.color : B.color, 1.3); if (kk < .35) { ctx.save(); ctx.globalAlpha = .7 * (1 - kk / .35); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(540, 980, 100 + kk * 700, 0, 7); ctx.stroke(); ctx.restore(); } if (inWin(t, 9.6, 10.6)) txt('CLASH!', W / 2, 700, 150, '#fff8ec', { stroke: 18, rot: -.08, scale: eBack(seg(t, 9.6, 9.8)), glow: F[bT].color, alpha: 1 - seg(t, 10.3, 10.6) }); }
     explosion(C(bg.by)[0], C(bg.by)[1], seg(t, 11.5, 12.6), 1.3, 41);
     shock(C(bg.by)[0], seg(t, 11.5, 12.5), F[bT].color, 1);
   }
