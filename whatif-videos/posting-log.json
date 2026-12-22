@@ -55,6 +55,28 @@
         "025-doommcu-vs-shanks"
       ],
       "version": "v7 (real combat, 3D battlefield, canon details)"
+    },
+    {
+      "date": "2026-12-22",
+      "videos": [
+        "029-doommcu-vs-madara",
+        "033-doommcu-vs-goku",
+        "030-doommcu-vs-kaido",
+        "031-doommcu-vs-ichigo",
+        "027-madara-vs-ichigo",
+        "008-vader-vs-hulk",
+        "006-doom-vs-jinwoo",
+        "009-flash-vs-thanos",
+        "011-supergirl-vs-garou",
+        "017-ironman-vs-yoda",
+        "002-vader-vs-ironman",
+        "004-spiderman-vs-batman",
+        "013-venom-vs-mace",
+        "014-loki-vs-maul",
+        "010-joker-vs-cap",
+        "018-batman-vs-grogu"
+      ],
+      "version": "v8 (canon-accurate moves, hand-written captions); user asked for all at once"
     }
   ]
 }
