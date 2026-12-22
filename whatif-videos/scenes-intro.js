@@ -112,7 +112,7 @@ function _siTilePos(i) {
   return [SEL.CX - (SEL.COLS - 1) / 2 * (SEL.TW + SEL.GAP) + c * (SEL.TW + SEL.GAP) + (r - (rows - 1) / 2) * SEL.ROWSHIFT, SEL.Y0 + SEL.TH / 2 + r * (SEL.TH + SEL.GAP)];
 }
 // cursor routes: joystick-like neighbour steps that end on the pick (built backwards from the target)
-const SEL_HOPS = [0, .17, .36, .57, .8, 1.06, 1.35, 1.68];
+const SEL_HOPS = [0, .04, .08, .12, .16, .21, .26, .32];   // a fast flick that lands on the pick as the narrator says the name, then hovers until the lock
 function _siPaths() {
   if (_SI.pathsFor === SP) return _SI.paths; _SI.pathsFor = SP;
   const N = SP.roster.length, C = SEL.COLS, seed = hashS((A.id || '') + (B.id || ''));
@@ -211,7 +211,7 @@ function _siName(F, col, x, y, maxW, lk, t, align = 'center') { // hovered name 
 }
 function sceneSelect(t, gt) {
   const R = SP.roster || [A, B], paths = _siPaths(), sa = SP.select ? SP.select.a : 0, sb = SP.select ? SP.select.b : 1;
-  const T1 = .3, L1 = 2.4, T2 = 3.1, L2 = 5.0, ca = _siVivid(A), cb = _siVivid(B);
+  const T1 = .02, L1 = 2.4, T2 = 3.1, L2 = 5.0, ca = _siVivid(A), cb = _siVivid(B);
   R.forEach(_siTile);   // cache portraits (first frame only)
   const c1 = _siCursorAt(paths.a, T1, t), c2 = t >= T2 ? _siCursorAt(paths.b, T2, t) : null;
   const lk1 = t - L1, lk2 = t - L2, m = eInOut(seg(t, 2.75, 3.15));
