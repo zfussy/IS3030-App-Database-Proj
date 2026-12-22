@@ -77,6 +77,13 @@
         "018-batman-vs-grogu"
       ],
       "version": "v8 (canon-accurate moves, hand-written captions); user asked for all at once"
+    },
+    {
+      "date": "2026-12-22",
+      "videos": [
+        "001-ironman-vs-naruto"
+      ],
+      "version": "v9 flagship (cold-open ult, character select, 4 power-up stages, story narration, 62s); one video at a time per user"
     }
   ]
 }
