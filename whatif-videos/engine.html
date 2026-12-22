@@ -650,6 +650,8 @@ function arenaOf(k) {   // a different battlefield per segment, deterministic pe
 }
 const STOIC = ['levi', 'itachi', 'obiwan', 'yoda', 'frieren', 'zoro', 'madara'];   // no victory pose: they flick the blade clean and walk away
 const isStoic = F => CANON_ON && F && STOIC.includes(F.id);
+const WARM = ['naruto', 'luffy', 'goku', 'tanjiro', 'cap', 'spiderman', 'allmight', 'superman'];   // grin at the end (lib/script.js picks the matching line)
+const isWarm = F => CANON_ON && F && WARM.includes(F.id);
 const isSuper = F => !(CANON_ON && F.canon && F.canon.powers === false);    // no powers (Batman, Joker...) → human-height jumps
 function blinkTimes() {   // every blow of an exchange happens after a teleport
   const f = SP.fight, T = []; if (f.style === 'close') for (let k = 0; k < 7; k++) T.push(4.66 + k * .16);
@@ -724,6 +726,7 @@ function autoFace0(F, t) {
   if (sd && FIGHT_T !== null) {
     const ft = FIGHT_T, lS = SP.winner === 'a' ? 'b' : 'a';
     if (sd === lS && ft >= 18) return { closed: true, brow: 'pain' };                                                     // K.O.
+    if (sd !== lS && ft >= 19.3 && isWarm(F)) return { mouth: 'smile' };                                                   // warm winner grins
     for (const x of impactsOf()) { const d = ft - x.t;
       if (x.at === sd && x.p >= .8 && d >= 0 && d < .2 + .15 * x.p) return { pain: true, brow: 'pain', mouth: 'grit' };   // took a real hit
       if (x.at === sd && x.p < .8 && d >= 0 && d < .12) return { brow: 'pain', mouth: 'grit' };                               // jab: a wince

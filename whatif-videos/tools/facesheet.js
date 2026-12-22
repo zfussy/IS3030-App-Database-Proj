@@ -11,7 +11,7 @@ const ROOT = path.join(__dirname, '..');
   await p.addInitScript(`window.SPEC=${JSON.stringify(spec)};`);
   await p.goto('file://' + ROOT + '/engine.html?render=1'); await p.evaluate(() => window.ready);
   const u = await p.evaluate(() => {
-    const ex = [null, { closed: true }, { pain: true, brow: 'pain', mouth: 'grit' }, { brow: 'pain', mouth: 'grit' }, { brow: 'angry', mouth: 'shout' }, { closed: true, brow: 'pain' }];
+    const ex = [null, { closed: true }, { pain: true, brow: 'pain', mouth: 'grit' }, { brow: 'pain', mouth: 'grit' }, { brow: 'angry', mouth: 'shout' }, { mouth: 'smile' }];
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#556'; ctx.fillRect(0, 0, W, H);
     [A, B].forEach((F, r) => ex.forEach((e, c) => { ctx.save(); ctx.beginPath(); ctx.rect(c * 180, r * 300 + 40, 178, 298); ctx.clip();
       drawFighter(F, c * 180 + 90, r * 300 + 40 + 1050, 3.2, 1, POSE.idle, 1, { face: e || { _none: 1 }, yaw: 1.45 }); ctx.restore(); }));

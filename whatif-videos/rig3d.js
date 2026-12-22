@@ -195,6 +195,9 @@
       else if ((isFace || L.head === 'cowl') && !L.maskLower && L._mouth === 'shout') {   // battle cry: wide open mouth with tongue
         g.fillStyle = '#3a0c12'; g.beginPath(); g.moveTo(X(-8), Y(11)); g.quadraticCurveTo(X(0), Y(9), X(8), Y(11)); g.quadraticCurveTo(X(7), Y(24), X(0), Y(24.5)); g.quadraticCurveTo(X(-7), Y(24), X(-8), Y(11)); g.fill();
         g.fillStyle = '#d24a5a'; g.beginPath(); g.ellipse(X(0), Y(21.5), 4.6 * U, 2.4 * U, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(...R(-6, 11, 12, 2)); }
+      else if ((isFace || L.head === 'cowl') && !L.maskLower && L._mouth === 'smile') {   // big open grin (D shape)
+        g.fillStyle = '#3a0c12'; g.beginPath(); g.moveTo(X(-10), Y(11)); g.lineTo(X(10), Y(11)); g.quadraticCurveTo(X(9), Y(21), X(0), Y(21.5)); g.quadraticCurveTo(X(-9), Y(21), X(-10), Y(11)); g.fill();
+        g.fillStyle = '#ffffff'; g.fillRect(...R(-9, 11, 18, 2.6)); g.fillStyle = '#d24a5a'; g.beginPath(); g.ellipse(X(0), Y(19), 4.5 * U, 2 * U, 0, 0, 7); g.fill(); }
       else if ((isFace || L.head === 'cowl') && !L.maskLower && L._mouth === 'grit') {   // clenched teeth (pain / strain)
         g.fillStyle = '#ffffff'; g.fillRect(...R(-8, 12, 16, 5)); g.strokeStyle = '#3a0c12'; g.lineWidth = 1.2 * U; g.strokeRect(...R(-8, 12, 16, 5));
         g.lineWidth = .7 * U; g.beginPath(); g.moveTo(X(-8), Y(14.5)); g.lineTo(X(8), Y(14.5)); for (let i = -1; i <= 1; i++) { g.moveTo(X(i * 4), Y(12)); g.lineTo(X(i * 4), Y(17)); } g.stroke(); }
@@ -353,7 +356,7 @@
       if (hairStyle === 'antenna') [-10, 12].forEach((z, i) => { const s = spike(5, 70, hc); s.position.set(2, topY + 8, z); s.rotation.x = (i ? -1 : 1) * .25; head.add(s); });
       if (L.ears === 'long') [-1, 1].forEach(sz => { const s = spike(9, 50, toon(L.skin)); s.position.set(-4, 2, sz * hz / 2); s.rotation.x = sz * 1.35; head.add(s); });
       if (L.beard) head.add(at(box(12, 22, hz * .9, toon(L.beard)), hx / 2 + 2, -hy / 2 + 6, 0));
-      if (L.headband) { head.add(at(box(hx + 6, 10, hz + 6, toon(L.headband), 2), 0, 10, 0)); head.add(at(box(4, 14, 26, toon('#c7ccd6'), 2), hx / 2 + 4, 10, 0)); }
+      if (L.headband) { head.add(at(box(hx + 6, 10, hz + 6, toon(L.headband), 2), 0, 20, 0)); head.add(at(box(4, 14, 26, toon("#c7ccd6"), 2), hx / 2 + 4, 20, 0)); }   // forehead, above the brows (was over the eyes)
       if (L.tiara) { head.add(at(box(6, 8, hz * .9, toon(L.tiara), 2), hx / 2 + 2, 14, 0)); head.add(at(spike(5, 14, toon(L.tiara), 1.5), hx / 2 + 3, 18, 0)); }
       if (L.blindfold) head.add(at(box(hx + 6, 16, hz + 6, toon(L.blindfold), 2), 0, 6, 0));
       if (L.hat === 'straw') { head.add(at(box(128, 5, 128, toon('#f1cf6b'), 2.5), 0, topY + 4, 0)); head.add(at(box(64, 26, 64, toon('#f1cf6b'), 2.5), 0, topY + 18, 0)); head.add(at(box(66, 8, 66, toon('#c8102e'), 2), 0, topY + 10, 0)); }

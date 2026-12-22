@@ -129,7 +129,12 @@ function buildSpec(a, b, episode = 1) {
   const koLine = style === 'close'
     ? [`One hit away. ${star(nL + ' is down.')}`, `So close. ${star(nL + ' is down.')}`]
     : [`Silence. ${star(nL + ' is down.')}`, `${nL} doesn't get up.`, `${star(nL + ' is down.')} Lights out.`];
-  const after = [`${nW} stands alone in the dust.`, `${nW} doesn't even look back.`, `And just like that, it's over.`];
+  // the winner's last beat must fit who they are (and engine.html animates the same choice): stoic winners walk off without
+  // looking back, warm-hearted ones grin at a rival who pushed them, the rest stand alone
+  const STOIC = ['levi', 'itachi', 'obiwan', 'yoda', 'frieren', 'zoro', 'madara'], WARM = ['naruto', 'luffy', 'goku', 'tanjiro', 'cap', 'spiderman', 'allmight', 'superman'];
+  const after = STOIC.includes(W.id) ? [`${nW} doesn't even look back.`, `${nW} sheathes it. Already walking away.`]
+    : WARM.includes(W.id) ? (style === 'close' ? [`${nW} grins. What a fight.`, `${nW} is grinning. Best fight ever.`] : [`${nW} grins. Easy.`, `And just like that, it's over.`])
+    : [`${nW} stands alone in the dust.`, `And just like that, it's over.`];
   const captions = [
     { t0: 0, t1: 2.2, text: pickFit(r, opener, 2.97) },
     { t0: 2.2, t1: 3.9, text: pickFit(r, defLine[wd1.kind], 2.3) },
