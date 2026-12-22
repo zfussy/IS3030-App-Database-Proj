@@ -174,20 +174,23 @@ function _siPlinth(x, y, col, t, k) { // floor ring under the preview model
 }
 const SEL_POWER = ['raise', 'gauntletRaise', 'point', 'chestOut', 'cast', 'spread'];
 function _siPowerPose(F) { return POSE[SEL_POWER[hashS(F.id || F.short) % SEL_POWER.length]] || POSE.raise; }
+const _siSz = F => Math.pow((F.look && F.look.small) || 1, -.7);   // tiny fighters are shown closer to full size in previews
 function _siIdlePose(F) { return F.flies ? POSE.hover : blend(POSE.idle, POSE.guard, .75); }
 // one player's preview: hovered fighter (with slide/flash swap) or the locked pick (power pose + aura)
 function _siPreview(cur, path, x, y, s, f, t, lockT, side, gt) {
   const R = SP.roster, F = R[cur.idx], sw = seg(cur.since, 0, .16), dir = cur.idx === cur.prev ? side : Math.sign((cur.idx % SEL.COLS) - (cur.prev % SEL.COLS)) || side;
   const lk = t - lockT;
+  if (F && F.look && isDark(_siSafe(F.look.torso)) && isDark(_siSafe(F.look.leg || F.look.torso))) { const hh = 345 * s * _siSz(F) * ((F.look && F.look.small) || 1);   // dark suits (Vader, Maul, Venom, Sidious) get a pale backlight so the silhouette reads
+    glow(x, y - hh * .5, hh * .66, 'rgba(255,255,255,.7)', '#ffffff', 1); }
   if (lk >= 0) { // locked: spin into a power pose, aura flares
     const pk = eOut(seg(lk, 0, .24)), spin = Math.PI * 2 * (1 - eOut(seg(lk, 0, .5))), sq = 1 + .1 * Math.sin(seg(lk, .02, .3) * Math.PI);
     const pose = blend(_siIdlePose(F), _siPowerPose(F), pk);
-    return drawFighter(F, x, y, s, f, pose, gt, { aura: clamp(lk / .3) * 1.05, palm: pk, yaw: 1.0, spin, squash: sq, stretch: 0 });
+    return drawFighter(F, x, y, s * _siSz(F), f, pose, gt, { aura: clamp(lk / .3) * 1.05, palm: pk, yaw: 1.0, spin, squash: sq, stretch: 0 });
   }
-  if (cur.i > 0 && sw < .45) { const Fp = R[cur.prev]; drawFighter(Fp, x - dir * 140 * eIn(sw / .45), y, s, f, _siIdlePose(Fp), gt, { alpha: 1 - sw / .45, yaw: .9, stretch: 0, noShadow: true }); }
+  if (cur.i > 0 && sw < .45) { const Fp = R[cur.prev]; drawFighter(Fp, x - dir * 140 * eIn(sw / .45), y, s * _siSz(Fp), f, _siIdlePose(Fp), gt, { alpha: 1 - sw / .45, yaw: .9, stretch: 0, noShadow: true }); }
   const inK = cur.i > 0 ? eOut(sw) : 1, xo = cur.i > 0 ? dir * 120 * (1 - inK) : 0;
-  if (cur.i > 0 && sw < .28) return drawFighter(F, x + xo, y, s, f, _siIdlePose(F), gt, { silhouette: '#ffffff', yaw: .9, stretch: 0, noShadow: true });
-  return drawFighter(F, x + xo, y, s, f, _siIdlePose(F), gt + cur.idx, { yaw: .9, stretch: 0, palm: .3 });
+  if (cur.i > 0 && sw < .28) return drawFighter(F, x + xo, y, s * _siSz(F), f, _siIdlePose(F), gt, { silhouette: '#ffffff', yaw: .9, stretch: 0, noShadow: true });
+  return drawFighter(F, x + xo, y, s * _siSz(F), f, _siIdlePose(F), gt + cur.idx, { yaw: .9, stretch: 0, palm: .3 });
 }
 function _siLockBurst(x, y, col, lk) { // tile burst on lock-in
   if (lk < 0 || lk > .7) return;
@@ -379,7 +382,7 @@ function sceneVS(t, gt) {
   [[A, ax, 1150, 1, PA, ca, fA], [B, bx, 1175, -1, PB, cb, fB]].forEach(([F, x, y, f, P, col, kk]) => {
     if (kk < 1) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = (1 - kk) * .8; const gr = ctx.createLinearGradient(x - f * 600, 0, x, 0); gr.addColorStop(0, hexA(col, 0)); gr.addColorStop(1, hexA('#ffffff', .9)); ctx.fillStyle = gr; ctx.fillRect(Math.min(x, x - f * 600), y - 480, 600, 420); ctx.restore(); }
     glow(x, y - 270, 360, hexA(_siLite(col, .6), .55), col, .9); _siRays(x, y - 270, 14, 40, 520, _siLite(col, .5), .35, t * f, 5 + f, .05);
-    drawFighter(F, x, y, 1.5, f, P, gt, { aura: sl >= 0 ? .4 + .7 * pk : .15, palm: pk, yaw: .95, stretch: 0, squash: 1 + .08 * Math.sin(seg(sl, 0, .3) * Math.PI) });
+    drawFighter(F, x, y, 1.5 * _siSz(F), f, P, gt, { aura: sl >= 0 ? .4 + .7 * pk : .15, palm: pk, yaw: .95, stretch: 0, squash: 1 + .08 * Math.sin(seg(sl, 0, .3) * Math.PI) });
   });
   // the split seam: white-hot line, cracking into lightning on the slam
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = '#ffffff'; ctx.shadowBlur = 30; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8 + 10 * Math.exp(-Math.max(0, sl) * 5) * (sl >= 0 ? 1 : 0);
@@ -438,12 +441,33 @@ const PU_SQUAT = { aL: .35, eL: 1.55, aR: .3, eR: 1.6, lL: .75, kL: -.85, lR: -.
 const PU_STRAIN = { aL: -.45, eL: 1.25, aR: -.5, eR: 1.2, lL: .75, kL: -.7, lR: -.75, kR: -.5, lean: -.08, crouch: 36 };
 const PU_SCREAM = { aL: -1.0, eL: .45, aR: -1.05, eR: .5, lL: .8, kL: -.6, lR: -.8, kR: -.45, lean: -.26, crouch: 30 };
 const PU_BURST = { aL: 1.95, eL: .2, aR: 1.85, eR: .25, lL: .85, kL: -.55, lR: -.85, kR: -.4, lean: -.2, crouch: 26 };
+// how each fighter powers up (canon): ki = glowing aura + light pillar; dark = black aura with a red rim (Sukuna, Itachi,
+// Madara, Bankai); force = colourless (rocks, ripples, refraction; lightning only for lightning users); intense = no aura,
+// shockwave / heat / dust in their colour; nopow = gear + dust + raw intensity (Batman, Cap, Levi, Zoro, Joker, Mando ...)
+const PU_FORM_COL = { 'ULTRA INSTINCT': '#dce6ff', 'SUPER SAIYAN BLUE': '#2fc8ff', 'SUPER SAIYAN': '#ffd83a', 'ULTRA EGO': '#c63cff', 'GEAR FIFTH': '#fff1d8', 'BARYON MODE': '#ff6a3a', 'SAGE MODE': '#ff9a1f' };
+const PU_DARK_IDS = ['sukuna', 'itachi', 'madara'], PU_NOPOW_IDS = ['zoro', 'saitama'];
+function _puStyle(F, L2, name) {
+  const cn = CANON_ON ? (F.canon || {}) : { aura: true }, id = F.id || '', nm = (name || '').toUpperCase();
+  const zap = ['open', 'big', 'ult'].some(k => F.moves && F.moves[k] && /lightning|storm/.test(F.moves[k].kind || ''));
+  let kind;
+  if (cn.powers === false || (CANON_ON && PU_NOPOW_IDS.includes(id))) kind = 'nopow';
+  else if (CANON_ON && (PU_DARK_IDS.includes(id) || /BANKAI|GETSUGA/.test(nm))) kind = 'dark';
+  else if (CANON_ON && F.franchise === 'Star Wars') kind = 'force';
+  else if (cn.aura === true || (cn.aura === 'ult' && L2)) kind = 'ki';
+  else kind = 'intense';
+  const base = _siVivid(F), form = PU_FORM_COL[nm];
+  const col = kind === 'force' ? '#e6ecf8' : kind === 'nopow' ? '#d6c7a6' : kind === 'dark' ? '#ff2438' : (form || base);
+  const lum = h => { const n = parseInt(h.slice(1, 7), 16); return (.3 * (n >> 16) + .59 * ((n >> 8) & 255) + .11 * (n & 255)) / 255; };
+  let colx = col; if (!form && (kind === 'ki' || kind === 'intense') && lum(col) > .62) colx = _siMix(col, '#4f7dff', .5);   // near-white fighters (Silver Surfer, Venom, Doomsday) get a cosmic-blue glow so the body stays readable
+  const ui = kind === 'dark' ? '#ff2a40' : (form || base), sky = kind === 'force' || kind === 'nopow' ? _siMix(base, '#2c3040', .72) : kind === 'dark' ? '#3a0410' : col;
+  return { kind, col: colx, ui, sky: sky === col ? colx : sky, zap: zap && kind !== 'nopow', steam: CANON_ON && id === 'luffy' && !L2, light: kind === 'ki' || kind === 'intense' };
+}
 function scenePowerUp(pu, k, gt) {
   const F0 = pu.side === 'a' ? A : B, D = pu.dur || 3.5, tau = k * D, L2 = (pu.level || 1) >= 2, win = pu.side === SP.winner, X = L2 ? (win ? 1.55 : 1.25) : 1;
-  const cn = F0.canon || {}, noPow = CANON_ON && cn.powers === false, auraOK = !noPow && !(CANON_ON && cn.aura === false) && !(CANON_ON && cn.aura === 'ult' && !L2);
+  const cn = F0.canon || {}, ST = _puStyle(F0, L2, pu.name), KD = ST.kind, noPow = KD === 'nopow', auraOK = KD === 'ki', darkA = KD === 'dark';
   const F = (CANON_ON && cn.aura === 'ult' && L2) ? Object.assign({}, F0, { _ult: true }) : F0;
-  const col = noPow ? '#e8dcc0' : _siVivid(F0), f = pu.side === 'a' ? 1 : -1, t = gt;
-  const BT = 2.45, bk = tau - BT, ch = seg(tau, .35, 2.35), che = eInOut(ch), FX = 480, GY = 1640, S = 2.25;
+  const col = ST.col, f = pu.side === 'a' ? 1 : -1, t = gt, small = (F0.look && F0.look.small) || 1;
+  const BT = 2.45, bk = tau - BT, ch = seg(tau, .35, 2.35), che = eInOut(ch), FX = 480, GY = 1640, S = 2.25 / Math.pow(small, .8);   // tiny fighters (Grogu, Yoda) are framed closer but stay small
   // camera: low-angle close-up that creeps in during the charge and is blown back by the burst
   const zoom = bk < 0 ? lerp(1.22, 1.34, che) : lerp(1.34, .98, eOut(seg(bk, 0, .3))) - .03 * seg(bk, .3, 1.05);
   const shk = (bk < 0 ? 2 + 9 * che * X : 34 * X * Math.exp(-bk * 5) + 3 * X), PX = 480, PY = 1180;
@@ -453,18 +477,18 @@ function scenePowerUp(pu, k, gt) {
   ctx.fillStyle = '#040308'; ctx.fillRect(0, 0, W, H);
   ctx.save(); cam();
   // sky
-  { const g = ctx.createLinearGradient(0, -400, 0, 1460); g.addColorStop(0, '#030208'); g.addColorStop(.55, shade(col, -.82 + .25 * che)); g.addColorStop(1, shade(col, -.45 + .3 * lit)); ctx.fillStyle = g; ctx.fillRect(-600, -600, W + 1200, 2070); }
+  { const g = ctx.createLinearGradient(0, -400, 0, 1460); g.addColorStop(0, '#030208'); g.addColorStop(.55, shade(ST.sky, -.82 + .25 * che)); g.addColorStop(1, shade(ST.sky, (darkA ? -.6 : -.45) + .3 * lit)); ctx.fillStyle = g; ctx.fillRect(-600, -600, W + 1200, 2070); }
   // storm vortex above the fighter
   ctx.save(); const vx = FX, vy = 200;
   for (let i = 0; i < 34; i++) { const r = 180 + 900 * rnd(i + 3), an = rnd(i) * 6.2832 + t * (.25 + .5 * che) * (900 / r) * .4, x = vx + Math.cos(an) * r, y = vy + Math.sin(an) * r * .32;
-    ctx.globalAlpha = (.35 + .4 * rnd(i + 4)) * (.4 + .6 * che); ctx.fillStyle = i % 3 ? '#0d0a18' : shade(col, -.6); ctx.beginPath(); ctx.ellipse(x, y, 140 + 160 * rnd(i + 5), 34 + 30 * rnd(i + 6), an + Math.PI / 2, 0, 7); ctx.fill(); }
+    ctx.globalAlpha = (.35 + .4 * rnd(i + 4)) * (.4 + .6 * che); ctx.fillStyle = i % 3 ? '#0d0a18' : shade(ST.sky, -.6); ctx.beginPath(); ctx.ellipse(x, y, 140 + 160 * rnd(i + 5), 34 + 30 * rnd(i + 6), an + Math.PI / 2, 0, 7); ctx.fill(); }
   ctx.restore();
-  glow(vx, vy, 260 + 500 * lit * X, hexA(_siLite(col, .4), .5 * che + .5 * lit), col, .8);
+  if (ST.light || darkA) glow(vx, vy, 260 + 500 * lit * X, hexA(_siLite(col, .4), (.5 * che + .5 * lit) * (darkA ? .5 : 1)), col, .8);
   // sky lightning during the charge
-  if (ch > .3 && !noPow) { const fl = Math.floor(t * 12); if (rnd(fl + 3) > .55) bolt(vx + (rnd(fl) - .5) * 800, -200, vx + (rnd(fl + 1) - .5) * 900, 900 + rnd(fl + 2) * 300, _siLite(col, .3), t, 5, fl); }
+  if (ch > .3 && (KD === 'ki' || darkA || ST.zap)) { const fl = Math.floor(t * 12); if (rnd(fl + 3) > .55) bolt(vx + (rnd(fl) - .5) * 800, -200, vx + (rnd(fl + 1) - .5) * 900, 900 + rnd(fl + 2) * 300, _siLite(col, .3), t, 5, fl); }
   // horizon + ground
-  { const g = ctx.createLinearGradient(0, 1440, 0, 1960); g.addColorStop(0, shade(col, -.55 + .25 * lit)); g.addColorStop(.06, '#15111f'); g.addColorStop(1, '#06050a'); ctx.fillStyle = g; ctx.fillRect(-600, 1450, W + 1200, 900); }
-  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const hg = ctx.createRadialGradient(FX, GY, 10, FX, GY, 700); hg.addColorStop(0, hexA(col, .55 * (.3 + .7 * che) + .4 * lit)); hg.addColorStop(1, hexA(col, 0)); ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(FX, GY, 900, 220, 0, 0, 7); ctx.fill(); ctx.restore();
+  { const g = ctx.createLinearGradient(0, 1440, 0, 1960); g.addColorStop(0, shade(ST.sky, -.55 + .25 * lit)); g.addColorStop(.06, '#15111f'); g.addColorStop(1, '#06050a'); ctx.fillStyle = g; ctx.fillRect(-600, 1450, W + 1200, 900); }
+  ctx.save(); ctx.globalCompositeOperation = 'lighter'; const hg = ctx.createRadialGradient(FX, GY, 10, FX, GY, 700); hg.addColorStop(0, hexA(col, (.55 * (.3 + .7 * che) + .4 * lit) * (darkA ? .35 : 1))); hg.addColorStop(1, hexA(col, 0)); ctx.fillStyle = hg; ctx.beginPath(); ctx.ellipse(FX, GY, 900, 220, 0, 0, 7); ctx.fill(); ctx.restore();
   // ground cracks: glowing fissures spreading from the feet
   const crk = clamp(seg(tau, .6, 2.4) * .7 + (bk >= 0 ? .3 + .3 * eOut(seg(bk, 0, .3)) : 0)) * (L2 ? 1.25 : 1);
   if (crk > 0) { ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -484,16 +508,26 @@ function scenePowerUp(pu, k, gt) {
   rocks.filter(r => r[5] < .55).forEach(r => _puRock(r[0], r[1], r[2], r[3], col, r[4]));
   // energy pillar (behind the body; the core blooms through the post pass)
   const pw = bk >= 0 ? (170 + 170 * X) * eOut(seg(bk, 0, .12)) * (1 - .6 * eInOut(seg(bk, .3, .9))) : 0, pa = bk >= 0 ? (1 - .85 * seg(bk, .35, 1.0)) * (L2 ? 1 : .8) : 0;
-  const pillar = (a) => { if (pw <= 0) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * pa;
+  const pillar = (a) => { if (pw <= 0) return;
+    if (KD === 'force') return;                                    // the Force has no light show: ripples are drawn after the body
+    if (noPow) { ctx.save(); for (let i = 0; i < 14; i++) { const y = GY - i * 120 - bk * 500 * (1 + rnd(i)), r = pw * (.5 + .08 * i) * (1 + bk); _puDust(FX + (rnd(i + 3) - .5) * pw * .6, y, r, '#b8a98c', .32 * pa * (1 - i / 16)); } ctx.restore(); return; }
+    ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * pa * (KD === 'intense' ? .55 : 1);
     const pc = noPow ? '#cbbfa8' : col, fl = Math.floor(t * 30);
     const band = (w, c) => { ctx.fillStyle = c; ctx.beginPath(); for (let y = GY + 20; y >= -900; y -= 60) ctx.lineTo(FX - w / 2 * (1 + .08 * Math.sin(y * .02 + t * 40) + .05 * (rnd(fl + y) - .5)), y); for (let y = -900; y <= GY + 20; y += 60) ctx.lineTo(FX + w / 2 * (1 + .08 * Math.sin(y * .021 - t * 38) + .05 * (rnd(fl * 3 + y) - .5)), y); ctx.closePath(); ctx.fill(); };
-    band(pw * 2.2, hexA(pc, .14)); band(pw * 1.3, hexA(pc, .4)); band(pw, hexA(pc, .75)); band(pw * .28, '#ffffff');
+    if (darkA) { band(pw * 2.0, hexA(pc, .3)); ctx.globalCompositeOperation = 'source-over'; band(pw * 1.05, 'rgba(10,2,8,.94)'); ctx.globalCompositeOperation = 'lighter'; band(pw * .1, pc); }
+    else if (KD === 'intense') { band(pw * 1.8, hexA(pc, .16)); band(pw * .9, hexA(pc, .4)); band(pw * .16, 'rgba(255,255,255,.8)'); }
+    else { band(pw * 2.2, hexA(pc, .14)); band(pw * 1.3, hexA(pc, .4)); band(pw, hexA(pc, .75)); band(pw * .28, '#ffffff'); }
     ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 4; for (let i = 0; i < 6; i++) { const y = GY - (((t * 2600) + i * 420) % 2600); ctx.beginPath(); ctx.ellipse(FX, y, pw * .75, pw * .12, 0, 0, 7); ctx.stroke(); }
     ctx.fillStyle = '#ffffff'; for (let i = 0; i < 30; i++) { const y = GY - ((t * 3000 * (.5 + rnd(i)) + rnd(i + 1) * 2600) % 2600), x = FX + (rnd(i + 2) - .5) * pw * 1.6; ctx.fillRect(x, y, 4, 60 + 80 * rnd(i + 3)); }
     ctx.restore(); };
   pillar(1);
   // aura behind the body
   const auraK = auraOK ? (bk < 0 ? .12 + .7 * che : 1) * (L2 ? 1.2 : 1) : 0, cyB = GY - S * 200;
+  if (darkA) { const dk = (bk < 0 ? .15 + .75 * che : 1) * (L2 ? 1.2 : 1); ctx.save();
+    for (let l = 0; l < 2; l++) { const rx = (200 + 60 * l) * (1 + .2 * lit), ry = (480 + 100 * l) * (1 + .15 * lit);
+      ctx.beginPath(); for (let j = 0; j <= 48; j++) { const a = j / 48 * 6.2832, up = Math.max(0, -Math.sin(a)), fl2 = 1 + .12 * Math.sin(a * 7 + t * 16 + l) + up * up * .6 * (.5 + .5 * Math.sin(a * 11 - t * 22 + l * 2)); ctx.lineTo(FX + Math.cos(a) * rx * fl2, cyB + 60 + Math.sin(a) * ry * (a > Math.PI ? fl2 * 1.1 : .9)); }
+      ctx.closePath(); ctx.globalAlpha = dk * (l ? .5 : .85); ctx.fillStyle = l ? 'rgba(40,4,14,.9)' : 'rgba(8,2,8,.92)'; ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = dk * (l ? .45 : .75); ctx.strokeStyle = col; ctx.lineWidth = 6 - 2 * l; ctx.shadowColor = col; ctx.shadowBlur = 40; ctx.stroke(); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over'; }
+    ctx.restore(); }
   if (auraK > 0) { ctx.save(); ctx.globalCompositeOperation = 'lighter';
     for (let l = 0; l < 3; l++) { const rx = (190 + 50 * l) * (1 + .25 * lit) * (L2 ? 1.15 : 1), ry = (470 + 90 * l) * (1 + .2 * lit) * (L2 ? 1.1 : 1);
       ctx.beginPath(); for (let j = 0; j <= 48; j++) { const a = j / 48 * 6.2832, up = Math.max(0, -Math.sin(a)), fl2 = 1 + .12 * Math.sin(a * 7 + t * 16 + l) + up * up * .55 * (.5 + .5 * Math.sin(a * 11 - t * 22 + l * 2)); ctx.lineTo(FX + Math.cos(a) * rx * fl2, cyB + 60 + Math.sin(a) * ry * (a > Math.PI ? fl2 * 1.1 : .9)); }
@@ -510,29 +544,34 @@ function scenePowerUp(pu, k, gt) {
   if (tau > 2.2 && bk < 0) pose = blend(pose, PU_SQUAT, .5 * eOut(seg(tau, 2.2, BT)));
   if (bk >= 0) { pose = blend(pose, L2 ? PU_BURST : POSE.spread, eOut(seg(bk, 0, .1))); if (!L2) pose = blend(pose, blend(POSE.guard, PU_STRAIN, .35), eInOut(seg(bk, .55, 1.0))); }
   const sq = 1.04 + (bk >= 0 ? .1 * Math.sin(seg(bk, 0, .25) * Math.PI) : -.03 * seg(tau, 2.2, BT));
-  const out = drawFighter(F, FX, GY, S, f, pose, t, { aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: bk >= 0 ? 1 : che, yaw: 1.0, squash: sq, stretch: 0 });
+  const out = drawFighter(F, FX, GY, S, f, pose, t, { aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: (bk >= 0 ? 1 : che) * (noPow ? 0 : 1), yaw: 1.0, squash: sq, stretch: 0 });
   // steam instead of an aura (e.g. Luffy's Gear 4) / dust for unpowered fighters
-  if (!auraOK) { ctx.save(); const sc = noPow ? '#b9ad96' : '#f4f2ff'; for (let i = 0; i < 30; i++) { const ph = (t * (.7 + .5 * rnd(i)) + rnd(i + 1)) % 1, sd = rnd(i + 2) - .5, x = FX + sd * 300 + sd * 160 * ph + Math.sin(t * 3 + i) * 18, y = cyB + 300 - (rnd(i + 3) * 300) - ph * 700;
+  if (ST.steam) { ctx.save(); const sc = '#f4f2ff'; for (let i = 0; i < 30; i++) { const ph = (t * (.7 + .5 * rnd(i)) + rnd(i + 1)) % 1, sd = rnd(i + 2) - .5, x = FX + sd * 300 + sd * 160 * ph + Math.sin(t * 3 + i) * 18, y = cyB + 300 - (rnd(i + 3) * 300) - ph * 700;
       _puDust(x, y, 30 + 80 * ph, sc, Math.sin(ph * Math.PI) * (.1 + .16 * che + .12 * lit)); } ctx.restore(); }
-  // lightning crawling over the body
-  if (!noPow) { const fl = Math.floor(t * 20), n = Math.round((bk < 0 ? 1 + 6 * che : 3 + 3 * lit) * X);
+  if (!auraOK && !darkA) { ctx.save(); const dc = KD === 'force' ? '#cfd6e6' : '#b9ab90'; for (let i = 0; i < 18; i++) { const ph = (t * (.8 + .6 * rnd(i + 50)) + rnd(i + 51)) % 1, sd = rnd(i + 52) - .5;
+      _puDust(FX + sd * 500 * (.4 + ph), GY - 20 - ph * 160 * (1 + che), 50 + 90 * ph, dc, Math.sin(ph * Math.PI) * (.1 + .22 * che)); } ctx.restore(); }
+  // lightning crawling over the body (energy users and lightning users only)
+  if (KD === 'ki' || darkA || ST.zap) { const fl = Math.floor(t * 20), n = Math.round((bk < 0 ? 1 + 6 * che : 3 + 3 * lit) * X);
     for (let i = 0; i < n; i++) { const sd = fl * 7 + i * 13, cx = FX + (rnd(sd) - .5) * 320, cy = cyB + (rnd(sd + 1) - .5) * 700, a = rnd(sd + 2) * 6.2832, l = 90 + 160 * rnd(sd + 3);
-      _siArc(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, i % 2 ? '#ffffff' : _siLite(col, .3), 3 + 2 * X, sd); } }
+      _siArc(cx, cy, cx + Math.cos(a) * l, cy + Math.sin(a) * l, darkA ? (i % 2 ? '#ff2438' : '#ff7a8a') : i % 2 ? '#ffffff' : (KD === 'force' ? '#a9d4ff' : _siLite(col, .3)), 3 + 2 * X, sd); } }
   rocks.filter(r => r[5] >= .55).forEach(r => _puRock(r[0], r[1], r[2], r[3], col, r[4]));
+  if (KD === 'force') { snapCanvas(); const rk = bk >= 0 ? bk : -1;
+    for (let i = 0; i < 3; i++) { const ph = (tau * .9 + i / 3) % 1; lensRing(FX, cyB, 120 + 600 * ph, 26, (1 - ph) * che * .9, 1.05); }
+    if (rk >= 0) { const q = seg(rk, 0, .9); lensRing(FX, cyB, 100 + 1100 * eOut(q), 70 * (1 - q) + 10, 1 - q, 1.12); if (L2) lensRing(FX, cyB, 60 + 800 * eOut(seg(rk, .1, .9)), 40, 1 - q, 1.1); } }
   // burst: shockwave rings, dust wall, flash rays
   if (bk >= 0) {
     const k1 = seg(bk, 0, .7), k2 = seg(bk, .12, .9);
     _siRing(FX, GY, 80 + 1500 * eOut(k1), 36 * (1 - k1) + 2, '#ffffff', 1 - k1, .22); _siRing(FX, GY, 60 + 1100 * eOut(k1), 18 * (1 - k1) + 2, col, 1 - k1, .22);
     _siRing(FX, cyB, 100 + 1300 * eOut(k1), 50 * (1 - k1) + 2, '#ffffff', (1 - k1) * .9); if (L2) _siRing(FX, cyB, 60 + 1100 * eOut(k2), 30 * (1 - k2) + 2, col, 1 - k2);
-    _siRays(FX, cyB, 30, 120, 1700, '#ffffff', .45 * lit * X, t * .3, 17, .02);
+    if (ST.light || darkA) _siRays(FX, cyB, 30, 120, 1700, darkA ? col : '#ffffff', .45 * lit * X * (KD === 'intense' ? .7 : 1), t * .3, 17, .02);
     { const dk = seg(bk, 0, 1.05), dc = noPow ? '#b9ad96' : _siMix(col, '#c9c2d6', .6); for (let i = 0; i < 22; i++) { const a = (i / 22) * 6.2832 + rnd(i) * .2, d = (150 + 1000 * eOut(dk)) * (.8 + .3 * rnd(i + 1)); _puDust(FX + Math.cos(a) * d, GY - 40 + Math.sin(a) * d * .22 - 60 * dk, 90 + 160 * dk, dc, .38 * (1 - dk)); } }
     if (L2) speedLines(t, FX, cyB, .55 * lit, '#ffffff');
   }
-  _siSparks(t, 50, _siLite(col, .3), 0, W, 0, 1700, 260 + 400 * lit, 33, 5, .4 + .6 * che);
+  _siSparks(t, noPow ? 20 : 50, noPow ? '#d8c9a8' : _siLite(col, .3), 0, W, 0, 1700, 260 + 400 * lit, 33, 5, (.4 + .6 * che) * (KD === 'force' ? .5 : 1));
   ctx.restore();
   // impact frames + flash at the burst; the level-2 winner gets the longest, whitest burst
   if (bk >= 0 && bk < .05) impactFrameFX(L2 ? 'neg' : 'inv', FX, cyB, col, 2.4, Math.floor(bk * 60), 13);
-  if (bk >= .05 && bk < .25) flash((L2 ? 1 : .8) * (1 - (bk - .05) / .2), L2 && win ? '#ffffff' : _siLite(col, .7));
+  if (bk >= .05 && bk < .25) flash((L2 ? 1 : .8) * (1 - (bk - .05) / .2) * (noPow ? .6 : 1), darkA ? '#2a0008' : L2 && win ? '#ffffff' : _siLite(col, .7));
   if (tau < .12) flash(.9 * (1 - tau / .12));
   // transformation name
   const words = (pu.name || 'POWER UP').split(' '); let lines = [words.join(' ')];
@@ -542,13 +581,13 @@ function scenePowerUp(pu, k, gt) {
     ctx.save(); ctx.translate(shakeN(t, 2) * shk * .6, shakeN(t, 5) * shk * .6);
     const big = L2 ? 182 : 150, sc = nk < 1 ? lerp(1.22, 1, eIn(nk)) : 1 + .05 * Math.exp(-(bk - .16) * 10) * Math.sin((bk - .16) * 46), drift = 1 + .03 * seg(bk, .16, 1.05), PEAK = 1.26;
     const y0 = 430 - (lines.length - 1) * big * .5;
-    _siStreak(480, y0 + (lines.length - 1) * big * .5, 1300 * eOut(nk), L2 ? 34 : 24, col, 1 - seg(bk, .4, 1.0));
+    _siStreak(480, y0 + (lines.length - 1) * big * .5, 1300 * eOut(nk), L2 ? 34 : 24, ST.ui, 1 - seg(bk, .4, 1.0));
     // tag: who is transforming
     if (nk < 1) _siRays(480, y0 + (lines.length - 1) * big * .5, 18, 40, 700, '#ffffff', .6 * (1 - nk), bk * 3, 4, .03);
-    const tg = F0.short, tw = measure(tg, 44, 'Bebas Neue') + 50; ctx.save(); ctx.globalAlpha = clamp(nk * 3); ctx.translate(480, y0 - big * .98); ctx.transform(1, 0, -.25, 1, 0, 0); ctx.fillStyle = '#07060f'; ctx.fillRect(-tw / 2 - 6, -30, tw + 12, 60); ctx.fillStyle = col; ctx.fillRect(-tw / 2, -24, tw, 48); ctx.restore();
+    const tg = F0.short, tw = measure(tg, 44, 'Bebas Neue') + 50; ctx.save(); ctx.globalAlpha = clamp(nk * 3); ctx.translate(480, y0 - big * .98); ctx.transform(1, 0, -.25, 1, 0, 0); ctx.fillStyle = '#07060f'; ctx.fillRect(-tw / 2 - 6, -30, tw + 12, 60); ctx.fillStyle = ST.ui; ctx.fillRect(-tw / 2, -24, tw, 48); ctx.restore();
     txt(tg, 480, y0 - big * .98 + 2, 44, '#07060f', { font: 'Bebas Neue', alpha: clamp(nk * 3) });
-    lines.forEach((ln, i) => { const size = Math.min(big, ((900 - 60) / PEAK - 28) / (measure(ln, big) / big + .2)); /* skew + rot + chroma + peak slam scale stay inside x 60–900 */ _siTitle(ln, 480, y0 + i * big * 1.0, size, col, { skew: -.16, rot: -.04, scale: sc * drift, alpha: clamp(nk * 4), chroma: 12 * (1 - seg(bk, .12, .6)), glow: col, extrude: L2 ? 14 : 10 }); });
-    if (L2) { const lk = seg(bk, .25, .4); if (lk > 0) txt(win ? 'LIMIT BREAK' : 'FULL POWER', 480, y0 + (lines.length - .35) * big + 40, 60, '#ffe14a', { font: 'Anton', stroke: 10, skew: -.16, alpha: lk, scale: lerp(1.6, 1, eOut(lk)), glow: col }); }
+    lines.forEach((ln, i) => { const size = Math.min(big, ((900 - 60) / PEAK - 28) / (measure(ln, big) / big + .2)); /* skew + rot + chroma + peak slam scale stay inside x 60–900 */ _siTitle(ln, 480, y0 + i * big * 1.0, size, ST.ui, { skew: -.16, rot: -.04, scale: sc * drift, alpha: clamp(nk * 4), chroma: 12 * (1 - seg(bk, .12, .6)), glow: ST.ui, extrude: L2 ? 14 : 10 }); });
+    if (L2) { const lk = seg(bk, .25, .4); if (lk > 0) txt(win ? 'LIMIT BREAK' : 'FULL POWER', 480, y0 + (lines.length - .35) * big + 40, 60, '#ffe14a', { font: 'Anton', stroke: 10, skew: -.16, alpha: lk, scale: lerp(1.6, 1, eOut(lk)), glow: ST.ui }); }
     ctx.restore();
   });
   if (pu.line) _siCaptions([[pu.line, .1, D - .1]], tau);
