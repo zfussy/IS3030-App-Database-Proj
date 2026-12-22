@@ -1465,7 +1465,7 @@ function sceneFight(t, gt) {
       const ch = seg(t, 13.5, 17.3); if (glowsUp(wS, m)) glow(st[wS].x, st[wS].y - 220, 120 + 200 * ch, hexA(m.color, .5), m.color, .8);
       if (CANON_ON && m.clear && t >= 17.4) clearFX(m, [st[wS].x, st[wS].y - 220], tgt, seg(t, 17.4, 18.1), gt, 1.6);
       if (t >= 17.3) { hLines(gt, .7, m.color); for (let i = 1; i <= 4; i++) DF(wS, Wf, lerp(base[wS][0], st[wS].x, 1 - i * .18), st[wS].y, 1.7, wS === 'a' ? 1 : -1, POSE.punch, { silhouette: m.color, alpha: .35 - i * .07 }); }
-      if (t >= 17.6 && m.kind === 'rush') attackFX({ kind: 'rush', color: m.color }, P(wS), tgt, 1, gt, 1.5);
+      if (t >= 17.6 && m.kind === 'rush') attackFX({ kind: 'rush', color: m.color, name: m.name, by: (wS === 'a' ? A : B).id }, P(wS), tgt, 1, gt, 1.5);
       if (t >= 17.6 && m.kind === 'slash') { ctx.save(); ctx.strokeStyle = '#fff'; ctx.shadowColor = m.color; ctx.shadowBlur = 50; ctx.lineWidth = 30 * (1 - seg(t, 17.6, 18.1)); ctx.beginPath(); ctx.moveTo(tgt[0] - 500, tgt[1] + 300); ctx.lineTo(tgt[0] + 500, tgt[1] - 300); ctx.stroke(); ctx.restore(); }
     } else if (m.kind === 'missiles') {
       if (t >= 16.6) attackFX(m, P(wS), tgt, seg(t, 16.6, 18.0), gt, 1.6);
