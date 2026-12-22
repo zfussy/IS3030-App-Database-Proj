@@ -91,6 +91,13 @@
         "034-goku-vs-luffy"
       ],
       "version": "v9 (all-60 QA pass: canon power-up styles, bespoke attack FX)"
+    },
+    {
+      "date": "2026-12-22",
+      "videos": [
+        "023-doommcu-vs-luffy"
+      ],
+      "version": "v9 (all-60 QA pass)"
     }
   ]
 }

@@ -68,4 +68,4 @@ Account: 0 followers · 3 public videos · 7 total likes · 4 profile views. One
 v4 vs v1: the cold open holds more viewers in the first seconds (76% vs 67% at 1s, 52% vs 46% at 3s), and gets the best average watch (9.9s) and the most likes (4).
 It then drops harder at 4–5s (23% vs 32%). In v4 that's where the cold open ended and the slow power-scaling intro began, which v9 has since removed (it now cuts straight to the character select and then the fight).
 Decision: one video, about 100 views, isn't enough to change anything, so no engine change today. v9 already fixes the 5s drop. Check the next v9 videos for whether retention holds past 5s.
-Delivered: 001-ironman-vs-naruto (v9 flagship), 034-goku-vs-luffy (v9), 035-doommcu-vs-luffy (v9). The user asked for one polished video at a time and 2–3 a day.
+Delivered: 001-ironman-vs-naruto (v9 flagship), 034-goku-vs-luffy (v9), 023-doommcu-vs-luffy (v9). The user asked for one polished video at a time and 2–3 a day.
