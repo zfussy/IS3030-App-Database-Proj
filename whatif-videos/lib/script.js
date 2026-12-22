@@ -18,6 +18,19 @@ const FS = 1.35;                       // fight pacing: 1 beat-unit = 1.35 s
 const FIGHT0 = 15, FIGHT_LEN = 22 * FS, VERDICT0 = FIGHT0 + FIGHT_LEN;
 const TL = { hook: [0, 3.5], versions: [3.5, 7], stats: [7, 11.5], faceoff: [11.5, FIGHT0], fight: [FIGHT0, VERDICT0], verdict: [VERDICT0, VERDICT0 + 6.6], fs: FS, end: VERDICT0 + 6.6, coldOpen: true, verdictShort: true, story: true };
 const FT = x => FIGHT0 + x * FS;        // fight beat-unit → timeline seconds
+// v9 timeline (TikTok Creator Rewards only pays on videos of 1 minute+; our data: 57% leave by second 3):
+// cold open = the biggest attack (0–3s) → character select → VS → fight with 4 power-up interludes → short verdict
+const PU_DUR = 3.5;
+function tl9(W, L, wSide) {
+  const lSide = wSide === 'a' ? 'b' : 'a', pw = (F, i) => ((F.anim || {}).powerups || ['POWERING UP', 'FULL POWER'])[i];
+  const pu = [ { at: 0, side: lSide, level: 1, name: pw(L, 0), dur: PU_DUR }, { at: 3.9, side: wSide, level: 1, name: pw(W, 0), dur: PU_DUR },
+    { at: 7.9, side: lSide, level: 2, name: pw(L, 1), dur: PU_DUR }, { at: 12.9, side: wSide, level: 2, name: pw(W, 1), dur: PU_DUR } ];
+  const F0 = 12, FE = F0 + 22 * FS + pu.length * PU_DUR, V = 6.6;
+  return { v9: true, hook: [0, 3], select: [3, 9.5], vs: [9.5, F0], versions: [3, 6.25], stats: [6.25, 9.5], faceoff: [9.5, F0],
+    fight: [F0, FE], verdict: [FE, FE + V], fs: FS, pu, end: FE + V, verdictShort: true, story: true };
+}
+// fight beat-unit → timeline seconds on a v9 timeline (interludes that start at or before x shift it)
+const FT9 = (tl, x) => tl.fight[0] + x * tl.fs + tl.pu.filter(p => p.at <= x + 1e-9).length * PU_DUR;
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 const star = s => s.split(' ').map(w => `*${w}*`).join(' '); // highlight every word of a name
 
@@ -167,13 +180,17 @@ function buildSpec(a, b, episode = 1) {
       : pick(r, [`They size each other up. Then... silence.`, `The air goes still. Who blinks first?`]);
   const ctas = ['WHO SHOULD FIGHT NEXT?', 'COMMENT THE NEXT MATCHUP', 'AGREE? COMMENT BELOW', 'DROP YOUR NEXT MATCHUP'];
 
+  // character-select grid: 12 fighters (the two picks + 10 others, deterministic per matchup), select = their grid slots
+  const others = S.getRoster().filter(c => c.id !== a.id && c.id !== b.id).map(c => [rng(a.id + b.id + c.id)(), c]).sort((x, y) => x[0] - y[0]).slice(0, 10).map(x => x[1]);
+  const grid = others.slice(); const ia = Math.floor(r() * 12); grid.splice(ia, 0, a); let ib = Math.floor(r() * 11); if (ib >= ia) ib++; grid.splice(ib, 0, b);
+  const roster = grid.slice(0, 12).map(pub), select = { a: roster.findIndex(c => c.id === a.id), b: roster.findIndex(c => c.id === b.id) };
   const spec = {
     id: `${a.id}-vs-${b.id}`, episode,
     hook, tagline: 'POWER-SCALED · VERSIONS STATED · NO BIAS',
     rules: 'Random encounter · No prep · Fight to KO',
     disclaimer: 'Fan-made power-scaling analysis. Not affiliated with any rights holder.',
     a: pub(a), b: pub(b), winner: wSide, verdictInfo: v,
-    tl: TL, stats, winsW, paper, faceoff: faceoffLines[0].text, faceoffLines, fight, story, arena: SC.arena, epilogue,
+    tl: tl9(W, L, wSide), roster, select, stats, winsW, paper, faceoff: faceoffLines[0].text, faceoffLines, fight, story, arena: SC.arena, epilogue,
     verdict: { odds: v.odds, reasons: shortReasons, flip, cta: pick(r, ctas) },
   };
   spec.cues = cues(spec);

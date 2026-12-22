@@ -102,6 +102,25 @@ const MOVES = {
   kaido: ['twoHandOverhead>smashDown groundWave w2 crater +lunge +leap', 'breath>breathOut cone w1.8 burn', 'breath>breathOut beam w2.2 blast'],
 };
 
+// POWER-UPS: the escalation stages the story builds through: [first power-up, full power]
+const POWERUPS = {
+  naruto: ['SAGE MODE', 'BARYON MODE'], sasuke: ['SHARINGAN', 'RINNEGAN SUSANO\'O'], kakashi: ['SHARINGAN', 'PERFECT SUSANO\'O'], goku: ['SUPER SAIYAN BLUE', 'ULTRA INSTINCT'],
+  vegeta: ['SUPER SAIYAN BLUE', 'ULTRA EGO'], saitama: ['A LITTLE SERIOUS', 'SERIOUS MODE'], luffy: ['GEAR FOURTH', 'GEAR FIFTH'], gojo: ['SIX EYES', 'UNLIMITED VOID'],
+  tanjiro: ['DEMON SLAYER MARK', 'SUN BREATHING'], allmight: ['ONE FOR ALL: 50%', 'ONE FOR ALL: 100%'], superman: ['SOLAR CHARGE', 'NO MORE HOLDING BACK'], batman: ['PREP TIME', 'HELLBAT ARMOR'],
+  wonderwoman: ['BRACELETS OFF', 'GODKILLER UNLEASHED'], flash: ['SPEED FORCE', 'INFINITE MASS'], darkseid: ['OMEGA FORCE', 'TRUE FORM'], greenlantern: ['FULL CHARGE', 'WILLPOWER UNLEASHED'],
+  joker: ['NO RULES', 'ONE BAD DAY'], ironman: ['MARK 85', 'NANO OVERDRIVE'], spiderman: ['SPIDER-SENSE', 'NO MORE PULLING PUNCHES'], thor: ['GOD OF THUNDER', 'BIFROST POWER'],
+  hulk: ['ANGRIER', 'WORLDBREAKER'], thanos: ['FOUR STONES', 'ALL SIX STONES'], strange: ['EYE OF AGAMOTTO', 'SORCERER SUPREME'], wanda: ['CHAOS MAGIC', 'THE SCARLET WITCH'],
+  cap: ['SUPER-SOLDIER', 'WORTHY'], wolverine: ['ADAMANTIUM', 'BERSERKER RAGE'], deadpool: ['FOURTH WALL', 'MAXIMUM EFFORT'], blackpanther: ['KINETIC CHARGE', 'HEART-SHAPED HERB'],
+  silversurfer: ['POWER COSMIC', 'FULL POWER COSMIC'], vader: ['THE DARK SIDE', 'PURE RAGE'], yoda: ['THE FORCE', 'GRAND MASTER'], sidious: ['THE DARK SIDE', 'UNLIMITED POWER'],
+  obiwan: ['SORESU STANCE', 'THE HIGH GROUND'], luke: ['THE FORCE', 'JEDI MASTER'], mando: ['BESKAR ARMOR', 'THE DARKSABER'], jinwoo: ['SHADOW EXTRACTION', 'SHADOW MONARCH'],
+  levi: ['ODM GEAR', 'ACKERMAN AWAKENING'], sukuna: ['FIFTEEN FINGERS', 'TRUE FORM'], frieren: ['MANA UNSUPPRESSED', 'FULL MANA'], itachi: ['MANGEKYO SHARINGAN', 'SUSANO\'O'],
+  madara: ['PERFECT SUSANO\'O', 'TEN-TAILS JINCHURIKI'], zoro: ['THREE-SWORD STYLE', 'KING OF HELL'], denji: ['CHAINSAW MAN', 'TRUE CHAINSAW MAN'], ichigo: ['BANKAI', 'FINAL GETSUGA'],
+  yhwach: ['THE ALMIGHTY', 'SOUL KING POWER'], garou: ['MONSTER MODE', 'COSMIC FEAR'], doom: ['SORCERY', 'GOD EMPEROR'], loki: ['ILLUSIONS', 'GOD OF STORIES'],
+  venom: ['SYMBIOTE SURGE', 'KING IN BLACK'], magneto: ['MAGNETIC FIELD', 'OMEGA LEVEL'], supergirl: ['SOLAR CHARGE', 'NO MORE HOLDING BACK'], harley: ['UNHINGED', 'COMPLETELY UNHINGED'],
+  doomsday: ['ADAPTATION', 'ULTIMATE DOOMSDAY'], grogu: ['THE FORCE', 'THE FORCE (ANGRY)'], mace: ['VAAPAD', 'SHATTERPOINT'], ahsoka: ['THE FORCE', 'WHITE BLADES'],
+  maul: ['THE DARK SIDE', 'PURE HATRED'], doommcu: ['SORCERY + SCIENCE', 'GOD EMPEROR'], shanks: ['OBSERVATION HAKI', 'CONQUEROR\'S HAKI'], kaido: ['HYBRID FORM', 'DRAGON FORM'],
+};
+
 const FORMS = ['beam', 'sphere', 'shuriken', 'volley', 'bolt', 'cone', 'crescent', 'xslash', 'barrage', 'stretch', 'giantFist', 'thrown', 'swarm', 'rain', 'tendril', 'push', 'vortex', 'groundWave', 'ignite', 'summon', 'domain'];
 const PATHS = ['straight', 'arc', 'spiral', 'homing', 'sky', 'ground'];
 const IMPACTS = ['blast', 'cut', 'burn', 'freeze', 'shock', 'crush', 'crater', 'pierce', 'bind', 'drain', 'erase', 'seal', 'drill'];
@@ -123,7 +142,7 @@ const SLOTS = ['open', 'big', 'ult'];
 function attach(chars) {
   for (const c of chars) {
     const f = FIGHTERS[c.id], m = MOVES[c.id];
-    if (f) c.anim = { style: f[0], travel: f[1], stance: f[2] };
+    if (f) c.anim = { style: f[0], travel: f[1], stance: f[2], powerups: POWERUPS[c.id] || ['POWERING UP', 'FULL POWER'] };
     if (m) SLOTS.forEach((s, i) => { if (c.moves[s] && m[i]) c.moves[s].design = parse(m[i]); });
   }
   return chars;
@@ -133,6 +152,7 @@ function problems(chars) {
   const out = [];
   for (const c of chars) {
     if (!FIGHTERS[c.id]) out.push(`${c.id}: no fighter attributes`);
+    if (!POWERUPS[c.id]) out.push(`${c.id}: no power-up stages`);
     if (!MOVES[c.id]) { out.push(`${c.id}: no attack designs`); continue; }
     MOVES[c.id].forEach((str, i) => { const d = parse(str), at = `${c.id}.${SLOTS[i]}`;
       if (!POSES.includes(d.wind) || !POSES.includes(d.rel)) out.push(`${at}: unknown pose ${d.wind}>${d.rel}`);
@@ -142,4 +162,4 @@ function problems(chars) {
   for (const id of Object.keys(MOVES)) if (!chars.some(c => c.id === id)) out.push(`${id}: designs for a fighter that does not exist`);
   return out;
 }
-module.exports = { FIGHTERS, MOVES, FORMS, PATHS, IMPACTS, POSES, parse, attach, problems };
+module.exports = { FIGHTERS, MOVES, POWERUPS, FORMS, PATHS, IMPACTS, POSES, parse, attach, problems };

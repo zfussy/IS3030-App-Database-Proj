@@ -62,7 +62,10 @@ function rawDiff(a, b) {
 // transitive by construction. A counter still flips a fight when that agrees
 // with the order; when it doesn't, the fight is shown as close (6/10).
 let RANK = null;
+let ROSTER_ALL = [];
+const getRoster = () => ROSTER_ALL;
 function setRoster(chars) {
+  ROSTER_ALL = chars;
   const wins = new Map(chars.map(c => [c.id, 0]));
   for (const a of chars) for (const b of chars) if (a !== b && rawDiff(a, b).d > 0) wins.set(a.id, wins.get(a.id) + 1);
   const order = [...chars].sort((x, y) => (wins.get(y.id) - wins.get(x.id)) || (baseScore(y) - baseScore(x)) || (x.id < y.id ? -1 : 1));
@@ -94,4 +97,4 @@ function decide(a, b) {
   };
 }
 
-module.exports = { setRoster, AP_TIERS, SPEED_TIERS, apLabel, speedLabel, baseScore, decide, counterBonus, WEIGHTS };
+module.exports = { setRoster, getRoster, AP_TIERS, SPEED_TIERS, apLabel, speedLabel, baseScore, decide, counterBonus, WEIGHTS };
