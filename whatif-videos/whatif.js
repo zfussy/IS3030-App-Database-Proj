@@ -39,6 +39,23 @@ function makeSpec(a, b, record = true) {
   return spec;
 }
 
+// export check (as claude-shorts validates every clip): playable H.264 1080x1920 at the render fps, audio present and not
+// silent, loudness at the -14 LUFS platform level, duration within Shorts/TikTok limits. Throws so a bad file is never sent.
+function validateExport(file, fps) {
+  const pr = JSON.parse(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=codec_type,codec_name,width,height,r_frame_rate,profile:format=duration', '-of', 'json', file]).toString());
+  const v = pr.streams.find(x => x.codec_type === 'video'), a = pr.streams.find(x => x.codec_type === 'audio'), dur = +pr.format.duration, bad = [];
+  if (!v || v.codec_name !== 'h264') bad.push('video is not H.264');
+  if (v && (v.width !== 1080 || v.height !== 1920)) bad.push(`size ${v && v.width}x${v && v.height}`);
+  if (v && eval(v.r_frame_rate) !== fps) bad.push(`fps ${v.r_frame_rate}`);
+  if (!a) bad.push('no audio');
+  if (!(dur >= 3 && dur <= 90)) bad.push(`duration ${dur}s`);
+  const lo = require('child_process').spawnSync('ffmpeg', ['-hide_banner', '-i', file, '-vn', '-af', 'ebur128', '-f', 'null', '-'], { encoding: 'utf8' }).stderr;
+  const I = +((lo.match(/I:\s+(-?[\d.]+) LUFS/g) || []).pop() || 'I: -99 LUFS').match(/-?[\d.]+/)[0];
+  if (!(I > -15.5 && I < -12.5)) bad.push(`loudness ${I} LUFS (want -14)`);
+  console.log(`  export check: ${v && v.width}x${v && v.height} ${v && v.r_frame_rate}fps ${v && v.profile} · ${dur.toFixed(1)}s · ${I} LUFS ${bad.length ? '✘ ' + bad.join('; ') : '✔'}`);
+  if (bad.length) throw new Error('export check failed: ' + bad.join('; '));
+}
+
 async function render(spec, opts = {}) {
   const fps = opts.fps || 60;   // 60fps: smoother motion on phones (TikTok plays 60fps uploads)
   const { chromium } = require('playwright');
@@ -70,7 +87,8 @@ async function render(spec, opts = {}) {
       if (miss.length) throw new Error('engine incomplete, missing: ' + miss.join(', ') + ' (run node whatif.js check)'); };
     await open();
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-',
-      '-c:v', 'libx264', '-preset', 'faster', '-crf', '20', '-pix_fmt', 'yuv420p', '-threads', '1', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
+      '-c:v', 'libx264', '-preset', 'slow', '-crf', '18', '-profile:v', 'high', '-level', '4.2', '-pix_fmt', 'yuv420p',   // TikTok/Shorts upload quality (claude-shorts export table)
+      '-threads', '1', seg], { stdio: ['pipe', 'inherit', 'inherit'] });
     for (let i = from; i < to; i += BATCH) {
       const ts = []; for (let k = i; k < Math.min(to, i + BATCH); k++) ts.push(k / fps);
       if (used >= RECYCLE) await open();
@@ -92,6 +110,7 @@ async function render(spec, opts = {}) {
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', list, '-i', audio, '-map', '0:v', '-map', '1:a', '-c:v', 'copy',
     '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', final]);
   for (const f of [...segFiles.filter(Boolean), list, audio]) fs.rmSync(f, { force: true });
+  validateExport(final, fps);
   fs.writeFileSync(base + '.txt', spec.post + '\n');
   fs.writeFileSync(base + '.hash', opts.hash || '');
   console.log(`\r  ✔ ${final}  (${((Date.now() - t0) / 1000).toFixed(0)}s video)                `);

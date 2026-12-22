@@ -256,3 +256,12 @@ Learned from the reference videos, measured with FFmpeg rather than guessed:
   hits pan left/right, short room reverb on SFX, hall on music; sidechain duck with 10 ms attack / 350 ms release;
   mastered by two-pass loudnorm to **−14 LUFS, −1 dBTP** (TikTok/Shorts level) instead of tanh saturation.
   Result on 036: spectrum within ~2 dB of the references in every band; speech-recognition word errors 14.0% → 11.4%.
+
+## Fighter-aware arenas + claude-shorts ideas (v9.5)
+- **Anchors for swingers** (`ANCHOR_GEAR` in engine.html): Levi (ODM gear), Spider-Man (webs) and Batman (grapnel) need something to hook.
+  Any arena they fight in grows tall structures lining the fight path, styled to the arena (lit towers in the cities, ice spires on the
+  frozen peak, rock pillars in the dunes, monoliths elsewhere). They get full aerial range, swing arcs on scene changes, and visible cables:
+  twin ODM hooks with gas puffs, a web line with a splat, or a grapnel line, re-firing every 0.6 s to the nearest anchors ahead.
+- From [claude-shorts](https://github.com/AgriciDaniel/claude-shorts): **word-synced captions** (faster-whisper word timestamps per
+  narration line, aligned to the script; each word lights up as it is said) with its "Bounce" pop (70% → 120% → 100%);
+  **export settings** (H.264 High 4.2, CRF 18, slow) and an **export check** after every render (1080x1920, fps, audio, 3–90 s, −14 LUFS).

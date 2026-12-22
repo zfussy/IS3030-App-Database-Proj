@@ -652,6 +652,27 @@
       else if (kind === 'spires') { const sp = new T3.Mesh(new T3.ConeGeometry(w * .6, h, 5), toon(T.bld)); sp.rotation.x = Math.PI; sp.position.y = 18 + 30 * rand(i + 58) + h / 2; g.add(sp); const top = box(w * 1.1, w * .35, w * 1.1, toon(T.ridge1), .4); top.position.y = sp.position.y + h / 2; g.add(top); g.userData.bob = rand(i + 59) * 6; }
       else { const n = 2 + Math.floor(rand(i + 60) * 3); for (let k = 0; k < n; k++) { const ice = new T3.Mesh(new T3.ConeGeometry(w * (.25 + .2 * rand(i + k)), h * (.5 + .5 * rand(i + k + 9)), 4), toon('#bfe6ff', { emissive: new T3.Color('#2a6a9a'), emissiveIntensity: .4 })); ice.position.set((rand(i + k + 3) - .5) * w, h * .3, (rand(i + k + 4) - .5) * w); ice.rotation.set((rand(i + k + 5) - .5) * .5, 0, (rand(i + k + 6) - .5) * .5); g.add(ice); } }
       g.rotation.y = rand(i + 61) * 6.28; place(g, x, z); g.userData.occR = w * .9 + 2; }
+    // GRAPPLE ANCHORS: when a fighter needs something to swing from (Levi's ODM gear, Spider-Man's webs, Batman's grapnel),
+    // tall structures line the fight path close enough to hook — styled to the arena (towers, rock spires, ice spires, monoliths)
+    WORLD.anchors = [];
+    if (T.anchors && path.length > 1) {
+      let acc = 0, side = 1;
+      for (let q = 1; q < path.length; q++) { const [x0, z0] = path[q - 1], [x1, z1] = path[q], dl = Math.hypot(x1 - x0, z1 - z0); acc += dl; if (acc < 7 && q !== 1) continue; acc = 0;
+        const ux = dl ? (x1 - x0) / dl : 1, uz = dl ? (z1 - z0) / dl : 0;
+        for (const sd of [side, -side]) { const i = q * 2 + (sd > 0 ? 0 : 1), off = 10 + 4 * rand(i + 700), x = x1 - uz * off * sd, z = z1 + ux * off * sd;
+          const w = 6 + 3 * rand(i + 701), h = 30 + 22 * rand(i + 702), g = new T3.Group();
+          if (kind === 'city') { const win = canvasTex(64, (qq, S) => { qq.fillStyle = col(T.bld); qq.fillRect(0, 0, S, S); const [r0, g0, b0] = T.win || [255, 200, 120]; for (let y = 4; y < S; y += 10) for (let xx = 4; xx < S; xx += 9) if (hashN(xx + i, y) > .55) { qq.fillStyle = `rgba(${r0},${g0},${b0},${.5 + .5 * hashN(y, xx + i)})`; qq.fillRect(xx, y, 5, 6); } });
+            win.wrapS = win.wrapT = T3.RepeatWrapping; win.repeat.set(Math.round(w / 4), Math.round(h / 5));
+            const b = box(w, h, w, toon('#ffffff', { map: win, emissiveMap: win, emissive: new T3.Color('#ffffff'), emissiveIntensity: .5 }), .5); b.position.y = h / 2; g.add(b);
+            const ledge = box(w + 1.2, .8, w + 1.2, toon(T.bld), .3); ledge.position.y = h * .62; g.add(ledge); const roof = box(w + .8, 1, w + .8, toon(T.bld), .3); roof.position.y = h + .5; g.add(roof); }
+          else if (kind === 'ice') { const c = new T3.Mesh(new T3.ConeGeometry(w * .55, h * 1.15, 5), toon('#cfeaff', { emissive: new T3.Color('#2a6a9a'), emissiveIntensity: .35 })); c.position.y = h * .57; g.add(c); }
+          else if (kind === 'pillars') { const c = new T3.Mesh(new T3.CylinderGeometry(w * .4, w * .55, h, 7), toon(T.ridge1)); c.position.y = h / 2; g.add(c); const cap = box(w * 1.3, 1.6, w * 1.3, toon(T.bld), .4); cap.position.y = h + .8; g.add(cap); }
+          else { const c = box(w * .8, h, w * .8, toon(T.bld, { emissive: new T3.Color(`rgb(${T.haze})`), emissiveIntensity: .12 }), .4); c.position.y = h / 2; c.rotation.y = .3; g.add(c); }
+          g.rotation.y = Math.atan2(ux, uz); place(g, x, z); g.userData.occR = w * .8 + 1.5;
+          const gy = groundH(x, z), fx = x + uz * sd * (w / 2), fz = z - ux * sd * (w / 2);   // anchor points on the face toward the fight
+          for (const hk of [.45, .65, .85]) WORLD.anchors.push([fx, gy + h * hk, fz]); }
+        side = -side; }
+    }
     // rocks and debris scattered across the battlefield (scale cues near the fighters)
     for (let i = 0; i < 140; i++) { const a = rand(i + 300) * 6.2832, r = 7 + 70 * rand(i + 301), x = 15 + Math.cos(a) * r, z = 10 + Math.sin(a) * r; if (near(x, z, 6)) continue;
       const sz = .3 + 1.6 * Math.pow(rand(i + 302), 2), m = new T3.Mesh(new T3.DodecahedronGeometry(sz, 0), toon(i % 3 ? T.ridge2 : T.ridge1)); m.scale.y = .6 + .4 * rand(i + 303); m.rotation.set(rand(i + 304) * 3, rand(i + 305) * 3, 0); place(m, x, z, sz * .25); if (sz > .9) m.userData.occR = sz + .8; }
@@ -665,8 +686,8 @@
     if (!wrd) { wrd = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); wrd.setPixelRatio(1); wrd.setSize(Math.round(1080 * WRS), Math.round(1920 * WRS), false); }
     // one cached scene per location, so the fight can cut between battlefields without rebuilding
     const C = WORLD.cache || (WORLD.cache = {});
-    if (!C[key]) { wscene = new T3.Scene(); WORLD.spin = null; buildWorld(T, path); C[key] = { scene: wscene, props: WORLD.props, occ: WORLD.occ, spin: WORLD.spin }; }
-    if (WORLD.key !== key) { const c = C[key]; wscene = c.scene; WORLD.props = c.props; WORLD.occ = c.occ; WORLD.spin = c.spin; WORLD.key = key; }
+    if (!C[key]) { wscene = new T3.Scene(); WORLD.spin = null; buildWorld(T, path); C[key] = { scene: wscene, props: WORLD.props, occ: WORLD.occ, spin: WORLD.spin, anchors: WORLD.anchors }; }
+    if (WORLD.key !== key) { const c = C[key]; wscene = c.scene; WORLD.props = c.props; WORLD.occ = c.occ; WORLD.spin = c.spin; WORLD.anchors = c.anchors; WORLD.key = key; }
   }
   // camera: position, look-at point, roll, vertical fov (deg)
   function worldCam(pos, look, roll = 0, fov = 46) { wcam.fov = fov; wcam.updateProjectionMatrix(); wcam.position.set(pos[0], pos[1], pos[2]); wcam.up.set(0, 1, 0); wcam.lookAt(look[0], look[1], look[2]); WORLD.look = look; wcam.rotateZ(roll); wcam.updateMatrixWorld(true); }
@@ -684,7 +705,7 @@
     wrd.setClearColor(0x000000, 0); wrd.render(wscene, wcam);
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(wrd.domElement, 0, 0, 1080, 1920); ctx.restore();
   }
-  window.WORLD3D = { setup: worldSetup, cam: wcam, setCam: worldCam, project: worldProject, focal: focalPx, render: worldRender, groundH, RIG_M: 1.85 / 345 };
+  window.WORLD3D = { setup: worldSetup, cam: wcam, setCam: worldCam, project: worldProject, focal: focalPx, render: worldRender, anchors: () => WORLD.anchors || [], groundH, RIG_M: 1.85 / 345 };
   function clamp3(v, a, b) { return Math.max(a, Math.min(b, v)); }
   window.RIG3D = { draw, _models: () => models };
 })();

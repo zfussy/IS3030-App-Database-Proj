@@ -55,14 +55,24 @@ function wrap(s, size, maxW, font) {
 // TikTok-format subtitles: short pages (≤ 2 lines, ~5 words) inside TikTok's safe zone — clear of the top tabs,
 // the right-hand button column and the bottom caption/username area. Words pop in karaoke-style: the word being
 // said is green and bigger, *starred* words (names, moves) stay yellow.
-let NOCAP = false;
+let NOCAP = false, VIDEO_T = 0;
+// word-level sync: when the narrator is speaking this caption (timing.json lines carry faster-whisper word starts), word i
+// lights up when it is said; otherwise words are spread evenly over the caption's window
+const _wkey = s => s.replace(/\*/g, '').toLowerCase().split(/\s+/).filter(w => /[a-z0-9]/.test(w)).length;
+function voicedWords(s) {
+  const tm = SP && SP.timing; if (!tm || !tm.lines) return null; const n = _wkey(s);
+  for (const L of tm.lines) if (L.words && L.words.length === n && VIDEO_T >= L.T - .25 && VIDEO_T < L.T + L.dur + .6) return L.words.map(w => L.T + w);
+  return null;
+}
 const CAP_X = 470, CAP_W = 760, CAP_YMAX = 1300;   // safe zone: centre shifted left of the like/comment buttons
 function caption(s, t0, t1, t, y = 1250, who = null) {
   if (NOCAP) return;
   if (!inWin(t, t0, t1)) return;
   y = Math.min(y, CAP_YMAX);
   const font = 'Anton', words = s.split(' ').filter(Boolean), total = words.length;
-  const rev = Math.max(.35, (t1 - t0) * .82), shown = clamp(Math.floor(((t - t0) / rev) * total) + 1, 1, total), out = seg(t, t1 - .12, t1);
+  const rev = Math.max(.35, (t1 - t0) * .82), VW = voicedWords(s), out = seg(t, t1 - .12, t1);
+  const wordAt = i => VW && VW.length === total ? VW[i] - VIDEO_T + (t - t0) : i * rev / total;   // seconds after t0 that word i is said
+  let shown = 1; for (let i = 0; i < total; i++) if (t - t0 >= wordAt(i) - .02) shown = i + 1;
   // pages: break at sentence ends, or every 5 words / 2 lines
   let size = 78; const pages = []; let cur = [];
   words.forEach((w, i) => { cur.push(i); const ln = wrap(cur.map(j => words[j]).join(' ').replace(/\*/g, ''), size, CAP_W, font).length;
@@ -82,7 +92,7 @@ function caption(s, t0, t1, t, y = 1250, who = null) {
     ln.split(' ').forEach(w => {
       const hl = /\*/.test(w), clean = w.replace(/\*/g, ''), ww = measure(clean + ' ', size, font), act = wi === shown - 1;
       if (wi < shown) {
-        const pop = eBack(clamp(((t - t0) - wi * rev / total) / .14)), sc = lerp(.55, 1, pop) * (act ? 1.1 : 1);
+        const pk = clamp(((t - t0) - wordAt(wi)) / .16), pop = pk < .5 ? lerp(.7, 1.2, eOut(pk * 2)) : lerp(1.2, 1, eInOut(pk * 2 - 1)), sc = pop * (act ? 1.08 : 1);   // bounce: 70% → 120% → 100%
         ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(x + ww / 2, yy); ctx.scale(sc, sc);
         txt(clean, -measure(' ', size, font) / 2, 0, size, act ? '#8dff5a' : hl ? '#ffe14a' : '#ffffff', { stroke: 16, font }); ctx.restore();
       }
@@ -650,6 +660,9 @@ function arenaOf(k) {   // a different battlefield per segment, deterministic pe
 }
 const STOIC = ['levi', 'itachi', 'obiwan', 'yoda', 'frieren', 'zoro', 'madara'];   // no victory pose: they flick the blade clean and walk away
 const isStoic = F => CANON_ON && F && STOIC.includes(F.id);
+// fighters whose mobility needs something to hook: the arena grows tall structures beside the path and they swing between them
+const ANCHOR_GEAR = { levi: { col: '#d8dde6', gas: true }, spiderman: { col: '#f2f4f8', web: true }, batman: { col: '#2b2d33' } };
+const needsAnchors = F => CANON_ON && F && !!ANCHOR_GEAR[F.id];
 const WARM = ['naruto', 'luffy', 'goku', 'tanjiro', 'cap', 'spiderman', 'allmight', 'superman'];   // grin at the end (lib/script.js picks the matching line)
 const isWarm = F => CANON_ON && F && WARM.includes(F.id);
 const isSuper = F => !(CANON_ON && F.canon && F.canon.powers === false);    // no powers (Batman, Joker...) → human-height jumps
@@ -688,7 +701,7 @@ function fightPathRaw(t) {
 }
 function airOf(t) {   // anime altitude (metres) on top of normal flight: super-jumps, aerial exchanges, crash-downs
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', o = f.opener, c = f.counter, cT = oth(c.by), bg = f.big;
-  const Fx = { a: A, b: B }, air = { a: 0, b: 0 }, CLOSE = f.style === 'close', clash = f.clash, cap = sd => isSuper(Fx[sd]) ? 1 : .3, capX = Math.min(cap('a'), cap('b'));   // shared exchanges: both at the same height, or they swing at air
+  const Fx = { a: A, b: B }, air = { a: 0, b: 0 }, CLOSE = f.style === 'close', clash = f.clash, cap = sd => isSuper(Fx[sd]) || needsAnchors(Fx[sd]) ? 1 : .3, capX = Math.min(cap('a'), cap('b'));   // shared exchanges: both at the same height, or they swing at air
   const arc = (q0, q1, h) => h * Math.sin(seg(t, q0, q1) * Math.PI);
   if (MELEE_KINDS.includes(o.move.kind) || (o.move.design || {}).leap) air[o.by] += arc(.3, .9, 1.6) * cap(o.by);
   if ((f.ult.move.design || {}).leap && !Fx[wS].flies) air[wS] += arc(17.1, 17.75, 2.4) * cap(wS);                                    // leaping dash
@@ -704,6 +717,8 @@ function airOf(t) {   // anime altitude (metres) on top of normal flight: super-
     const up = eOut(seg(t, 9.25, 9.6)), dn = eIn(seg(t, 11.2, 11.75));
     ['a', 'b'].forEach(sd => { let h = 4.5 * up; blinkTimes().slice(7).forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * capX; });
   } else if (!(CLOSE && clash)) { const bd = bg.move.design; air[bg.by] += (Fx[bg.by].flies ? 1.5 : (!bd || bd.leap) ? arc(9.3, 10.3, 2.2) : 0) * cap(bg.by) * (t < 11.6 ? 1 : 0); }   // leaps to fire down
+  ['a', 'b'].forEach(sd => { if (!needsAnchors(Fx[sd]) || t >= 18) return;   // swing arcs between the anchor structures on every scene change
+    air[sd] += arc(7.85, 8.5, 5.5) + arc(12.3, 13.25, 7) + arc(2.55, 3.75, 4.5) + (sd === wS ? arc(16.9, 17.6, 4) : 0); });
   if (t >= 13 && t < 18 && !Fx[wS].flies && isSuper(Fx[wS])) air[wS] += 2.6 * eOut(seg(t, 13.1, 13.9)) * (1 - eInOut(seg(t, 17.15, 17.45))) * (CLOSE ? 1 - bump(t, 16.1, .4, .25, .45) : 1);   // rises to power up (a close fight drops him to parry the last swing)
   return air;
 }
@@ -1381,7 +1396,8 @@ function sceneFight(t, gt) {
     // ================= 3D BATTLEFIELD =================
     const SEG = segOf(t), AN = arenaOf(SEG), T = ARENAS[AN] || ARENAS.rift; ARENA_FX = T.fx; ARENA_CUR = AN;
     const MS = .0045, fpath = fightPath, PTH = []; for (let q = CUTS[SEG]; q < (CUTS[SEG + 1] || 22); q += .25) PTH.push(fpath(q).S);
-    WORLD3D.setup(SP.id + AN + SEG, T, PTH);
+    const TA = needsAnchors(A) || needsAnchors(B) ? { ...T, anchors: true } : T;
+    WORLD3D.setup(SP.id + AN + SEG, TA, PTH);
     const Pp = fpath(t), phi = Pp.phi, ex = Math.cos(phi), ez = Math.sin(phi), nx = -ez, nz = ex;
     const stageX0 = (st.a.x + st.b.x) / 2;
     // world position of a fighter (stage px → metres, plus travel lead, depth weaving and flight altitude)
@@ -1428,7 +1444,25 @@ function sceneFight(t, gt) {
     // sky backdrop (2D, turns with the camera), then the 3D world
     const camYaw = Math.atan2(cdx, cdz), hz = WORLD3D.project(Mx - cdx * 3000, Mg, Mz - cdz * 3000)[1];
     const sx0 = shakeN(gt, 0) * shake * .9, sy0 = shakeN(gt, 9) * shake * .9;
-    ctx.save(); ctx.translate(sx0, sy0); bgArena(gt, -camYaw * 900, { sky: true, dy: hz - 1272 }); WORLD3D.render(ctx, gt); ctx.restore();
+    ctx.save(); ctx.translate(sx0, sy0); bgArena(gt, -camYaw * 900, { sky: true, dy: hz - 1272 }); WORLD3D.render(ctx, gt);
+    // grapple cables: twin hooks (ODM) / web line / grapnel from the hip to the nearest anchors; they re-fire every 0.6 s while airborne
+    ['a', 'b'].forEach(sd => { const Fs = sd === 'a' ? A : B, G = ANCHOR_GEAR[Fs.id]; if (!CANON_ON || !G || t >= 18) return;
+      const Pw = sd === 'a' ? Pa : Pb, alt = Pw[1] - WORLD3D.groundH(Pw[0], Pw[2]); if (alt < 1.1) return;
+      const anc = WORLD3D.anchors(); if (!anc.length) return;
+      const tb = Math.floor(t / .6) * .6, kf = clamp((t - tb) / .07), Pq = fightPath(tb), dir = [Math.cos(Pq.phi), Math.sin(Pq.phi)];
+      const pick = sideSign => { let best = null, bd = 1e9; for (const A_ of anc) { const dx = A_[0] - Pw[0], dz = A_[2] - Pw[2], cr = dir[0] * dz - dir[1] * dx;
+          if (Math.sign(cr) !== sideSign || A_[1] < Pw[1] + 2) continue; const d = Math.hypot(dx, dz) - .4 * (dx * dir[0] + dz * dir[1]); if (d < bd) { bd = d; best = A_; } } return best; };
+      const hk = G.gas ? [pick(1), pick(-1)] : [pick(Math.floor(tb / .6) % 2 ? 1 : -1)], hip = WORLD3D.project(Pw[0], Pw[1] + .95, Pw[2]);
+      hk.forEach(A_ => { if (!A_) return; const e = WORLD3D.project(A_[0], A_[1], A_[2]); if (e[2] <= 0 || hip[2] <= 0) return;
+        const ex2 = hip[0] + (e[0] - hip[0]) * kf, ey2 = hip[1] + (e[1] - hip[1]) * kf;
+        ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(10,10,14,.85)'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(ex2, ey2); ctx.stroke();
+        ctx.strokeStyle = G.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(ex2, ey2); ctx.stroke();
+        if (kf >= 1 && t - tb < .16) { ctx.globalCompositeOperation = 'lighter'; glow(e[0], e[1], 26 * (1 - (t - tb) / .16) + 6, '#ffffff', '#ffd9a0', 1 - (t - tb) / .16); }   // hook bites into the wall
+        if (G.web && kf >= 1) { ctx.globalAlpha = .7; ctx.lineWidth = 1.4; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.28; ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(e[0] + Math.cos(a) * 14, e[1] + Math.sin(a) * 14); ctx.stroke(); } }
+        ctx.restore(); });
+      if (G.gas) { ctx.save(); for (let i = 0; i < 6; i++) { const k = ((t * 3 + i / 6) % 1); ctx.globalAlpha = .35 * (1 - k); ctx.fillStyle = '#f4f6fa'; ctx.beginPath(); ctx.arc(hip[0] - (sd === 'a' ? -1 : 1) * k * 60 + (rnd(i) - .5) * 20, hip[1] + 20 + k * 30, 6 + 22 * k, 0, 7); ctx.fill(); } ctx.restore(); }   // ODM gas puffs
+    });
+    ctx.restore();
     // local affine "stage" transform around the fighters, so 2D FX drawn in stage px land in the right place
     const WG = (x, y) => { const l2 = (x - 540) * MS + (Pp.lead.a + Pp.lead.b) / 2, d2 = (Pp.depth.a + Pp.depth.b) / 2; return [Pp.S[0] + ex * l2 + nx * d2, Mg + (1300 - y) * MS + (Pp.fly.a + Pp.fly.b) / 2, Pp.S[1] + ez * l2 + nz * d2]; };
     const O = WORLD3D.project(...WG(stageX0, 1300)), X = WORLD3D.project(...WG(stageX0 + 100, 1300)), Y = WORLD3D.project(...WG(stageX0, 1200));
@@ -1817,7 +1851,7 @@ function postFX(k = .5) {
 function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
   if (ctx.reset) ctx.reset(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
-  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null; FIGHT_T = null;
+  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null; FIGHT_T = null; VIDEO_T = T;
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();

@@ -112,9 +112,42 @@ def main():
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())
     timing = {'knots': [[round(a, 4), round(b, 4)] for a, b in knots], 'total': round(total, 3),
               'lines': [{'T': round(T0, 3), 'dur': round(len(c) / SR, 3), 'stretch': round(s, 3), 'text': l['text']} for (T0, c, s), l in zip(placed, lines)]}
+    word_times(timing['lines'], [c for _, c, _ in placed])
     json.dump(timing, open(os.path.join(outdir, 'timing.json'), 'w'), indent=1)
     slow = [x for x in timing['lines'] if x['stretch'] > 1.01]
     print(f'narration: {len(lines)} lines, video {base_len:.0f}s -> {total:.1f}s, {len(slow)} beats stretched (max x{max([1] + [x["stretch"] for x in slow]):.2f})')
+
+
+def word_times(tlines, clips):
+    """word-level caption sync (the claude-shorts approach): faster-whisper word timestamps for each voiced line, aligned to
+    the script's words so every caption word lights up exactly when the narrator says it. Unmatched words are interpolated."""
+    try:
+        import difflib, re
+        os.environ.setdefault('HF_HUB_DISABLE_XET', '1')
+        from faster_whisper import WhisperModel
+        m = WhisperModel('base.en', compute_type='int8')
+    except Exception as e:
+        print('word sync skipped:', e); return
+    norm = lambda w: re.sub(r'[^a-z0-9]', '', w.lower())
+    for L, c in zip(tlines, clips):
+        script = [w for w in L['text'].split() if norm(w)]
+        a = c.astype(np.float32); a16 = np.interp(np.arange(0, len(a), SR / 16000), np.arange(len(a)), a).astype(np.float32)
+        segs, _ = m.transcribe(a16, language='en', word_timestamps=True, beam_size=1, condition_on_previous_text=False)
+        hw = [(norm(w.word), w.start) for sg in segs for w in (sg.words or []) if norm(w.word)]
+        st = [None] * len(script)
+        sm = difflib.SequenceMatcher(a=[norm(w) for w in script], b=[h for h, _ in hw], autojunk=False)
+        for blk in sm.get_matching_blocks():
+            for k in range(blk.size): st[blk.a + k] = hw[blk.b + k][1]
+        if hw and len(hw) == len(script): st = [x if x is not None else hw[i][1] for i, x in enumerate(st)]
+        known = [(i, x) for i, x in enumerate(st) if x is not None]
+        if not known: continue
+        dur = len(c) / SR
+        if known[0][0] != 0: known = [(0, 0.0)] + known
+        if known[-1][0] != len(script) - 1: known = known + [(len(script) - 1 + .7, max(known[-1][1] + .2, dur - .25))]   # unmatched tail: spread to the end of the speech
+        xs, ys = zip(*known)
+        st = [round(float(np.interp(i, xs, ys)), 3) for i in range(len(script))]
+        for i in range(1, len(st)): st[i] = max(st[i], st[i - 1] + .04)   # monotonic
+        L['words'] = st
 
 
 if __name__ == '__main__':
