@@ -226,3 +226,20 @@ Red Roc is one flaming rubber punch; Saitama flips the ground (Serious Table Fli
 Wolverine has no Fastball Special without Colossus; Ichigo's finisher is Mugetsu; Zoro's is 103 Mercies Dragon Damnation; Yhwach fires Heilig Pfeil
 (Auswählen only works on Quincy); Kaido breathes fire and swings a spiked kanabo; Jin-Woo uses twin daggers. Black energy (Amaterasu, Mugetsu, Haki, shadows)
 is painted dark with a coloured rim instead of glowing white. New move fields: `held`, `count`, `fire`, `rim`.
+
+## Script ↔ picture sync (v9.3, 12-22)
+Every narration line must be visible on screen.
+- Fight beats follow the script: real props (`prop:pistols|grenade|batarang|popgun|glovegun` tokens in data/attacks.js), a dodge leaves an afterimage that takes the hit, combo counters, a face-to-face clash, a parry on the loser's last swing, and wounds that stay (blood, or scorch and sparks on armour/robots).
+- Power-ups act out their line (`data/acts.js`, all 120 lines): wink, neck crack, flame mark spreading, fire breath, eye/hair colour (Super Saiyan Blue, Ultra Instinct, Sharingan…), Susanoo, clones, shadow soldiers, runes, goo, stones, saber ignite, growth. Face lines get a push-in close-up.
+- Check tools: `node tools/storyboard.js <spec> out.jpg [from] [to]` (one row per narration line), `node tools/pusnap.js <spec> out.jpg [secs…]` (each power-up against its line), `node tools/actsweep.js out.jpg [tau]` (all 60 characters × 2 acts, reports errors).
+
+## Studio tools from the reference videos (12-22)
+| Tool | How it is used here |
+|---|---|
+| **FFmpeg** shot study | `node tools/shotstudy.js <video> <dir>`: finds every cut, writes a contact sheet, shots.json and pacing (shots per 10 s, median shot, fastest run). Your fight references: ~3.3–3.6 cuts/10 s; our 035 render: ~5.9 (impact frames count as cuts). |
+| **regl** (GPU) | `fx-gpu.js`: up to 120k particles per call, positioned in the vertex shader from a seed and time (deterministic): motion-blurred spark streaks on heavy hits and power-up bursts, an energy charge spiralling in, rising embers, flow-field streams. |
+| **Film styles in code** (the Lemo-Opuscar idea) | `fx-gpu.js → gpuGrade`: a GPU grade pass with one look per franchise: Marvel *blockbuster* (teal/orange), DC *comic* (inked contrast, Ben-Day dots), Star Wars *seventies* (warm stock, grain, halation), anime *shonen* (clean, saturated, halftone shadows), plus a drained *K.O.* look. Grain and vignette come from the shader. |
+| **GSAP** | `fx-kinetic.js → kineticTitle`: power-up names fly in letter by letter, bounce and land. Timelines are paused and `seek()`ed to the frame time, so renders stay deterministic. |
+| **Remotion** ideas | `spring()` uses the same damped-spring model as Remotion's, in seconds, for title landings. Motion-blurred sparks follow its motion-blur idea. Remotion itself (React) is not used: the engine is already a deterministic frame renderer, and its skills install from GitHub. |
+| **Synthesized SFX** (the cinema-plugin idea) | Already in place: `lib/sfx.py` makes every sound in code. |
+| Not used | **Blender MCP** needs a desktop Blender and doesn't fit the procedural three.js rig. **Stickman kit** and **Vox-style skill** are explainer formats, not fight animation. |

@@ -9,6 +9,8 @@
 <canvas id="c" width="1080" height="1920"></canvas>
 <script src="vendor/three.min.js"></script>
 <script src="rig3d.js"></script>
+<script src="vendor/gsap.min.js"></script>
+<script src="vendor/regl.min.js"></script>
 <script>
 // =====================================================================
 //  WHAT IF? generic engine. Draws any spec produced by lib/script.js.
@@ -1566,6 +1568,10 @@ function sceneFight(t, gt) {
     const [hx, hy] = hitAt(x), sp0 = STM.transformPoint(new DOMPoint(hx, hy)), sx = sp0.x, sy = sp0.y;
     const seq = ['inv', 'bw', 'red', 'inv', 'neg', 'bw', 'red', 'inv', 'bw', 'neg'];
     impactFrameFX(seq[(step + x.i) % seq.length], sx, sy, x.col, x.p, step, x.i * 13 + step); }
+  // GPU debris: tens of thousands of sparks thrown off every heavy hit, dragged and falling (regl)
+  if (GPU) for (const x of IMP) { const d = (tr - x.t) * fsF; if (x.p < 1.5 || d < 0 || d > 1.3) continue; const [hx, hy] = hitAt(x), q = STM.transformPoint(new DOMPoint(hx, hy));
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); GPU.particles('burst', q.x, q.y, d, { c1: x.col || '#ffd27a', c2: '#ffb347', scale: .3 + .18 * x.p, life: .45 + .12 * x.p, n: Math.min(.5, .12 * x.p), gain: .85 }); ctx.restore(); }
+  if (inWin(t, 18.3, 19.25)) GRADE = { look: 'ko', k: 1 };
   if (inWin(t, 18.28, 18.7)) flash(1 - seg(t, 18.28, 18.7));
   // anime: a white streak on every teleport, and a whip-smear + flash on each cut to a new location
   for (const tc of blinkTimes()) if (inWin(t, tc - .07, tc - .01)) hLines(gt, .45, '#ffffff');
@@ -1736,12 +1742,14 @@ function postFX(k = .5) {
 function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
   if (ctx.reset) ctx.reset(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
-  ARENA_FX = null; ARENA_CUR = null; LB = 0;
+  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null;
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();
+  const graded = GPU && GRADE !== false; if (graded) GPU.grade((GRADE && GRADE.look) || 'blockbuster', GRADE && GRADE.k !== undefined ? GRADE.k : .85, gt);   // film look (grain + vignette included)
   for (const fn of OVERLAY) { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.filter = 'none'; ctx.shadowBlur = 0; fn(); ctx.restore(); } OVERLAY = [];
   for (const [a] of TL) if (a > 0 && gt >= a && gt < a + .12) flash(.8 * (1 - (gt - a) / .12));
+  if (graded) return;
   const v = ctx.createRadialGradient(W / 2, H / 2, H * .3, W / 2, H / 2, H * .75); v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)'); ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
   for (let i = 0; i < 300; i++) { ctx.fillStyle = `rgba(255,255,255,${rnd(i + gt * 97) * .06})`; ctx.fillRect(rnd(i * 3 + gt * 13) * W, rnd(i * 7 + gt * 17) * H, 2, 2); }
 }
@@ -1761,6 +1769,8 @@ if (!/render=1/.test(location.search)) window.ready.then(() => {
 });
 </script>
 <script src="fx-attacks.js"></script>
+<script src="fx-gpu.js"></script>
+<script src="fx-kinetic.js"></script>
 <script src="data/acts.js"></script>
 <script src="scenes-intro.js"></script>
 </body>

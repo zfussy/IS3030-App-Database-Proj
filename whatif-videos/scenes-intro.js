@@ -632,6 +632,11 @@ function scenePowerUp(pu, k, gt) {
   const faceX = face && face.mark ? Object.assign({}, face, { markK: Math.round(seg(tau, (fa ? fa[0] : BT) , (fa ? fa[0] : BT) + .8) * 5) / 5 }) : face;   // the mark spreads, in 5 steps (cached textures)
   const neckTilt = ACT.pose === 'neck' ? .42 * (eOut(seg(tau, .7, .82)) - eOut(seg(tau, 1.25, 1.37)) * 2 + eOut(seg(tau, 1.8, 1.95))) : 0;   // crack left, crack right, back to centre
   const actO = { face: faceX, hairTint: ACT.hair ? [ACT.hair, bk >= 0 ? eOut(seg(bk, 0, .15)) : 0] : null, ignite: ACT.ignite ? (bk >= 0 ? eOut(seg(bk, 0, .14)) : 0) : 1, headTilt: neckTilt };
+  if (typeof GPU !== 'undefined' && GPU) { GRADE = { look: GPU.lookOf(F0), k: 1 };   // the fighter's own film look while they transform
+    const cyP = HY + 260 * S * small;
+    if (!noPow && bk < .1) GPU.particles('charge', FX, cyP, tau, { c1: col, c2: '#ffffff', scale: .9 * X, n: .25 + .55 * che, gain: .9 });   // energy spiralling into the body
+    if (bk >= 0 && bk < 1.6) GPU.particles('burst', FX, cyP, bk, { c1: col, c2: _siLite(col, .4), scale: .9 * X, life: 1.2, n: noPow ? .3 : .9, dots: .25 });   // the release: 120k sparks
+    if (L2 && bk >= 0) GPU.particles('embers', 0, 0, t, { c1: col, c2: '#ffe9b0', n: .05, gain: .8 }); }
   const fxP = { FX, GY, S: SA, t, F, f, pose, che }; (ACT.fx || []).forEach(([kd, c, n]) => _actFX(kd, c || col, n, tau, bk, null, Object.assign({ back: true }, fxP)));
   const out = drawFighter(F, FX, GY, SA, f, pose, t, Object.assign({ aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: (bk >= 0 ? 1 : che) * (noPow ? 0 : 1), yaw: ACT.pose === 'point' ? 1.25 : 1.0, squash: sq, stretch: 0 }, actO));
   (ACT.fx || []).forEach(([kd, c, n]) => _actFX(kd, c || col, n, tau, bk, out, Object.assign({ back: false }, fxP)));
@@ -679,7 +684,7 @@ function scenePowerUp(pu, k, gt) {
     if (nk < 1) _siRays(480, y0 + (lines.length - 1) * big * .5, 18, 40, 700, '#ffffff', .6 * (1 - nk), bk * 3, 4, .03);
     const tg = F0.short, tw = measure(tg, 44, 'Bebas Neue') + 50; ctx.save(); ctx.globalAlpha = clamp(nk * 3); ctx.translate(480, y0 - big * .98); ctx.transform(1, 0, -.25, 1, 0, 0); ctx.fillStyle = '#07060f'; ctx.fillRect(-tw / 2 - 6, -30, tw + 12, 60); ctx.fillStyle = ST.ui; ctx.fillRect(-tw / 2, -24, tw, 48); ctx.restore();
     txt(tg, 480, y0 - big * .98 + 2, 44, '#07060f', { font: 'Bebas Neue', alpha: clamp(nk * 3) });
-    lines.forEach((ln, i) => { const size = Math.min(big, ((900 - 60) / PEAK - 28) / (measure(ln, big) / big + .2)); /* skew + rot + chroma + peak slam scale stay inside x 60–900 */ _siTitle(ln, 480, y0 + i * big * 1.0, size, ST.ui, { skew: -.16, rot: -.04, scale: sc * drift, alpha: clamp(nk * 4), chroma: 12 * (1 - seg(bk, .12, .6)), glow: ST.ui, extrude: L2 ? 14 : 10 }); });
+    lines.forEach((ln, i) => { const size = Math.min(big, ((900 - 60) / PEAK - 28) / (measure(ln, big) / big + .2)); /* skew + rot + chroma + peak slam scale stay inside x 60–900 */ if (typeof kineticTitle === 'function') kineticTitle(ln, 480, y0 + i * big * 1.0, size, ST.ui, bk - .04 - i * .08, { skew: -.16, rot: -.04, scale: drift, chroma: 8 * (1 - seg(bk, .3, .6)), seed: i * 7 }); else _siTitle(ln, 480, y0 + i * big * 1.0, size, ST.ui, { skew: -.16, rot: -.04, scale: sc * drift, alpha: clamp(nk * 4), chroma: 12 * (1 - seg(bk, .12, .6)), glow: ST.ui, extrude: L2 ? 14 : 10 }); });
     if (L2) { const lk = seg(bk, .25, .4); if (lk > 0) txt(win ? 'LIMIT BREAK' : 'FULL POWER', 480, y0 + (lines.length - .35) * big + 40, 60, '#ffe14a', { font: 'Anton', stroke: 10, skew: -.16, alpha: lk, scale: lerp(1.6, 1, eOut(lk)), glow: ST.ui }); }
     ctx.restore();
   });
