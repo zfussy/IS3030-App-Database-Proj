@@ -20,7 +20,7 @@ const ACTS = {
   goku:        [{ hair: '#2fc8ff', face: { tint: '#2fc8ff' } }, { pose: 'still', keep: true, hair: '#e6ebf5', face: { tint: '#dce6ff' } }],
   vegeta:      [{ hair: '#2fc8ff', face: { tint: '#2fc8ff' } }, { hair: '#7a2bd6', face: { tint: '#c63cff' } }],
   saitama:     [{ pose: 'still', keep: true }, { pose: 'neck', face: { tint: '#1c1c22' } }],
-  luffy:       [{ pose: 'biteArm', grow: 1.22 }, { hair: '#f4f2ff', fx: [['beat', '#ffffff']] }],
+  luffy:       [{ pose: 'biteArm', grow: 1.12, puff: 1, keep: true }, { hair: '#f4f2ff', fx: [['beat', '#ffffff']] }],
   gojo:        [{ pose: 'handFace', face: { noBlind: true, tint: '#7fe3ff' } }, { pose: 'still', keep: true, face: { noBlind: true, tint: '#7fe3ff' }, fx: [['void', '#7fe3ff']] }],
   tanjiro:     [{ face0: { mark: '#c8102e' }, face: { mark: '#e0102a' }, faceAt: [.8, 9] }, { face: { mark: '#e0102a' }, fx: [['breath', '#ff7a1f']] }],
   allmight:    [{ pose: 'flex', keep: true }, { grow: 1.15 }],

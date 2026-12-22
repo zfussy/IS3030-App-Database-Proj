@@ -24,10 +24,10 @@
   scene.add(new T3.AmbientLight(0xffffff, 0.2));
   scene.add(new T3.HemisphereLight(0xe4ecff, 0x3b2a46, 0.28));
   const key = new T3.DirectionalLight(0xfff4e6, 0.6); key.position.set(-0.8, 1.4, 2); scene.add(key);
-  const rim = new T3.DirectionalLight(0xffffff, 0.34); rim.position.set(1.6, 0.9, -1.1); scene.add(rim);
+  const rim = new T3.DirectionalLight(0xffffff, 0.55);   // crisp anime rim highlight (banded by the cel ramp) rim.position.set(1.6, 0.9, -1.1); scene.add(rim);
   const SS = 1.5;                                             // supersampling: render 1.5x, downsample when compositing
-  // 4-band toon ramp (deep shadow, shadow, mid, lit)
-  const ramp = new T3.DataTexture(new Uint8Array([104, 104, 112, 255, 168, 168, 176, 255, 236, 236, 240, 255, 255, 255, 255, 255]), 4, 1);
+  // anime cel shading: ONE hard shadow tone and a lit tone (TV-anime "kage" — two colours per surface, no soft ramp)
+  const ramp = new T3.DataTexture(new Uint8Array([150, 150, 150, 255, 150, 150, 150, 255, 255, 255, 255, 255, 255, 255, 255, 255]), 4, 1);
   ramp.minFilter = ramp.magFilter = T3.NearestFilter; ramp.needsUpdate = true;
 
   const matCache = {};
@@ -39,7 +39,7 @@
     const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#f2f2f2'); gr.addColorStop(1, '#dadada'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
     g.restore();
   }
-  const BEVEL = canvasTex(128, (g, S) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); bevel(g, S); });
+  const BEVEL = canvasTex(8, (g, S) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, S, S); });   // flat anime fills (the old top-to-bottom AO gradient read as CG)
   const toon = (c, extra = {}) => { const custom = extra.map || extra.emissiveMap; const k = col(c) + JSON.stringify(Object.keys(extra)); if (!custom && matCache[k]) return matCache[k];
     const m = new T3.MeshToonMaterial(Object.assign({ color: new T3.Color(col(c)).multiplyScalar(custom ? 1 : 1.06), gradientMap: ramp, map: BEVEL }, extra)); if (!custom) matCache[k] = m; return m; };
   const shade = (hex, k) => { const c = new T3.Color(col(hex)); return '#' + (k < 0 ? c.multiplyScalar(1 + k) : c.lerp(new T3.Color('#ffffff'), k)).getHexString(); };
@@ -471,6 +471,7 @@
         if (R.faceMat.map !== v.map) { R.faceMat.map = v.map; R.faceMat.emissiveMap = v.emissiveMap; R.faceMat.needsUpdate = true; } }
       if (R.hairMat) { const k = opt.hairTint ? opt.hairTint[1] : 0; R.hairMat.color.copy(R.hairBase); if (k > 0) R.hairMat.color.lerp(new T3.Color(opt.hairTint[0]), k);
         if (R.hairMat.emissive) R.hairMat.emissive.set(k > 0 ? opt.hairTint[0] : '#000000').multiplyScalar(.45 * k); }
+      const pf = opt.puff || 0; R.torso.scale.set(1 + .55 * pf, 1 + .12 * pf, 1 + .7 * pf); R.arms.forEach(a => { a.p1.scale.set(1 + .9 * pf, 1 - .05 * pf, 1 + .9 * pf); });   // Gear Fourth "Boundman": inflated chest and arms
       const ig = opt.ignite ?? 1; R.wpn.forEach(Wp => { if (Wp && Wp.g) Wp.g.scale.set(1, Math.max(.04, ig), 1); }); }
     const yaw = opt.yaw ?? .62, spin = opt.spin || 0;
     R.root.rotation.set(0, (f > 0 ? -yaw : Math.PI + yaw) + spin * (f > 0 ? 1 : -1), 0);

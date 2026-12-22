@@ -265,3 +265,11 @@ Learned from the reference videos, measured with FFmpeg rather than guessed:
 - From [claude-shorts](https://github.com/AgriciDaniel/claude-shorts): **word-synced captions** (faster-whisper word timestamps per
   narration line, aligned to the script; each word lights up as it is said) with its "Bounce" pop (70% → 120% → 100%);
   **export settings** (H.264 High 4.2, CRF 18, slow) and an **export check** after every render (1080x1920, fps, audio, 3–90 s, −14 LUFS).
+
+## Anime look (v10)
+- **Animation on twos** (`ANIME_TWOS` in engine.html), the technique Spider-Verse and Arcane use to make 3D read as hand-drawn:
+  each fighter's drawing (pose, limbs, hair, breathing, face) is held for 5 frames = 12 drawings/s, and drops to 2-frame holds
+  (30/s, "on ones") around hits and fast moves; camera, effects and screen travel stay smooth at 60 fps. Measured: 8 drawing
+  changes per 40 frames in normal action.
+- **Cel shading**: one hard shadow tone + lit tone (TV-anime two-colour "kage"), flat fills (no AO gradient), stronger crisp rim light.
+- **Gear Fourth** acts out "inflates": torso and arms balloon (`puff` act option).

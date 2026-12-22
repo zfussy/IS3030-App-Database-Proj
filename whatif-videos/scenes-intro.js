@@ -635,7 +635,7 @@ function scenePowerUp(pu, k, gt) {
   const fa = ACT.faceAt, showFace = fa ? tau >= fa[0] && tau < fa[1] : bk >= 0, face = showFace && ACT.face ? ACT.face : (ACT.face0 && tau > .5 ? ACT.face0 : null);
   const faceX = face && face.mark ? Object.assign({}, face, { markK: Math.round(seg(tau, (fa ? fa[0] : BT) , (fa ? fa[0] : BT) + .8) * 5) / 5 }) : face;   // the mark spreads, in 5 steps (cached textures)
   const neckTilt = ACT.pose === 'neck' ? .42 * (eOut(seg(tau, .7, .82)) - eOut(seg(tau, 1.25, 1.37)) * 2 + eOut(seg(tau, 1.8, 1.95))) : 0;   // crack left, crack right, back to centre
-  const actO = { prop: ACT.prop && tau >= (ACT.propAt || 0) ? ACT.prop : null, face: faceX, hairTint: ACT.hair ? [ACT.hair, bk >= 0 ? eOut(seg(bk, 0, .15)) : 0] : null, ignite: ACT.ignite ? (bk >= 0 ? eOut(seg(bk, 0, .14)) : 0) : 1, headTilt: neckTilt };
+  const actO = { prop: ACT.prop && tau >= (ACT.propAt || 0) ? ACT.prop : null, face: faceX, hairTint: ACT.hair ? [ACT.hair, bk >= 0 ? eOut(seg(bk, 0, .15)) : 0] : null, ignite: ACT.ignite ? (bk >= 0 ? eOut(seg(bk, 0, .14)) : 0) : 1, headTilt: neckTilt, puff: ACT.puff ? (bk >= 0 ? eBack(seg(bk, 0, .3)) : .15 * che) * ACT.puff : 0 };   // Gear Fourth: balloon torso and arms
   if (typeof GPU !== 'undefined' && GPU) { GRADE = { look: GPU.lookOf(F0), k: 1 };   // the fighter's own film look while they transform
     const cyP = HY + 260 * S * small;
     if (!noPow && bk < .1) GPU.particles('charge', FX, cyP, tau, { c1: col, c2: '#ffffff', scale: .9 * X, n: .25 + .55 * che, gain: .9 });   // energy spiralling into the body

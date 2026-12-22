@@ -749,11 +749,26 @@ function autoFace0(F, t) {
     }
   }
   const ph = (hashS(F.id || F.short || '') % 97) / 97, per = 3.1 + 1.4 * ph, u = ((t + ph * 7) % per + per) % per;   // blink: ~3-4.5 s apart, 3 frames shut
-  if (u < .055) return { closed: true };
-  if ((((t + ph * 7 + 1.7) % (per * 2.3)) + per * 2.3) % (per * 2.3) < .055) return { closed: true };                  // the odd double blink
+  if (u < .09) return { closed: true };   // one held drawing on twos
+  if ((((t + ph * 7 + 1.7) % (per * 2.3)) + per * 2.3) % (per * 2.3) < .09) return { closed: true };                  // the odd double blink
   return null;
 }
+// ANIMATION ON TWOS (the Spider-Verse / Arcane technique that makes 3D read as hand-drawn anime): a fighter's drawing
+// (pose, limbs, hair, breathing) is held for 5 frames (12 drawings/s) and switches to 2-frame holds (30/s, "on ones")
+// around hits and fast moves; screen position, camera and effects stay smooth at 60 fps
+let ANIME_TWOS = true, TWOS_SLOT = {}; const TWOS = {};
+function twosRate(F) {
+  if (FIGHT_T === null) return 12;
+  const sd = F === A ? 'a' : F === B ? 'b' : null;
+  for (const x of impactsOf()) { const d = FIGHT_T - x.t; if (d > -.25 && d < .2 && (x.at === sd || x.at === 'mid' || x.at === (sd === 'a' ? 'b' : 'a'))) return 30; }
+  return 12;
+}
 function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
+  if (ANIME_TWOS && !opt.silhouette && (opt.alpha === undefined || opt.alpha > .98)) {
+    const rate = twosRate(F), b = Math.floor(t * rate + 1e-6), id = F.id || F.short, k = id + '|' + (TWOS_SLOT[id] = (TWOS_SLOT[id] || 0) + 1), c = TWOS[k];   // key: nth solid draw of this fighter in the frame
+    if (c && c.b === b && c.rate === rate) { pose = c.pose; t = c.t; } else TWOS[k] = { b, rate, pose, t: b / rate };
+    if (!(c && c.b === b && c.rate === rate)) t = b / rate;
+  }
   if (!opt.face && !opt.silhouette && CANON_ON) { const af = autoFace(F, t); if (af) opt = { ...opt, face: af }; }
   if (CANON_ON && F.canon) { opt = { ...opt, aura: auraOf(F, opt.aura || 0) }; if (F.canon.powers === false || F._noPalm) opt.palm = 0; }
   if (STYLE2D || !window.RIG3D) return drawFighter2D(F, x, y, s, f, pose, t, opt);
@@ -1851,7 +1866,7 @@ function postFX(k = .5) {
 function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
   if (ctx.reset) ctx.reset(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
-  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null; FIGHT_T = null; VIDEO_T = T;
+  ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null; FIGHT_T = null; VIDEO_T = T; TWOS_SLOT = {};
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();
