@@ -249,14 +249,16 @@ function impactsOf() { // every hit that lands, with a power 0.5 (jab) … 3 (K.
   if (IMPACTS_FOR === SP) return IMPACTS; IMPACTS_FOR = SP;
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = s => s === 'a' ? 'b' : 'a', Fx = { a: A, b: B };
   const o = f.opener, oT = oth(o.by), c = f.counter, cT = oth(c.by), bg = f.big, bT = oth(bg.by), u = f.ult, CLOSE = f.style === 'close', clash = f.clash, I = [];
-  I.push({ t: 2.0, p: ['dodge', 'phase'].includes(o.def.kind) ? .6 : o.def.kind === 'clones' ? 1.0 : 1.3, at: oT, col: o.move.color });
+  I.push({ t: 2.0, p: ['dodge', 'phase'].includes(o.def.kind) ? .6 : o.def.kind === 'clones' ? 1.0 : 1.3, at: o.def.kind === 'dodge' ? 'ghost' : oT, col: o.move.color });
   if (CLOSE) for (let k = 0; k < 7; k++) I.push({ t: 4.66 + k * .16, p: .5, at: k % 2 ? 'b' : 'a', col: Fx[k % 2 ? 'a' : 'b'].color });
-  I.push({ t: 6.0, p: 2, at: cT, col: Fx[c.by].color });
+  if (CLOSE) counterCombo(Fx[c.by]).slice(0, -1).forEach(x => I.push({ t: x.t, p: .8, at: cT, col: Fx[c.by].color, cut: hasBlade(Fx[c.by]) }));
+  I.push({ t: 6.0, p: 2, at: cT, col: Fx[c.by].color, cut: hasBlade(Fx[c.by]) });
   I.push({ t: 6.95, p: 1.1, at: cT, col: '#fff1d0' });                                                       // crash-down in the next location
   if (CLOSE && clash) {
     if (clash.type === 'beam') { I.push({ t: 9.6, p: 1.6, at: 'mid', col: mcol(clash.move) }); I.push({ t: 11.5, p: 2.2, at: bg.by, col: mcol(clash.move) }); }
-    else { for (let k = 0; k < 7; k++) I.push({ t: 9.62 + k * .22, p: .7, at: 'mid', col: Fx[k % 2 ? 'a' : 'b'].color }); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
+    else { for (let k = 0; k < 7; k++) I.push({ t: 9.62 + k * .22, p: .7, at: 'mid', col: Fx[k % 2 ? 'a' : 'b'].color }); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color, cut: hasBlade(Fx[bT]) }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
   } else I.push({ t: 9.7, p: ['dodge', 'phase'].includes(bg.def.kind) ? .5 : bg.def.kind === 'shield' ? 1.2 : 1.4, at: bT, col: mcol(bg.move) });
+  if (CLOSE) I.push({ t: 16.12, p: .9, at: 'mid', col: '#ffffff' });                                                // the last swing, parried
   I.push({ t: u.move.kind === 'rush' || u.move.kind === 'slash' ? 17.6 : 17.45, p: 1.6, at: lS, col: mcol(u.move) });
   I.push({ t: 18.0, p: 3, at: lS, col: mcol(u.move) });
   I.forEach((x, i) => { x.h = x.p < 1 ? .012 : .03 + .045 * x.p; x.c = (x.p < 1 ? 2 : 2.5) * x.h; x.i = i; });   // barrage jabs: ~1-frame stop so exchanges flow; heavy hits keep the full freeze
@@ -506,9 +508,22 @@ function reactP(t, list, rest) {
   return { p, dx };
 }
 const hashS = str => { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+// the opener dodge: the defender is gone (afterimage left behind) just before the first shot of the move arrives
+const DG0 = .78, DG1 = 1.6;
 const BLADES = ['saber', 'katana', 'sword', 'axe', 'cleaver', 'staff', 'tensa', 'chokuto', 'odm', 'saberstaff', 'kanabo', 'dagger'];
 function strikeSet(F) { const w = F.look.weapon && BLADES.includes(F.look.weapon.type); return w ? ['kesa', 'yoko', 'tsuki', 'kiriage', 'kesa', 'kick', 'yoko'] : ['jab', 'cross', 'hook', 'kick', 'jab', 'upper', 'cross']; }
 const pickStrike = (F, i) => POSE[strikeSet(F)[(i + hashS(F.id || F.short)) % 7]];
+const hasBlade = F => !!(F.look.weapon && BLADES.includes(F.look.weapon.type));
+// the close-fight counter: the named melee as a real combo that lands every blow (sword: three cuts; fists: jab, cross, uppercut)
+const counterCombo = F => hasBlade(F) ? [{ t: 5.62, p: POSE.kesa, w: .07 }, { t: 5.79, p: POSE.yoko, w: .07 }, { t: 6.0, p: POSE.kiriage, w: .1, big: true }]
+                                      : [{ t: 5.62, p: POSE.jab, w: .06 }, { t: 5.79, p: POSE.cross, w: .06 }, { t: 6.0, p: POSE.upper, w: .1, big: true }];
+// the hand prop a side is using at fight-time t (data/attacks.js prop:x): only while that move plays
+function propAt(sd, t) { const f = SP.fight, wS = SP.winner, Fs = sd === 'a' ? A : B, pr = m => m && (m.design || {}).prop;
+  if (f.opener.by === sd && t < 3.6 && pr(f.opener.move)) return pr(f.opener.move);
+  if (f.big.by === sd && t >= 8 && t < (f.style === 'close' && f.clash ? (f.clash.type === 'melee' ? 9.35 : 11.6) : 11.6) && pr(f.big.move)) return pr(f.big.move);
+  if (wS === sd && t >= 13 && t < 18.4 && pr(f.ult.move)) return pr(f.ult.move);
+  if (wS !== sd && f.style !== 'close' && t > 15.5 && t < 17.3 && pr(Fs.moves.open)) return pr(Fs.moves.open);
+  return null; }
 const INK = '#07060f';
 function limb(x, y, a1, l1, a2, l2) { const ex = x + Math.sin(a1) * l1, ey = y + Math.cos(a1) * l1; return [ex, ey, ex + Math.sin(a1 + a2) * l2, ey + Math.cos(a1 + a2) * l2]; }
 function seg2(pts, w, col) {
@@ -650,7 +665,7 @@ function fightPathRaw(t) {
   const S = [0, 0], lead = { a: 0, b: 0 }, depth = { a: 0, b: 0 }, fly = { a: 0, b: 0 };
   const travel = (q0, q1, dist, sign) => { const k = eInOut(seg(t, q0, q1)), ph = phiAt(q0); S[0] += Math.cos(ph) * dist * sign * k; S[1] += Math.sin(ph) * dist * sign * k; };
   lead[cT] += away(cT) * 11 * (eOut(seg(t, 6.0, 6.8)) - eInOut(seg(t, 6.5, 7.6))); travel(6.5, 7.6, 11, away(cT));
-  const bT = oth(bg.by); lead[bT] += away(bT) * 5 * (eOut(seg(t, 9.7, 10.4)) - eInOut(seg(t, 10.8, 12.2))); travel(10.8, 12.2, 5, away(bT));
+  const bT = oth(bg.by), mClash = f.style === 'close' && f.clash && f.clash.type === 'melee'; if (!mClash) lead[bT] += away(bT) * 5 * (eOut(seg(t, 9.7, 10.4)) - eInOut(seg(t, 10.8, 12.2))); travel(10.8, 12.2, 5, away(mClash ? bg.by : bT));
   lead[lS] += away(lS) * 9 * eOut(seg(t, 18.0, 19.3));
   ['a', 'b'].forEach((sd, i) => {
     depth[sd] = (Fx[sd].flies ? 1.6 : .45) * Math.sin(t * (Fx[sd].flies ? .9 : .7) + i * 2.4);
@@ -678,7 +693,7 @@ function airOf(t) {   // anime altitude (metres) on top of normal flight: super-
     const up = eOut(seg(t, 9.25, 9.6)), dn = eIn(seg(t, 11.2, 11.75));
     ['a', 'b'].forEach(sd => { let h = 4.5 * up; blinkTimes().slice(7).forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * capX; });
   } else if (!(CLOSE && clash)) { const bd = bg.move.design; air[bg.by] += (Fx[bg.by].flies ? 1.5 : (!bd || bd.leap) ? arc(9.3, 10.3, 2.2) : 0) * cap(bg.by) * (t < 11.6 ? 1 : 0); }   // leaps to fire down
-  if (t >= 13 && t < 18 && !Fx[wS].flies && isSuper(Fx[wS])) air[wS] += 2.6 * eOut(seg(t, 13.1, 13.9)) * (1 - eInOut(seg(t, 17.15, 17.45)));   // rises to power up
+  if (t >= 13 && t < 18 && !Fx[wS].flies && isSuper(Fx[wS])) air[wS] += 2.6 * eOut(seg(t, 13.1, 13.9)) * (1 - eInOut(seg(t, 17.15, 17.45))) * (CLOSE ? 1 - bump(t, 16.1, .4, .25, .45) : 1);   // rises to power up (a close fight drops him to parry the last swing)
   return air;
 }
 function fightPath(t) {
@@ -1143,9 +1158,10 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
       const k = seg(t, .1, .55); const oW = designPose(o.move, 'wind', POSE.windup); st[o.by].pose = t < .55 ? blend(POSE.guard, oW, eInOut(k)) : blend(designPose(o.move, 'rel', projPose(o.move)), oW, .35 * bump(t, .7, .05, .05, .4)); st[o.by].palm = 1;
       st[o.by].x -= fo * 26 * bump(t, .7, .05, .1, .5);
       if (['tank', 'shield'].includes(o.def.kind) && !F[oT].flies) st[oT].pose = blend(st[oT].pose, POSE.block, eOut(seg(t, 1.3, 1.7)) * (1 - eInOut(seg(t, 2.4, 2.9))));
+      if (['dodge', 'phase', 'clones'].includes(o.def.kind)) st[o.by].pose = blend(st[o.by].pose, POSE.idle, eInOut(seg(t, 2.55, 3.3)));   // it hit nothing: the attacker lowers it
     }
     if (o.def.kind === 'clones' && t > 2.05) st[oT].alpha = t < 3.9 ? 0 : seg(t, 3.9, 4);
-    if (o.def.kind === 'dodge' && inWin(t, 1.8, 2.6)) { st[oT].alpha = .25; st[oT].y -= 300 * Math.sin(seg(t, 1.8, 2.6) * Math.PI); }
+    if (o.def.kind === 'dodge' && inWin(t, DG0, DG1)) { st[oT].alpha = .25; st[oT].y -= 300 * Math.sin(seg(t, DG0, DG1) * Math.PI); }
     if (o.def.kind === 'phase' && inWin(t, 1.4, 2.8)) st[oT].alpha = .35;
     if (inWin(t, 2.0, 2.5)) shake = 14 * (1 - seg(t, 2.0, 2.5));
   }
@@ -1160,8 +1176,10 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
       for (let k = 0; k < 7; k++) { const tg = k % 2 ? 'b' : 'a', by = other(tg), tc = 4.66 + k * .16; atk[by].push({ t: tc, p: pickStrike(F[by], k), w: .08 }); def[tg].push({ t: tc, kind: k % 3 === 1 ? 'hit' : 'block', push: 30 }); }
       ['a', 'b'].forEach(s => { const fw = s === 'a' ? 1 : -1, r = reactP(t, def[s], POSE.guard); st[s].pose = comboP(t, atk[s], r.p); st[s].x += fw * (lungeOf(t, atk[s], 30) - r.dx); });
     }
-    if (t >= 5.7 && t < 6.0) { st[c.by].pose = strikeP(t, 6.0, POSE.upper, POSE.guard, .2) || POSE.guard; st[cT].pose = POSE.guard; }
-    if (t >= 6.0) { st[c.by].pose = t < 6.8 ? (strikeP(t, 6.0, POSE.upper, POSE.guard, .2) || POSE.guard) : st[c.by].pose; const kb = eOut(seg(t, 6.0, 6.8)) * (1 - seg(t, 6.8, 7.7)); st[cT].x += (cT === 'a' ? -1 : 1) * 220 * kb; st[cT].y -= 120 * kb; st[cT].pose = blend(POSE.hurt, POSE.guard, seg(t, 6.9, 7.7)); }
+    const CB = counterCombo(F[c.by]), cfin = CB[CB.length - 1].p;
+    if (t >= 5.45 && t < 6.0) { const fw = c.by === 'a' ? 1 : -1; st[c.by].pose = comboP(t, CB, POSE.guard); st[c.by].x += fw * lungeOf(t, CB, 26);
+      const r = reactP(t, CB.slice(0, -1).map(x => ({ t: x.t, kind: 'hit', push: 34 })), POSE.guard); st[cT].pose = r.p; st[cT].x += fw * r.dx; }
+    if (t >= 6.0) { st[c.by].pose = t < 6.8 ? (strikeP(t, 6.0, cfin, POSE.guard, .14) || POSE.guard) : st[c.by].pose; const kb = eOut(seg(t, 6.0, 6.8)) * (1 - seg(t, 6.8, 7.7)); st[cT].x += (cT === 'a' ? -1 : 1) * 220 * kb; st[cT].y -= 120 * kb; st[cT].pose = blend(POSE.hurt, POSE.guard, seg(t, 6.9, 7.7)); }
     if (inWin(t, 6.0, 6.18)) impact = true;
     if (inWin(t, 4.6, 5.7)) shake = 10;
     if (inWin(t, 6.0, 6.8)) shake = 46 * (1 - seg(t, 6.0, 6.8));
@@ -1178,7 +1196,8 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   // Beat 3 (8–13): loser's big move vs defense
   const bg = f.big, bT = other(bg.by);
   if (CLOSE && clash && t >= 8 && t < 13) {
-    st[bg.by].pose = t < 9.5 ? designPose(bg.move, 'wind', POSE.cast) : designPose(bg.move, 'rel', projPose(bg.move)); st[bg.by].palm = 1; st[bg.by].aura = .9;
+    const relT = clash.type === 'melee' ? 8.85 : 9.5;
+    st[bg.by].pose = t < relT ? designPose(bg.move, 'wind', POSE.cast) : designPose(bg.move, 'rel', projPose(bg.move)); st[bg.by].palm = 1; st[bg.by].aura = .9;
     st[bT].aura = .9; st[bT].palm = 1; if (t >= 9.3) st[bT].pose = clash.type === 'beam' ? POSE.fire : POSE.slash;
     if (clash.type === 'beam') { const sp = eOut(seg(t, 8.6, 9.4)) * (1 - eInOut(seg(t, 11.8, 12.6))); st.a.x -= 110 * sp; st.b.x += 110 * sp; }
     if (clash.type === 'melee' && t >= 9.3 && t < 12.2) {
@@ -1202,7 +1221,10 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   const u = f.ult;
   if (t >= 13 && t < 18) {
     st[wS].pose = blend(POSE.cast, designPose(u.move, 'wind', u.move.kind === 'rush' || u.move.kind === 'slash' ? POSE.guard : POSE.raise), eOut(seg(t, 13, 13.5))); st[wS].aura = 1; st[wS].palm = 1;
-    if (t > 15.5) { st[lS].pose = designPose(F[lS].moves.open, 'rel', POSE.fire); st[lS].palm = 1; }
+    if (t > 15.5 && !CLOSE) { st[lS].pose = designPose(F[lS].moves.open, 'rel', POSE.fire); st[lS].palm = 1; }
+    if (CLOSE && t > 15.55 && t < 17.1) { const ls = [{ t: 16.12, p: pickStrike(F[lS], 2), w: .16, big: true }], fw = lS === 'a' ? 1 : -1;
+      dashTo(lS, wS, eOut(seg(t, 15.6, 15.95)) * (1 - eInOut(seg(t, 16.45, 16.95)))); st[lS].pose = comboP(t, ls, POSE.guard); st[lS].x += fw * lungeOf(t, ls, 30);
+      const pr = eOut(seg(t, 15.95, 16.08)) * (1 - eInOut(seg(t, 16.3, 16.6))); st[wS].pose = blend(st[wS].pose, POSE.block, pr); }
     const uD = u.move.design || {};
     if ((u.move.kind === 'rush' || u.move.kind === 'slash' || uD.lunge) && t >= 17.3) { st[wS].pose = designPose(u.move, 'rel', u.move.kind === 'slash' ? POSE.slash : POSE.punch); dashTo(wS, lS, eIn(seg(t, 17.3, 17.7))); }
     else if (t >= 17.3) st[wS].pose = designPose(u.move, 'rel', u.move.kind === 'megabeam' ? POSE.fire : st[wS].pose);
@@ -1215,8 +1237,8 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   // ---- 3D moves layer: flips, spins, squash & stretch, turns to camera (rig3d opts) ----
   const TAU = Math.PI * 2;
   ['a', 'b'].forEach((s, i) => { st[s].spin = 0; st[s].roll = 0; st[s].yaw = undefined; st[s].squash = 1; if (!F[s].flies && t < 18) st[s].x += 16 * Math.sin(gt * 1.7 + i * 2.1) + 7 * Math.sin(gt * 3.9 + i); });   // footwork: fighters never stand still
-  if (o.def.kind === 'dodge' && inWin(t, 1.8, 2.6)) { st[oT].alpha = 1; st[oT].roll = -TAU * eInOut(seg(t, 1.8, 2.6)); st[oT].pose = POSE.kneel; }      // backflip over the opener
-  if (o.def.kind === 'dodge' && inWin(t, 2.6, 2.9)) st[oT].squash = 1 - .25 * Math.sin(seg(t, 2.6, 2.9) * Math.PI);                                  // landing squash
+  if (o.def.kind === 'dodge' && inWin(t, DG0, DG1)) { st[oT].alpha = 1; st[oT].roll = -TAU * eInOut(seg(t, DG0, DG1)); st[oT].pose = POSE.kneel; }      // backflip over the opener
+  if (o.def.kind === 'dodge' && inWin(t, DG1, DG1 + .3)) st[oT].squash = 1 - .25 * Math.sin(seg(t, 2.6, 2.9) * Math.PI);                                  // landing squash
   if (MELEE_KINDS.includes(o.move.kind) && inWin(t, .3, .8)) st[o.by].roll = .25 * Math.sin(seg(t, .3, .8) * Math.PI);                               // dash lunge
   if (inWin(t, 6.0, 7.0)) { st[cT].spin = TAU * eOut(seg(t, 6.0, 6.9)); st[cT].roll = -.5 * Math.sin(seg(t, 6.0, 7.0) * Math.PI); }                // counter hit: spin-out
   if (inWin(t, 6.0, 6.2)) st[c.by].squash = 1.12;
@@ -1224,7 +1246,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   if ((bg.move.design || {}).spin && inWin(t, 9.45, 10.1)) st[bg.by].spin = TAU * eInOut(seg(t, 9.45, 10.1));                                       // designed spin attacks
   if ((o.move.design || {}).spin && inWin(t, .5, 1.1)) st[o.by].spin = TAU * eInOut(seg(t, .5, 1.1));                                                       // charging tremble
   if (CLOSE && clash && clash.type === 'melee' && inWin(t, 11.2, 12.0)) st[bg.by].roll = -.8 * Math.sin(seg(t, 11.2, 12.0) * Math.PI);
-  if (inWin(t, 13.2, 17.2)) { const k = eInOut(seg(t, 13.2, 13.9)) * (1 - eInOut(seg(t, 16.7, 17.2))); st[wS].yaw = lerp(.62, 1.4, k); st[wS].squash = 1 + k * (.05 + .03 * Math.sin(gt * 22)); }   // power-up facing the camera
+  if (inWin(t, 13.2, 17.2)) { const k = eInOut(seg(t, 13.2, 13.9)) * (1 - eInOut(seg(t, 16.7, 17.2))) * (CLOSE ? 1 - bump(t, 16.1, .25, .3, .3) : 1); st[wS].yaw = lerp(.62, 1.4, k); st[wS].squash = 1 + k * (.05 + .03 * Math.sin(gt * 22)); }   // power-up facing the camera
   if ((u.move.kind === 'rush' || u.move.kind === 'slash') && inWin(t, 17.3, 17.75)) st[wS].spin = TAU * 2 * eIn(seg(t, 17.3, 17.75));                // tornado rush
   if (t >= 18) {                                                                                                                                      // K.O.: launched, tumbles, lands flat
     const away = lS === 'a' ? -1 : 1, kt = seg(t, 18.0, 19.3);
@@ -1274,6 +1296,29 @@ function smoothFight(t, gt, cur) {
     out[sd] = o2; }
   return out;
 }
+// WOUNDS: every cut (or heavy blow) that lands leaves a mark that stays on the body for the rest of the fight, with a short
+// spray at the moment of the hit, so "he bleeds" / "both of them are bleeding" is something you can see. Marks ride on the
+// body (chest/head anchors from the rig); armour and non-organic fighters get scorch marks and sparks instead of blood.
+const NO_BLOOD = ['ironman', 'silversurfer', 'mando', 'ultron', 'vision', 'doom', 'doommcu'];
+function drawWounds(sd, R, tr, fsF, Fs) {
+  if (!R.chest || !R.head) return;
+  const SC = R.scr, HD = SC ? SC.head : R.head, CH = SC ? SC.chest : R.chest;   // screen space: the stage transform degenerates in extreme close-ups
+  const u = clamp(Math.hypot(HD[0] - CH[0], HD[1] - CH[1]) || 60, 8, 260), dry = NO_BLOOD.includes(Fs.id), redSuit = /^#(?:[c-f][0-9a-f]|b[0-9a-f])[0-4][0-9a-f][0-4][0-9a-f]$/i.test(Fs.color || ''),
+    col = dry ? '#2a2420' : redSuit ? '#2a0006' : '#a3001c', hi = dry ? '#ffb347' : redSuit ? '#ffd6c8' : '#ff3048';   // a red costume gets a dark gash with a pale torn edge, or the cut vanishes into the suit
+  const marks = impactsOf().filter(x => x.at === sd && (x.cut || x.p >= 1.5) && x.t < 18).slice(-5);
+  ctx.save(); if (SC) ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineCap = 'round';
+  marks.forEach((x, i) => { const d = (tr - x.t) * fsF; if (d < 0) return;
+    const sx = CH[0] + (rnd(x.i * 3) - .5) * u * .8, sy = CH[1] + (rnd(x.i * 3 + 1) - .35) * u * 1.1, a = -.75 + (rnd(x.i * 3 + 2) - .5) * .7, L = u * (x.cut ? .62 : .4) * Math.min(1, d / .05);
+    const dx = Math.cos(a) * L / 2, dy = Math.sin(a) * L / 2;
+    ctx.globalAlpha = .92; ctx.strokeStyle = '#07060f'; ctx.lineWidth = u * .11; ctx.beginPath(); ctx.moveTo(sx - dx, sy - dy); ctx.lineTo(sx + dx, sy + dy); ctx.stroke();
+    ctx.strokeStyle = col; ctx.lineWidth = u * .07; ctx.stroke(); ctx.strokeStyle = hi; ctx.lineWidth = u * .022; ctx.globalAlpha = .8; ctx.stroke();
+    if (!dry && d > .1) { ctx.globalAlpha = .85; ctx.fillStyle = col; for (let j = 0; j < 2; j++) { const q = clamp((d - .1) / 1.2), px = sx + dx * (j ? .4 : -.3), dl = u * .25 * q * (.6 + .5 * rnd(x.i + j * 7)); ctx.fillRect(px - u * .016, sy + dy * (j ? .4 : -.3), u * .032, dl); } }   // a drip runs down
+    if (d < .55) { const q = d / .55; for (let j = 0; j < 9; j++) {   // the spray at the hit
+      const an = -Math.PI / 2 + (rnd(x.i * 11 + j) - .5) * 2.4, v = u * (1.2 + 2.2 * rnd(x.i * 13 + j)), px = sx + Math.cos(an) * v * q, py = sy + Math.sin(an) * v * q + u * 3.2 * q * q, r = u * (.05 + .05 * rnd(j + x.i));
+      ctx.globalAlpha = 1 - q; ctx.fillStyle = dry ? (j % 2 ? '#ffd27a' : '#ff8a1f') : (j % 3 ? col : '#ff4a5e'); ctx.beginPath(); ctx.arc(px, py, r * (1 - q * .5), 0, 7); ctx.fill(); } }
+  });
+  ctx.restore();
+}
 function sceneFight(t, gt) {
   const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(rampT(t)); gt -= (tr - t) * fsF;   // speed ramp (fast in, slow-mo on contact) + hitstop freeze
   let { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU } = fightState(t, gt);
@@ -1305,10 +1350,10 @@ function sceneFight(t, gt) {
     // anime director: [time, orbit psi, height above the action, distance, roll, focus side, focus weight]; a pair of keys 1 ms apart = hard cut
     const KF = [[0, -.6, .35, 1.25, 0], [.6, .95 * sgn(o.by), .8, .85, 0, o.by, .45], [1.5, .35, 1.1, .72, -.04, oT, .35], [2.0, .12, .55, .66, .05], [2.6, -.3, 2.0, 1.2, 0], [3.8, -.7, .3, 1.05, 0],
       [4.25, .2, CLOSE ? -2.6 : .6, CLOSE ? 1.05 : 1.0, 0], [4.7, .6, .4, .78, .06], [5.3, -.25, 1.4, .72, -.05], [5.8, .5, -.4, .75, .04], [6.0, .25, .3, .64, -.08, cT, .45], [6.449, .2, .3, .7, -.06, cT, .45],
-      [6.45, -.15, 2.2, .85, 0, cT, .8], [6.95, .45, .35, .85, .04, cT, .7], [7.4, .3, .6, 1.0, 0, cT, .3], [7.8, -.5, 1.5, 1.15, 0],
+      [6.45, -.15, 2.2, .85, 0, cT, .8], [6.95, .45, .35, .85, .04, cT, .7], [7.45, .35, .45, .78, 0, cT, .75], [7.9, -.5, 1.5, 1.15, 0],
       [8.4, .95 * sgn(bg.by), .85, .66, .02, bg.by, .7], [9.5, .55 * sgn(bg.by), AIRCL ? -2.2 : .6, .95, 0], [9.9, .12, AIRCL ? .4 : 1.3, AIRCL ? .78 : 1.0, 0], [10.6, -.45, AIRCL ? 1.6 : 1.0, AIRCL ? .74 : 1.05, -.04], [11.4, -.2, 1.0, .92, 0], [12.349, -.4, 2.4, 1.35, 0],
-      [12.35, -.6, 4.5, 2.0, 0], [13.2, .45 * sgn(wS), .1, .78, .03, wS, .7], [15.0, -.3 * sgn(wS), .5, .88, 0, wS, .5], [15.6, .6 * sgn(lS), .9, .9, 0, lS, .5], [16.8, .55 * sgn(wS), .6, .74, .04, wS, .5],
-      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.3, .5, 2.0, 1.25, 0], [22, 1.0, 1.4, 1.1, 0]];
+      [12.35, -.6, 4.5, 2.0, 0], [13.2, .45 * sgn(wS), .1, .78, .03, wS, .7], [13.95, .4 * sgn(wS), .2, .8, .02, wS, .7], [14.0, .55 * sgn(lS), .45, .78, 0, lS, .75], [14.75, .4 * sgn(lS), .5, .8, 0, lS, .7], [14.8, -.3 * sgn(wS), .4, .85, 0, wS, .55], [15.0, -.3 * sgn(wS), .5, .88, 0, wS, .5], [15.6, .6 * sgn(lS), .9, .9, 0, lS, .5], [16.8, .55 * sgn(wS), .6, .74, .04, wS, .5],
+      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.0, .45, 1.2, 1.0, 0, lS, .5], [19.6, .55, .7, .8, 0, lS, .75], [20.35, -.4 * sgn(wS), .35, .78, 0, wS, .7], [22, -.7 * sgn(wS), .5, .72, .02, wS, .75]];
     let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0;
     for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], u = clamp((t - A0[0]) / (A1[0] - A0[0])), k = eInOut(u);
       // camera glides through keys on a cubic Hermite spline (velocity carries across keys instead of stopping at each);
@@ -1354,7 +1399,7 @@ function sceneFight(t, gt) {
       const yaw = clamp(trueYaw + (opt.yaw ?? .62) * .85, -1.5, 1.5), sc = fpx * WORLD3D.RIG_M / dep;
       ctx.save(); ctx.setTransform(1, 0, 0, 1, sx0, sy0); const r = drawFighter(Fs, qx, qy, sc, fsc, pose, gt, Object.assign({}, opt, { yaw })); ctx.restore();
       if (!r) return null; const back = pt => { const m = STMI.transformPoint(new DOMPoint(pt[0] + sx0, pt[1] + sy0)); return [m.x, m.y]; };
-      return { hand: back(r.hand), hand2: back(r.hand2), chest: back(r.chest), head: back(r.head), center: back(r.center), feet: back([qx, qy]), dep };
+      return { hand: back(r.hand), hand2: back(r.hand2), chest: back(r.chest), head: back(r.head), center: back(r.center), feet: back([qx, qy]), dep, scr: { head: [r.head[0] + sx0, r.head[1] + sy0], chest: [r.chest[0] + sx0, r.chest[1] + sy0] } };
     };
     WDEP = sd => WORLD3D.project(...WP(sd, st[sd].x, st[sd].y))[2];
     ctx.save(); ctx.setTransform(STM);
@@ -1405,7 +1450,8 @@ function sceneFight(t, gt) {
       const sm = smoothFight(tk, gtk, fightState(tk, gtk).st)[sd]; SWING[sd].push({ pose: sm.pose, spin: sm.spin, roll: sm.roll, yaw: sm.yaw, squash: sm.squash, lag: LAG[sd].pose }); } });
   (WDEP && WDEP('a') < WDEP('b') ? ['b', 'a'] : ['a', 'b']).forEach(s => {
     if (st[s].alpha <= 0) return;
-    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s] });
+    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s], prop: propAt(s, t) });
+    if (R[s]) drawWounds(s, R[s], tr, fsF, F[s]);
     if (WDRAW && R[s]) { st[s].x = R[s].feet[0]; st[s].y = R[s].feet[1]; }
     if (F[s].look.orbs) orbs(st[s].x, st[s].y - 330 * (F[s].look.small || 1), 140, gt, 9, st[s].alpha, 14);
     if (F[s].flies && t < 18 && (!CANON_ON || (F[s].canon || {}).flight === 'jets')) [-14, 14].forEach(dx => glow(st[s].x + dx * 1.7, st[s].y + 10, 40 + 10 * Math.sin(gt * 50), '#fff8e0', '#ff8a1f', .7 * st[s].alpha));
@@ -1419,11 +1465,13 @@ function sceneFight(t, gt) {
   const powered = (sd, m) => !CANON_ON || ((F[sd].canon || {}).powers !== false && !(m && m.clear));
   const glowsUp = (sd, m) => powered(sd, m) && (!CANON_ON || auraOf(F[sd], 1) > 0);
   // Beat 1 FX
-  if (t >= .3 && t < 2.6) attackFX(o.move, ORG(o.by, o.move), C(oT), seg(t, .4, 2.0), gt);
-  if (t >= 2.0 && t < 3.0) { if (o.def.kind === 'clones') explosion(C(oT)[0], C(oT)[1] + 60, seg(t, 1.95, 2.9), .8, 3); else hitSpark(C(oT)[0], C(oT)[1], seg(t, 2.0, 2.6), o.move.color); }
+  // dodge: an afterimage stays where the defender stood; the move tears through it while the real body is already gone
+  let GHOST = null; if (o.def.kind === 'dodge' && t >= DG0 && t < 2.6) GHOST = DF(oT, F[oT], base[oT][0], base[oT][1], 1.7, oT === 'a' ? 1 : -1, POSE.guard, { silhouette: '#ffffff', alpha: .6 * (1 - seg(t, 2.0, 2.45)) });
+  const oTgt = GHOST ? GHOST.chest : C(oT);
+  if (t >= .3 && t < 2.6) attackFX(o.move, ORG(o.by, o.move), oTgt, seg(t, .4, 2.0), gt);
+  if (t >= 2.0 && t < 3.0) { if (o.def.kind === 'clones') explosion(C(oT)[0], C(oT)[1] + 60, seg(t, 1.95, 2.9), .8, 3); else if (o.def.kind === 'dodge') { if (t < 2.45) smokePuff(oTgt[0], oTgt[1], seg(t, 2.0, 2.45), .8, 9); } else hitSpark(C(oT)[0], C(oT)[1], seg(t, 2.0, 2.6), o.move.color); }
   if (t >= 1.4 && t < 2.8) defenseFX(o.def, o.def.style === 'parry' ? C(oT) : [C(oT)[0] + (oT === 'a' ? 120 : -120), C(oT)[1]], seg(t, 1.4, 2.8), gt, F[oT], oT === 'a' ? 1 : -1);
-  if (CANON_ON && (F[oT].canon || {}).sense && o.def.kind === 'dodge' && R[oT]) senseFX(R[oT].head, bump(t, 1.2, .1, .9, .3), gt);
-  if (o.def.kind === 'dodge' && t >= 1.8 && t < 2.6) DF(oT, F[oT], base[oT][0], base[oT][1], 1.7, oT === 'a' ? 1 : -1, POSE.guard, { silhouette: '#ffffff', alpha: .35 * (1 - seg(t, 1.8, 2.6)) });
+  if (CANON_ON && (F[oT].canon || {}).sense && o.def.kind === 'dodge' && R[oT]) senseFX(R[oT].head, bump(t, DG0 - .15, .1, .6, .3), gt);
   // Beat 2 FX
   if (t >= 5.7 && t < 6.1) hLines(gt, .8, F[c.by].color);
   if (!CLOSE && t >= 4.3 && t < 5.7) { const [x, y] = C(cT), r = lerp(260, 130, eOut(seg(t, 4.3, 5.3))); ctx.save(); ctx.translate(x, y); ctx.rotate(gt * 2); ctx.strokeStyle = F[c.by].color; ctx.lineWidth = 6; ctx.shadowColor = F[c.by].color; ctx.shadowBlur = 20; for (let i = 0; i < 4; i++) { ctx.beginPath(); ctx.arc(0, 0, r, i * Math.PI / 2 + .2, i * Math.PI / 2 + 1.3); ctx.stroke(); } ctx.restore(); }
@@ -1436,7 +1484,7 @@ function sceneFight(t, gt) {
   shock(C(lS)[0], seg(t, 18.0, 19.4), F[wS].color, 1.5, st[lS].y);
   // anime: a body spiked out of the sky leaves a crater: dust burst, debris ring, shockwave
   [[6.95, cT], ...(CLOSE && clash && clash.type === 'melee' ? [[11.75, bg.by]] : [])].forEach(([tc, sd]) => { if (!inWin(t, tc, tc + 1.3)) return;
-    explosion(st[sd].x, st[sd].y - 40, seg(t, tc, tc + 1.2), 1.5, 77); smokePuff(st[sd].x, st[sd].y - 60, seg(t, tc + .05, tc + 1.3), 2.4, 5); shock(st[sd].x, seg(t, tc, tc + .9), '#efe6d2', 1.5, st[sd].y); });
+    explosion(st[sd].x, st[sd].y - 40, seg(t, tc, tc + .75), .9, 77); smokePuff(st[sd].x, st[sd].y - 60, seg(t, tc + .05, tc + .9), 1.1, 5); shock(st[sd].x, seg(t, tc, tc + .9), '#efe6d2', 1.5, st[sd].y); });
   if (CLOSE && clash) {
     if (clash.type === 'beam' && t >= 9.5 && t < 11.7) {
       // beam struggle: the clash point wobbles toward the winner, then the winner overpowers it
@@ -1452,7 +1500,9 @@ function sceneFight(t, gt) {
       for (let i = 0; i < 26; i++) { const fr = Math.floor(gt * 24), a = rnd(i + fr) * 6.28, d = 40 + rnd(i * 3 + fr) * 260; ctx.fillStyle = i % 2 ? lCol : wCol; ctx.fillRect(kx + Math.cos(a) * d, ky + Math.sin(a) * d * .7, 12, 5); }
       if (inWin(t, 9.6, 10.6)) txt('CLASH!', W / 2, 700, 150, '#fff8ec', { stroke: 18, rot: -.08, scale: eBack(seg(t, 9.6, 9.8)), glow: wCol, alpha: 1 - seg(t, 10.3, 10.6) });
     }
-    if (clash.type === 'melee' && t >= 9.6 && t < 11.3) { const fr = Math.floor(t / .22), kk = (t / .22) % 1; hitSpark(540, 960 + (rnd(fr) - .5) * 120, kk / .55, fr % 2 ? A.color : B.color, 1.3); if (kk < .35) { ctx.save(); ctx.globalAlpha = .7 * (1 - kk / .35); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(540, 980, 100 + kk * 700, 0, 7); ctx.stroke(); ctx.restore(); } if (inWin(t, 9.6, 10.6)) txt('CLASH!', W / 2, 700, 150, '#fff8ec', { stroke: 18, rot: -.08, scale: eBack(seg(t, 9.6, 9.8)), glow: F[bT].color, alpha: 1 - seg(t, 10.3, 10.6) }); }
+    if (clash.type === 'melee' && t >= 8.85 && t < 9.9) attackFX(bg.move, ORG(bg.by, bg.move), C(bT), seg(t, 8.85, 9.75), gt, 1.3);   // thrown before the clash: the target runs through it
+    const MID = [(C('a')[0] + C('b')[0]) / 2, (C('a')[1] + C('b')[1]) / 2];
+    if (clash.type === 'melee' && t >= 9.6 && t < 11.3) { const fr = Math.floor(t / .22), kk = (t / .22) % 1; hitSpark(MID[0], MID[1] + (rnd(fr) - .5) * 60, kk / .55, fr % 2 ? A.color : B.color, 1.3); if (kk < .35) { ctx.save(); ctx.globalAlpha = .7 * (1 - kk / .35); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.beginPath(); ctx.arc(MID[0], MID[1] + 20, 100 + kk * 700, 0, 7); ctx.stroke(); ctx.restore(); } if (inWin(t, 9.6, 10.6)) txt('CLASH!', W / 2, 700, 150, '#fff8ec', { stroke: 18, rot: -.08, scale: eBack(seg(t, 9.6, 9.8)), glow: F[bT].color, alpha: 1 - seg(t, 10.3, 10.6) }); }
     explosion(C(bg.by)[0], C(bg.by)[1], seg(t, 11.5, 12.6), 1.3, 41);
     shock(C(bg.by)[0], seg(t, 11.5, 12.5), F[bT].color, 1);
   }
@@ -1474,7 +1524,7 @@ function sceneFight(t, gt) {
     if (glowsUp(wS, m)) powerUpGround(st[wS].x, 1300, seg(t, 13.3, 14.6) * (1 - seg(t, 17.2, 17.6)), m.color, gt);
     const byD = CANON_ON && typeof ultByDesign === 'function' && ultByDesign(m);
     if (!byD && m.kind !== 'bomb' && m.kind !== 'megabeam' && t < 17.3 && powered(wS, m)) chargeFX(hx, hy, seg(t, 13.5, 16.8), m.color, gt, 1.2);
-    if (t > 15.5 && t < 17.3 && rnd(Math.floor(gt * 8)) > .3) attackFX(lo.kind === 'rush' && !(CANON_ON && lo.fists) ? { kind: (F[lS].canon || {}).powers === false ? 'throw' : 'blasts', color: F[lS].color } : lo, ORG(lS, lo), C(wS), (gt * 1.5) % 1, gt, .7);
+    if (!CLOSE && t > 15.5 && t < 17.3 && rnd(Math.floor(gt * 8)) > .3) attackFX(lo.kind === 'rush' && !(CANON_ON && lo.fists) ? { kind: (F[lS].canon || {}).powers === false ? 'throw' : 'blasts', color: F[lS].color } : lo, ORG(lS, lo), C(wS), (gt * 1.5) % 1, gt, .7);
     if (byD) designUlt(m, [hx, hy], tgt, t, gt, 1.6);
     else if (m.kind === 'bomb' && CANON_ON && m.shape === 'fist') {
       const sh = P(wS), growth = eOut(seg(t, 14, 17.2)), launch = eIn(seg(t, 17.3, 18.0)), r = 30 + 150 * growth;
@@ -1507,7 +1557,7 @@ function sceneFight(t, gt) {
   explosion(C(lS)[0], C(lS)[1], seg(t, 18.0, 20.4), 2.6, 21);
   explosion(C(lS)[0] + (lS === 'a' ? 140 : -140), C(lS)[1] + 120, seg(t, 18.2, 20.0), 1.4, 31);
   if (t >= 18.3 && t < 22) for (let i = 0; i < 14; i++) { const k = seg(t, 18.5 + i * .1, 21.5); ctx.fillStyle = hexA(F[lS].color, 1 - k); ctx.fillRect(base[lS][0] + (rnd(i) - .5) * 300, 950 + k * 350 + rnd(i + 2) * 100, 14, 6); }
-  const hitAt = x => x.at === 'mid' ? [(C('a')[0] + C('b')[0]) / 2, (C('a')[1] + C('b')[1]) / 2] : C(x.at);
+  const hitAt = x => x.at === 'ghost' ? (GHOST ? GHOST.chest : C(oT)) : x.at === 'mid' ? [(C('a')[0] + C('b')[0]) / 2, (C('a')[1] + C('b')[1]) / 2] : C(x.at);
   for (const x of IMP) { const du = x.p < 1 ? .28 : .7, d = (tr - x.t) * fsF; if (d >= 0 && d < du) { const [hx, hy] = hitAt(x); impactBurst(hx, hy, d / du, x.col, x.p < 1 ? x.p * .45 : x.p); } }   // jabs: a quick small pop, heavy hits: the full ring
   ctx.restore();
 
@@ -1711,6 +1761,7 @@ if (!/render=1/.test(location.search)) window.ready.then(() => {
 });
 </script>
 <script src="fx-attacks.js"></script>
+<script src="data/acts.js"></script>
 <script src="scenes-intro.js"></script>
 </body>
 </html>

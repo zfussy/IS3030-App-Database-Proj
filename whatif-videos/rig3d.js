@@ -129,6 +129,8 @@
       else if (st === 'dome') { g.fillStyle = '#1d1d26'; g.fillRect(...R(-24, -16, 48, 44)); g.fillStyle = '#3a3a44'; [-11, 11].forEach(u => g.fillRect(...R(u - 8, -10, 16, 12))); g.fillStyle = '#5b6070'; g.beginPath(); g.moveTo(X(-7), Y(10)); g.lineTo(X(7), Y(10)); g.lineTo(X(0), Y(26)); g.fill(); g.strokeStyle = '#8a8f9c'; g.lineWidth = .8 * U; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(X(i * 2.2), Y(13)); g.lineTo(X(i * 1.2), Y(23)); g.stroke(); } }
       else if (st === 'saw') { g.fillStyle = ink; [-11, 11].forEach(u => g.fillRect(...R(u - 4, -10, 8, 8))); g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(X(-22 + i * 5.5), Y(10)); g.lineTo(X(-16.5 + i * 5.5), Y(10)); g.lineTo(X(-19.25 + i * 5.5), Y(20)); g.fill(); } g.fillStyle = ink; g.fillRect(...R(-24, 9, 48, 2)); }
     };
+    const markPath = gg => { const n = Math.max(1, Math.round((L._markK ?? 1) * 5));   // flame-shaped mark licking up the left temple and brow; grows tongue by tongue as it spreads
+      [[-24, 9, 13], [-27.5, 5, 16], [-21, 4, 18], [-25, -1, 15], [-19.5, -2, 14]].slice(0, n).forEach(([u, v, hgt]) => { gg.beginPath(); gg.moveTo(X(u - 3.4), Y(v)); gg.quadraticCurveTo(X(u - 3.6), Y(v - hgt * .6), X(u + 1.5), Y(v - hgt)); gg.quadraticCurveTo(X(u + .6), Y(v - hgt * .45), X(u + 3.4), Y(v)); gg.closePath(); gg.fill(); gg.stroke(); }); };
     const map = canvasTex(S, g => {
       g.fillStyle = col(base); g.fillRect(0, 0, S, S);
       const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, 'rgba(255,255,255,.14)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
@@ -166,6 +168,14 @@
         g.fillStyle = 'rgba(0,0,0,.14)'; g.fillRect(...R(-1.5, 1, 3, 6)); g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(...R(-3, 6.5, 6, 1.4));
       }
       paintEyes(g, false);
+      // acting variants (power-up lines): eye centres per eye style, so a lid or tint lands on the eye that is drawn
+      const EC = st === 'lens' ? [[-12, -5, 24, 15]] : st === 'big' ? [[-12, -4, 20, 18]] : [[-11, -6.5, 17, 14]], eyes = u0 => [[-Math.abs(u0[0]), u0[1], u0[2], u0[3]], [Math.abs(u0[0]), u0[1], u0[2], u0[3]]];
+      const lid = ([u, v, w, h]) => { g.fillStyle = col(base); g.fillRect(...R(u - w / 2, v - h / 2 - 1, w, h + 2)); g.strokeStyle = st === 'lens' ? '#ffffff' : ink; g.lineWidth = 1.9 * U; g.lineCap = 'round';
+        g.beginPath(); g.arc(X(u), Y(v - 4), (w * .36) * U, .2 * Math.PI, .8 * Math.PI); g.stroke(); };
+      if (L._closed || L._wink) eyes(EC[0]).forEach((e, i) => { if (L._closed || i === 1) lid(e); });
+      if (L._tint && !L._closed && (st === 'dot' || st === 'sharingan' || st === 'ripple')) eyes(EC[0]).forEach(([u, v]) => { if ((L._wink || L._one) && u > 0) return;
+        g.fillStyle = L._tint; g.beginPath(); g.ellipse(X(u), Y(v), 3.8 * U * 1.12, 4.6 * U * 1.32, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(...R(u - 3, v - 3.3, 2.2, 2.2)); });
+      if (L._mark) { g.fillStyle = L._mark; g.strokeStyle = shade(L._mark, -.45); g.lineWidth = .7 * U; markPath(g); }
       if (isFace && !L.blindfold && !L.maskEyes && st !== 'big') { // angled brows: inner ends low = determined
         g.fillStyle = col(browCol); [-11, 11].forEach(u => { g.save(); g.translate(X(u), Y(-16)); g.rotate(u < 0 ? .2 : -.2); g.fillRect(-7.5 * U, -1.7 * U, 15 * U, 3.4 * U); g.restore(); });
       }
@@ -183,7 +193,10 @@
       bevel(g, S, .5);
     });
     const glows = st !== 'none' && ['glow', 'visor', 'tvisor', 'sharingan', 'ripple'].includes(st);
-    const emissiveMap = glows ? canvasTex(S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); paintEyes(g, true); }) : null;
+    const tintGlow = L._tint && !L._closed;
+    const emissiveMap = glows || tintGlow || L._mark ? canvasTex(S, g => { g.fillStyle = '#000'; g.fillRect(0, 0, S, S); if (glows && !L._closed) paintEyes(g, true);
+      if (L._mark) { g.fillStyle = '#a01020'; g.strokeStyle = '#000'; g.lineWidth = 0; g.shadowColor = '#ff2030'; g.shadowBlur = 18; markPath(g); g.shadowBlur = 0; }
+      if (tintGlow) { const cs = st === 'lens' ? [[-12, -5], [12, -5]] : [[-11, -6.5], [11, -6.5]]; g.fillStyle = L._tint; g.shadowColor = L._tint; g.shadowBlur = 30; cs.forEach(([u, v]) => { if ((L._wink || L._one) && u > 0) return; g.beginPath(); g.ellipse(X(u), Y(v), 4.6 * U, 5.4 * U, 0, 0, 7); g.fill(); }); } }) : null;
     return { map, emissiveMap };
   }
   function chestTexture(L) {
@@ -305,13 +318,15 @@
     const { map, emissiveMap } = faceTextures(L);
     const baseCol = L.head === 'face' || L.head === 'alien' ? L.skin : L.head === 'hood' ? '#05040a' : L.headColor;
     const side = toon(baseCol);
-    const frontMat = toon('#ffffff', emissiveMap ? { map, emissiveMap, emissive: new T3.Color('#ffffff') } : { map });
+    R.blackTex = R.blackTex || canvasTex(4, g => { g.fillStyle = '#000'; g.fillRect(0, 0, 4, 4); });
+    const frontMat = toon('#ffffff', { map, emissiveMap: emissiveMap || R.blackTex, emissive: new T3.Color('#ffffff') });   // always has an emissive slot so acting variants swap textures only
+    R.faceMat = frontMat; R.faceBase = { map, emissiveMap: emissiveMap || R.blackTex }; R.faces = {};
     let hx = hs, hy = hh, hz = hs;
     if (L.head === 'dome') { hx = 70; hy = 66; hz = 70; }
     if (L.head === 'helmet') { hx = 64; hy = 64; hz = 62; }
     const top = L.head === 'face' || L.head === 'alien' ? toon((L.hair && L.hair.style !== 'bald' && L.hair.color) || baseCol) : side;
     head.add(box(hx, hy, hz, [frontMat, side, top, side, side, side], 3.2, .5, .08, .26));   // soft skull, tapered anime chin
-    const hc = toon((L.hair && L.hair.color) || '#111');
+    const hc = toon((L.hair && L.hair.color) || '#111'); R.hairMat = hc; R.hairBase = hc.color.clone();
     const hairStyle = (L.hair && L.hair.style) || 'bald';
     const topY = hy / 2;
     if (L.head === 'face' || L.head === 'alien') {
@@ -365,6 +380,24 @@
       sg.add(at(box(w * (1 - i * .06), segL + 2, d, mat, 1.2), 0, -segL / 2, 0)); parent = sg; }
     const tip = new T3.Group(); tip.position.y = -segL; parent.add(tip); return tip;
   }
+  // ---- hand props: the item a move is done with (data/attacks.js prop:x). Built on first use; the barrel or edge runs
+  // along the forearm (-y from the wrist), so a gun points wherever the arm points ----
+  function buildProp(R, type) {
+    R.props = R.props || {}; if (R.props[type]) return R.props[type];
+    const mk = (i) => { const g = new T3.Group(); R.arms[i].end.add(g); g.visible = false; return g; }, out = [];
+    if (type === 'pistols') [0, 1].forEach(i => { const g = mk(i), steel = toon('#2b2f38'), dark = toon('#14161c');   // a pair of big semi-autos
+      g.add(at(box(10, 22, 13, dark, 2), 0, 2, 0)); g.add(at(box(11, 52, 15, steel, 1.5), 0, -22, 6)); g.add(at(box(5, 10, 5, toon('#8a8f99'), .8), 0, -50, 6));
+      g.add(at(box(9, 7, 4, dark, 1), 0, -4, -6)); out.push(g); });
+    else if (type === 'grenade') { const g = mk(0), olive = toon('#4b5a2c'), steel = toon('#8a8f99');                   // a "bouquet": three grenades tied together
+      [[0, -14, 0], [-9, -6, 6], [9, -6, 6]].forEach(([x, y, z]) => { const b = new T3.Mesh(new T3.SphereGeometry(8, 10, 8), olive); b.position.set(x, y, z); g.add(b); g.add(at(box(4, 5, 4, steel, .6), x, y + 9, z)); });
+      g.add(at(box(14, 3, 3, toon('#ff4fa0'), .5), 0, 0, 3)); out.push(g); }
+    else if (type === 'batarang') { const g = mk(0), m = toon('#1a1b22');
+      g.add(at(box(36, 4, 10, m, 1), 0, -12, 0)); [-1, 1].forEach(sx => g.add(at(box(10, 3, 9, m, .8), sx * 20, -8, 0))); out.push(g); }
+    else if (type === 'popgun' || type === 'glovegun') { const g = mk(0), big = type === 'glovegun';                    // cartoon gun: fat barrel, a glove or a flag at the muzzle
+      g.add(at(box(10, 20, 12, toon('#2a1838'), 1.5), 0, 2, 0)); g.add(at(box(16, big ? 70 : 50, 16, toon(big ? '#6a2bd6' : '#ff2b5c'), 1.5), 0, big ? -32 : -24, 5));
+      if (big) g.add(at(box(26, 22, 22, toon('#ff2b3b'), 2), 0, -72, 5)); else g.add(at(box(14, 10, 3, toon('#ffe14a'), .6), 8, -54, 5)); out.push(g); }
+    R.props[type] = out; return out;
+  }
   function buildWeapon(R, hand, wp, idx = 0) {
     const wrist = new T3.Group(); hand.add(wrist); const g = new T3.Group(); wrist.add(g); const c = col(wp.color);
     const W = { wrist, g, type: wp.type, len: BLADE_LEN[wp.type] || 150, grip: GRIPPED.has(wp.type), rev: wp.rev ?? (R.L.grip === 'rev' && !idx), col: c, glow: null };
@@ -413,6 +446,17 @@
   }
   function posePose(R, F, f, pose, t, opt) {
     const id = F.id || F.short, L = R.L;
+    { const want = opt.prop || null;   // a move's prop replaces the sword in hand for as long as the move plays
+      if (want) buildProp(R, want);
+      for (const k in (R.props || {})) R.props[k].forEach(g => { g.visible = k === want; });
+      R.wpn.forEach(Wp => { if (Wp) Wp.wrist.visible = !want; }); if (R.mouthSword) R.mouthSword.visible = !want || want === 'grenade'; }
+    { // acting (power-up lines): face variant, hair tint, blade ignite
+      const fc = opt.face, key = fc ? JSON.stringify(fc) : '';
+      if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark, _markK: fc.markK }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }
+        if (R.faceMat.map !== v.map) { R.faceMat.map = v.map; R.faceMat.emissiveMap = v.emissiveMap; R.faceMat.needsUpdate = true; } }
+      if (R.hairMat) { const k = opt.hairTint ? opt.hairTint[1] : 0; R.hairMat.color.copy(R.hairBase); if (k > 0) R.hairMat.color.lerp(new T3.Color(opt.hairTint[0]), k);
+        if (R.hairMat.emissive) R.hairMat.emissive.set(k > 0 ? opt.hairTint[0] : '#000000').multiplyScalar(.45 * k); }
+      const ig = opt.ignite ?? 1; R.wpn.forEach(Wp => { if (Wp && Wp.g) Wp.g.scale.set(1, Math.max(.04, ig), 1); }); }
     const yaw = opt.yaw ?? .62, spin = opt.spin || 0;
     R.root.rotation.set(0, (f > 0 ? -yaw : Math.PI + yaw) + spin * (f > 0 ? 1 : -1), 0);
     R.roll.rotation.z = -(opt.roll || 0);
@@ -485,7 +529,7 @@
       const ext = clamp3((sh - 1.1) / .5, 0, 1) * clamp3(1 - Math.abs(el) / .6, 0, 1), k = 1 + (opt.stretch ?? 1.6) * ext * ext, th = 1 / Math.sqrt(k) * .25 + .75;
       a.s1.scale.set(th, k, th); a.s1.position.y = -a.len1 * k / 2; a.p2.position.y = -a.len1 * k;
       a.s2.scale.set(th, k, th); a.s2.position.y = -a.len2 * k / 2; a.end.position.y = -a.len2 * k; });                                       // fists turn over on impact
-    R.head.rotation.z = Math.sin(t * 2.1 + ph) * .03 + pose.lean * .45 + follow * .9 + moveLean * .3;      // eyes stay on target; head trails hits
+    R.head.rotation.z = Math.sin(t * 2.1 + ph) * .03 + pose.lean * .45 + follow * .9 + moveLean * .3 + (opt.headTilt || 0);      // eyes stay on target; head trails hits
     R.head.rotation.y = (f > 0 ? -1 : 1) * yaw * .38 - twist * .8;                                         // head counter-turns the torso
     if (R.cape) R.cape.forEach((sgm, i) => { sgm.rotation.z = (i ? 0 : -.18 + pose.lean * .5 - Math.abs(vx) * .00025) - (.05 + Math.sin(t * 6 - i * .9) * .09) * (i ? 1 : .5); sgm.rotation.x = Math.sin(t * 4.3 - i) * .03 * i; });
     if (R.tails) R.tails.forEach((sgm, i) => { sgm.rotation.z = i ? -(.04 + Math.sin(t * 6.5 - i) * .08) : -.12; });
@@ -499,7 +543,7 @@
     // ---- slash arcs: re-pose the model at the past samples the engine passes (opt.swing, newest first), sample each blade's
     // tip and mid-point, then (after the model renders) fill the swept band as an anime smear
     let sweep = null;
-    if (opt.swing && opt.swing.length && !opt.silhouette && R.wpn.some(w => w && w.grip)) {
+    if (opt.swing && opt.swing.length && !opt.silhouette && !opt.prop && R.wpn.some(w => w && w.grip)) {
       const bandOf = () => { R.root.updateMatrixWorld(true); return R.wpn.map(Wp => { if (!Wp || !Wp.grip) return null; const tp = new T3.Vector3(0, -Wp.len, 0), md = new T3.Vector3(0, -Wp.len * .42, 0); Wp.g.localToWorld(tp); Wp.g.localToWorld(md); return [x + md.x * s, y - md.y * s, x + tp.x * s, y - tp.y * s]; }); };
       sweep = [bandOf()];
       for (const sm of opt.swing) { posePose(R, F, f, sm.pose, sm.t ?? t, { ...opt, ...sm }); sweep.push(bandOf()); }
@@ -627,5 +671,5 @@
   }
   window.WORLD3D = { setup: worldSetup, cam: wcam, setCam: worldCam, project: worldProject, focal: focalPx, render: worldRender, groundH, RIG_M: 1.85 / 345 };
   function clamp3(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  window.RIG3D = { draw };
+  window.RIG3D = { draw, _models: () => models };
 })();

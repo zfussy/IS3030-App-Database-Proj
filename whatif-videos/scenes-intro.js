@@ -462,6 +462,82 @@ function _puStyle(F, L2, name) {
   const ui = kind === 'dark' ? '#ff2a40' : (form || base), sky = kind === 'force' || kind === 'nopow' ? _siMix(base, '#2c3040', .72) : kind === 'dark' ? '#3a0410' : col;
   return { kind, col: colx, ui, sky: sky === col ? colx : sky, zap: zap && kind !== 'nopow', steam: CANON_ON && id === 'luffy' && !L2, light: kind === 'ki' || kind === 'intense' };
 }
+// ---- acting: each power-up line is acted out (data/acts.js) ----
+const PU_STILL = { aL: .22, eL: .45, aR: -.2, eR: .5, lL: .16, kL: -.1, lR: -.16, kR: -.06, lean: .02, crouch: 4 };
+const PU_ACT_POSE = {
+  still: (tau, t) => Object.assign({}, PU_STILL, { crouch: 4 + 2 * Math.sin(t * 2.2) }),
+  point: tau => blend(PU_STILL, { aL: 1.55, eL: .08, aR: -.55, eR: 1.7, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: .06, crouch: 8 }, eBack(seg(tau, .65, .95))),   // finger at the camera, hand on hip
+  neck: tau => blend(PU_STILL, { aL: .35, eL: .9, aR: -.3, eR: .9, lL: .35, kL: -.25, lR: -.35, kR: -.15, lean: .04, crouch: 14 }, eOut(seg(tau, .3, .8))),
+  flex: tau => blend(PU_SQUAT, { aL: 2.2, eL: 2.2, aR: 2.15, eR: 2.25, lL: .55, kL: -.35, lR: -.55, kR: -.25, lean: -.05, crouch: 18 }, eBack(seg(tau, .5, 1.1))),
+  armUp: tau => blend(PU_STILL, { aL: 2.95, eL: .12, aR: -.25, eR: .5, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: -.06, crouch: 6 }, eInOut(seg(tau, .45, 1.6))),
+  handFace: (tau, t, bk) => { const up = { aL: 2.55, eL: 2.75, aR: -.25, eR: .5, lL: .2, kL: -.1, lR: -.2, kR: -.05, lean: .02, crouch: 4 }; const p = blend(PU_STILL, up, eInOut(seg(tau, .3, .95)));
+    return bk >= 0 ? blend(p, { aL: .9, eL: 1.2, aR: -.25, eR: .5, lL: .3, kL: -.15, lR: -.3, kR: -.1, lean: .04, crouch: 8 }, eOut(seg(bk, 0, .2))) : p; },              // the hand pulls it down on the burst
+  bladeUp: tau => blend(PU_STILL, POSE.kesaW || POSE.slash, eInOut(seg(tau, .4, 1.3))),
+  biteArm: tau => blend(PU_SQUAT, { aL: 2.3, eL: 2.65, aR: -.4, eR: 1.1, lL: .6, kL: -.5, lR: -.6, kR: -.3, lean: .12, crouch: 30 }, eInOut(seg(tau, .4, .9))),
+  cord: (tau, t, bk) => { const p = blend(PU_STILL, { aL: 1.1, eL: 2.4, aR: -.2, eR: .5, lL: .4, kL: -.3, lR: -.4, kR: -.2, lean: .1, crouch: 14 }, eInOut(seg(tau, .4, 1.0)));
+    return bk >= 0 ? blend(p, { aL: -.6, eL: .3, aR: -.2, eR: .5, lL: .5, kL: -.4, lR: -.5, kR: -.3, lean: -.1, crouch: 20 }, eOut(seg(bk, 0, .08))) : p; },          // the cord is yanked on the burst
+};
+function _actFX(kind, col, n, tau, bk, out, ctxP) {
+  const { FX, GY, S, t, F, f, pose, che, back } = ctxP, lit = bk >= 0 ? Math.exp(-bk * 2) : 0, on = bk >= 0 ? 1 : che, cyB = GY - S * 200;
+  const BACK = ['armor', 'void', 'shadows', 'clones', 'sun'].includes(kind); if (BACK !== back) return;
+  ctx.save();
+  if (kind === 'armor') { const k = eOut(seg(tau, .5, 2.4)) * (bk >= 0 ? 1 : .85), H = 1150 * k;                          // Susanoo: a giant ribcage and skull of chakra around the body
+    ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 40; ctx.lineCap = 'round';
+    ctx.globalAlpha = .55 * k; ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(FX, GY - 80); ctx.lineTo(FX, GY - H); ctx.stroke();
+    for (let i = 0; i < 6; i++) { const y = GY - 260 - i * 120 * k, w = (300 + 40 * Math.sin(i)) * k; ctx.globalAlpha = .45 * k * (1 - i * .06); ctx.lineWidth = 18; [-1, 1].forEach(sx => { ctx.beginPath(); ctx.moveTo(FX, y); ctx.quadraticCurveTo(FX + sx * w * 1.1, y - 40, FX + sx * w * .8, y + 90); ctx.stroke(); }); }
+    const hy = GY - H - 60 * k; ctx.globalAlpha = .5 * k; ctx.lineWidth = 16; ctx.beginPath(); ctx.ellipse(FX, hy, 190 * k, 230 * k, 0, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.globalAlpha = .9 * k; [-1, 1].forEach(sx => { ctx.beginPath(); ctx.ellipse(FX + sx * 70 * k, hy - 20 * k, 34 * k, 16 * k, sx * .3, 0, 7); ctx.fill(); });
+    ctx.globalAlpha = .18 * k; ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(FX, GY - H * .55, 420 * k, H * .62, 0, 0, 7); ctx.fill(); }
+  else if (kind === 'void') { const k = bk >= 0 ? eOut(seg(bk, 0, .5)) : 0; if (k > 0) { const r = 1400 * k;             // Unlimited Void: the world turns into an infinite starfield
+    ctx.fillStyle = 'rgba(2,2,10,.92)'; ctx.beginPath(); ctx.arc(FX, cyB, r, 0, 7); ctx.fill(); ctx.fillStyle = '#ffffff';
+    for (let i = 0; i < 160; i++) { const a = rnd(i) * 6.2832, d = rnd(i + 1) * r; ctx.globalAlpha = (.3 + .7 * rnd(i + 2)) * k; ctx.fillRect(FX + Math.cos(a) * d, cyB + Math.sin(a) * d * .9, 3 + 3 * rnd(i + 3), 3 + 3 * rnd(i + 3)); }
+    ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .6 * k; ctx.strokeStyle = col; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(FX, cyB, r * .98, 0, 7); ctx.stroke(); } }
+  else if (kind === 'shadows') { const m = 10 * (n || 1);                                                                   // soldiers of shadow rise out of the ground
+    for (let i = 0; i < m; i++) { const sx = FX + (rnd(i + 40) - .5) * 1100, rise = eOut(seg(tau, .4 + rnd(i + 41) * 1.2, 2.2 + rnd(i) * .3)), h = (260 + 260 * rnd(i + 42)) * rise, w = 70 + 50 * rnd(i + 43), gy = GY + 40 - 140 * rnd(i + 44);
+      if (h <= 2) continue; ctx.globalAlpha = .92; ctx.fillStyle = '#07040f'; ctx.beginPath(); ctx.moveTo(sx - w, gy); ctx.quadraticCurveTo(sx - w * .7, gy - h * .7, sx - w * .25, gy - h); ctx.lineTo(sx + w * .25, gy - h); ctx.quadraticCurveTo(sx + w * .7, gy - h * .7, sx + w, gy); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.arc(sx, gy - h - w * .35, w * .38, 0, 7); ctx.fill(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 14; [-1, 1].forEach(e => ctx.fillRect(sx + e * w * .14 - 5, gy - h - w * .4, 10, 5)); ctx.shadowBlur = 0; ctx.globalCompositeOperation = 'source-over'; } }
+  else if (kind === 'clones') { const k = eOut(seg(tau, .7, 1.4));                                                        // illusions: the body splits into copies that fan out
+    for (let i = 0; i < (n || 6); i++) { const sd = (i % 2 ? 1 : -1) * (1 + Math.floor(i / 2)), x = FX + sd * 170 * k, sc = S * (1 - .05 * Math.abs(sd)); if (k <= 0) break;
+      drawFighter(F, x, GY - 20 * Math.abs(sd) * k, sc, f, pose, t + i, { silhouette: col, alpha: .5 * k * (1 - Math.abs(sd) * .07), yaw: 1.0 }); } }
+  else if (kind === 'sun') { ctx.globalCompositeOperation = 'lighter'; const k = on;                                       // sunlight pours down into him
+    for (let i = 0; i < 9; i++) { const x = FX + (i - 4) * 90 + Math.sin(t + i) * 20; ctx.globalAlpha = .18 * k; const g = ctx.createLinearGradient(0, -600, 0, GY); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(x - 30, -600, 60, GY + 600); } }
+  else if (kind === 'breath') { const hd = out && out.head; if (hd && tau > .9) { const k = clamp((tau - .9) / .35), sz = S / 2.25;   // a stream of fire out of the mouth, rolling up and out like a ribbon
+    const mx = hd[0] + f * 22 * sz, my = hd[1] + 22 * sz; ctx.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < 70; i++) { const ph = (t * 1.25 + i / 70) % 1, sw = Math.sin(ph * 7 + t * 3) * 60 * ph, d = (10 + 560 * ph) * k * sz, x = mx + f * d, y = my - 40 * sz * ph + sw * sz - 200 * sz * ph * ph, r = (10 + 70 * ph) * sz * (.8 + .4 * rnd(i));
+      const hot = 1 - ph, g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,250,215,${.95 * hot})`); g.addColorStop(.35, `rgba(255,190,60,${.8 * hot})`); g.addColorStop(.7, hexA(col, .5 * hot)); g.addColorStop(1, hexA(col, 0));
+      ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); }
+    glow(mx, my, 36 * sz, '#ffffff', '#ff9a2a', .9 * k); } }
+  else if (kind === 'runes') { ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = col; ctx.fillStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 20;   // magic circles turning around the caster
+    for (let j = 0; j < (n || 1); j++) { const k = eOut(seg(tau, .4 + j * .3, 1.4 + j * .3)), r = (200 + 140 * j) * k, cx = FX + (j ? (j % 2 ? 1 : -1) * 300 : 0), cy = cyB - 40 + j * 60; if (k <= 0) continue;
+      ctx.globalAlpha = .8 * k; ctx.save(); ctx.translate(cx, cy); ctx.scale(1, j ? .9 : .35); ctx.rotate(t * (j % 2 ? -.8 : .6)); ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.arc(0, 0, r * .8, 0, 7); ctx.stroke();
+      for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; ctx.save(); ctx.rotate(a); ctx.fillRect(r * .82, -5, r * .16, 10); ctx.restore(); }
+      ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = i / 6 * 6.2832 * 2; ctx.lineTo(Math.cos(a) * r * .78, Math.sin(a) * r * .78); } ctx.stroke(); ctx.restore(); } }
+  else if (kind === 'mist') { const hs = [out && out.hand, out && out.hand2].filter(Boolean);                                // coloured mist curling off the hands
+    for (const h of hs) for (let i = 0; i < 14; i++) { const ph = (t * .9 + rnd(i)) % 1, a = rnd(i + 3) * 6.2832 + t * 2, d = 20 + 160 * ph, x = h[0] + Math.cos(a) * d, y = h[1] + Math.sin(a) * d * .6 - 120 * ph, r = 40 + 90 * ph;
+      const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(col, .45 * (1 - ph) * on)); g.addColorStop(1, hexA(col, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); } }
+  else if (kind === 'nanites' || kind === 'goo' || kind === 'steel' || kind === 'plates') {                                 // something crawling over / rising around the body
+    const m = (kind === 'steel' ? 18 : 60) * (n || 1);
+    for (let i = 0; i < m; i++) { const ph = clamp(seg(tau, .3 + rnd(i) * 1.4, 2.3 + rnd(i) * .2)), ang = rnd(i + 5) * 6.2832;
+      if (kind === 'steel') { const x = FX + Math.cos(ang) * (320 + 200 * rnd(i + 6)), y = GY + 60 - (200 + 700 * rnd(i + 7)) * eOut(ph), w = 40 + 60 * rnd(i + 8); if (ph <= 0) continue;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * (rnd(i) - .5) + ang); ctx.fillStyle = col; ctx.fillRect(-w / 2, -w * .3, w, w * .6); ctx.strokeStyle = '#07060f'; ctx.lineWidth = 4; ctx.strokeRect(-w / 2, -w * .3, w, w * .6); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(-w / 2, -w * .3, w, 5); ctx.restore(); continue; }
+      const bx = FX + (rnd(i + 9) - .5) * 260, by = cyB + (rnd(i + 10) - .5) * 700, sx = bx + Math.cos(ang) * 700 * (1 - eOut(ph)), sy = by + Math.sin(ang) * 400 * (1 - eOut(ph)); if (ph <= 0) continue;
+      if (kind === 'goo') { const r = 20 + 30 * rnd(i + 11); ctx.fillStyle = col; ctx.beginPath(); ctx.ellipse(sx, sy, r, r * (.7 + .3 * Math.sin(t * 8 + i)), ang, 0, 7); ctx.fill(); ctx.fillStyle = 'rgba(255,255,255,.35)'; ctx.fillRect(sx - r * .3, sy - r * .4, r * .3, r * .15); }
+      else { const sz = kind === 'plates' ? 34 : 9; ctx.fillStyle = i % 4 ? col : '#ffffff'; ctx.globalAlpha = .9; ctx.fillRect(sx - sz / 2, sy - sz / 2, sz, sz * (kind === 'plates' ? .55 : 1)); } } }
+  else if (kind === 'stones') { const h = out && (out.hand2 || out.hand); if (h) { const cs = ['#ffd23f', '#ff3b3b', '#2f6bff', '#a855f7', '#2cff6a', '#ff8a1f'];   // the stones light up one by one
+    ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 6; i++) { const lit2 = i < (n || 6) ? clamp((tau - .5 - i * .25) / .2) : 0; if (lit2 <= 0) continue; const x = h[0] + (i % 3 - 1) * 26, y = h[1] - 20 + Math.floor(i / 3) * 26;
+      glow(x, y, 40 + 30 * lit2, '#ffffff', cs[i], .9 * lit2); } } }
+  else if (kind === 'beat') { const p = (t * 1.6) % 1, p2 = (t * 1.6 + .18) % 1; ctx.strokeStyle = col; ctx.lineWidth = 10;   // heartbeat drums: doom-doom rings from the chest
+    [p, p2].forEach(q => { ctx.globalAlpha = (1 - q) * .8 * on; ctx.beginPath(); ctx.arc(FX, cyB, 120 + 900 * q, 0, 7); ctx.stroke(); }); }
+  else if (kind === 'spikes') { const k = eOut(seg(tau, .8, 1.6)) * (n || 1); ctx.fillStyle = col; ctx.strokeStyle = '#07060f'; ctx.lineWidth = 4;   // bone spikes split through the skin
+    for (let i = 0; i < 14; i++) { const a = -Math.PI / 2 + (rnd(i) - .5) * 2.6, x = FX + Math.cos(a) * 150, y = cyB + Math.sin(a) * 330, L = (60 + 80 * rnd(i + 1)) * k;
+      ctx.beginPath(); ctx.moveTo(x - 14 * Math.sin(a), y + 14 * Math.cos(a)); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.lineTo(x + 14 * Math.sin(a), y - 14 * Math.cos(a)); ctx.closePath(); ctx.fill(); ctx.stroke(); } }
+  else if (kind === 'laugh') { const hd = out && out.head; if (hd) for (let i = 0; i < 5 * (n || 1); i++) { const ph = (t * .8 + i / (5 * (n || 1))) % 1;   // "HA HA HA" floating off
+    txt(i % 3 === 2 ? 'HA!' : 'HA', hd[0] + (rnd(i) - .5) * 420 + Math.sin(t * 3 + i) * 20, hd[1] - 60 - ph * 420, 70 + 40 * rnd(i + 1), col, { font: 'Anton', stroke: 10, rot: (rnd(i + 2) - .5) * .6, alpha: Math.sin(ph * Math.PI) * on }); } }
+  else if (kind === 'sense') { const hd = out && out.head; if (hd && typeof senseFX === 'function') senseFX(hd, Math.max(che, lit), t); }
+  else if (kind === 'gas') { for (let i = 0; i < 16; i++) { const ph = (t * 1.4 + rnd(i)) % 1, sd = i % 2 ? 1 : -1, x = FX + sd * (90 + 260 * ph), y = GY - 420 + 120 * rnd(i) - 80 * ph, r = 30 + 100 * ph;   // O.D.M. gas hissing out
+    const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(255,255,255,${.5 * (1 - ph)})`); g.addColorStop(1, 'rgba(255,255,255,0)'); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); } }
+  ctx.restore();
+}
 function scenePowerUp(pu, k, gt) {
   const F0 = pu.side === 'a' ? A : B, D = pu.dur || 3.5, tau = k * D, L2 = (pu.level || 1) >= 2, win = pu.side === SP.winner, X = L2 ? (win ? 1.55 : 1.25) : 1;
   const cn = F0.canon || {}, ST = _puStyle(F0, L2, pu.name), KD = ST.kind, noPow = KD === 'nopow', auraOK = KD === 'ki', darkA = KD === 'dark';
@@ -472,7 +548,12 @@ function scenePowerUp(pu, k, gt) {
   const zoom = bk < 0 ? lerp(1.22, 1.34, che) : lerp(1.34, .98, eOut(seg(bk, 0, .3))) - .03 * seg(bk, .3, 1.05);
   const shk = (bk < 0 ? 2 + 9 * che * X : 34 * X * Math.exp(-bk * 5) + 3 * X), PX = 480, PY = 1180;
   if (bk >= 0 && bk < .4) HITK = Math.max(HITK, (1 - bk / .4) * Math.min(1, X));
-  const cam = () => { ctx.translate(shakeN(t, 2) * shk, shakeN(t, 5) * shk); ctx.translate(PX, PY); ctx.scale(zoom, zoom); ctx.translate(-PX, -PY); };
+  // acting close-up: a line about the face (wink, mark, eyes, blindfold, neck, breath) pushes in on the head so it reads on a phone
+  const ACT = (CANON_ON && typeof ACTS !== 'undefined' && (ACTS[F0.id] || [])[L2 ? 1 : 0]) || {}, APF = ACT.pose && PU_ACT_POSE[ACT.pose];
+  const faceAct = !!(ACT.face || ACT.face0 || ACT.pose === 'neck' || ACT.pose === 'handFace' || (ACT.fx || []).some(x => x[0] === 'breath'));
+  const cw = ACT.faceAt ? [ACT.faceAt[0] - .3, Math.min(2.3, ACT.faceAt[1] + .15)] : [.75, 2.3], CK = faceAct ? eInOut(seg(tau, cw[0] - .25, cw[0])) * (1 - eInOut(seg(tau, cw[1], cw[1] + .2))) : 0;
+  const zc = lerp(zoom, 3.0, CK), HY = GY - 318 * S * small, fx0 = lerp(PX, FX, CK), fy0 = lerp(PY, HY, CK), tx0 = lerp(PX, 540, CK), ty0 = lerp(PY, 760, CK);
+  const cam = () => { ctx.translate(shakeN(t, 2) * shk * (1 - .7 * CK), shakeN(t, 5) * shk * (1 - .7 * CK)); ctx.translate(tx0, ty0); ctx.scale(zc, zc); ctx.translate(-fx0, -fy0); };
   const lit = bk >= 0 ? Math.exp(-bk * 2.2) : 0;   // burst light
   ctx.fillStyle = '#040308'; ctx.fillRect(0, 0, W, H);
   ctx.save(); cam();
@@ -543,8 +624,20 @@ function scenePowerUp(pu, k, gt) {
   let pose = ch < .55 ? blend(PU_SQUAT, PU_STRAIN, eInOut(ch / .55)) : blend(PU_STRAIN, PU_SCREAM, eInOut((ch - .55) / .45));
   if (tau > 2.2 && bk < 0) pose = blend(pose, PU_SQUAT, .5 * eOut(seg(tau, 2.2, BT)));
   if (bk >= 0) { pose = blend(pose, L2 ? PU_BURST : POSE.spread, eOut(seg(bk, 0, .1))); if (!L2) pose = blend(pose, blend(POSE.guard, PU_STRAIN, .35), eInOut(seg(bk, .55, 1.0))); }
+  const APF2 = APF || (faceAct ? PU_ACT_POSE.still : null);   // a face act stands tall so the close-up finds the face
+  if (APF2) { const ap = APF2(tau, t, bk); pose = bk >= 0 && !(ACT.keep && APF) ? blend(ap, pose, eOut(seg(bk, 0, .12))) : ap; }
   const sq = 1.04 + (bk >= 0 ? .1 * Math.sin(seg(bk, 0, .25) * Math.PI) : -.03 * seg(tau, 2.2, BT));
-  const out = drawFighter(F, FX, GY, S, f, pose, t, { aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: (bk >= 0 ? 1 : che) * (noPow ? 0 : 1), yaw: 1.0, squash: sq, stretch: 0 });
+  const grow = ACT.grow ? 1 + (ACT.grow - 1) * (bk >= 0 ? eBack(seg(bk, 0, .25)) : .3 * che) : 1, SA = S * grow;
+  const fa = ACT.faceAt, showFace = fa ? tau >= fa[0] && tau < fa[1] : bk >= 0, face = showFace && ACT.face ? ACT.face : (ACT.face0 && tau > .5 ? ACT.face0 : null);
+  const faceX = face && face.mark ? Object.assign({}, face, { markK: Math.round(seg(tau, (fa ? fa[0] : BT) , (fa ? fa[0] : BT) + .8) * 5) / 5 }) : face;   // the mark spreads, in 5 steps (cached textures)
+  const neckTilt = ACT.pose === 'neck' ? .42 * (eOut(seg(tau, .7, .82)) - eOut(seg(tau, 1.25, 1.37)) * 2 + eOut(seg(tau, 1.8, 1.95))) : 0;   // crack left, crack right, back to centre
+  const actO = { face: faceX, hairTint: ACT.hair ? [ACT.hair, bk >= 0 ? eOut(seg(bk, 0, .15)) : 0] : null, ignite: ACT.ignite ? (bk >= 0 ? eOut(seg(bk, 0, .14)) : 0) : 1, headTilt: neckTilt };
+  const fxP = { FX, GY, S: SA, t, F, f, pose, che }; (ACT.fx || []).forEach(([kd, c, n]) => _actFX(kd, c || col, n, tau, bk, null, Object.assign({ back: true }, fxP)));
+  const out = drawFighter(F, FX, GY, SA, f, pose, t, Object.assign({ aura: auraK > 0 ? Math.min(1.1, auraK) : 0, palm: (bk >= 0 ? 1 : che) * (noPow ? 0 : 1), yaw: ACT.pose === 'point' ? 1.25 : 1.0, squash: sq, stretch: 0 }, actO));
+  (ACT.fx || []).forEach(([kd, c, n]) => _actFX(kd, c || col, n, tau, bk, out, Object.assign({ back: false }, fxP)));
+  if (ACT.pose === 'neck' && out && out.head) [.76, 1.31].forEach(tc => { const q = seg(tau, tc, tc + .22); if (q <= 0 || q >= 1) return;   // the crack: a pop at the neck
+    ctx.save(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 6; ctx.globalAlpha = 1 - q; for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832, r0 = 30 + 60 * q; ctx.beginPath(); ctx.moveTo(out.head[0] + Math.cos(a) * r0, out.head[1] + 70 + Math.sin(a) * r0); ctx.lineTo(out.head[0] + Math.cos(a) * (r0 + 40), out.head[1] + 70 + Math.sin(a) * (r0 + 40)); ctx.stroke(); }
+    txt('CRACK', out.head[0] + (tc < 1 ? -105 : 105), out.head[1] + 75, 30, '#ffffff', { font: 'Anton', stroke: 10, rot: tc < 1 ? -.2 : .2, alpha: 1 - q, scale: lerp(1.4, 1, eOut(q)) }); ctx.restore(); });
   // steam instead of an aura (e.g. Luffy's Gear 4) / dust for unpowered fighters
   if (ST.steam) { ctx.save(); const sc = '#f4f2ff'; for (let i = 0; i < 30; i++) { const ph = (t * (.7 + .5 * rnd(i)) + rnd(i + 1)) % 1, sd = rnd(i + 2) - .5, x = FX + sd * 300 + sd * 160 * ph + Math.sin(t * 3 + i) * 18, y = cyB + 300 - (rnd(i + 3) * 300) - ph * 700;
       _puDust(x, y, 30 + 80 * ph, sc, Math.sin(ph * Math.PI) * (.1 + .16 * che + .12 * lit)); } ctx.restore(); }

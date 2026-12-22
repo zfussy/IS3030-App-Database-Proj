@@ -19,6 +19,8 @@
 //           swarm · rain · tendril · push · vortex · groundWave · ignite · summon · domain
 //    path   straight (default) · arc · spiral · homing · sky (falls from above) · ground (runs along the floor)
 //    impact blast · cut · burn · freeze · shock · crush · crater · pierce · bind · drain · erase · seal
+//    prop   prop:pistols · prop:grenade · prop:batarang · prop:popgun: the hand-held item the move is done with (the rig
+//           swaps the fighter's sword for it while the move plays, so a gun attack is fired from a gun)
 //    body   +lunge (closes the distance on release) · +leap (jumps into it) · +spin (spins through it)
 // =====================================================================
 const FIGHTERS = {
@@ -51,12 +53,12 @@ const MOVES = {
   tanjiro: ['bladeUp>slashDown crescent w1.2 cut +leap +spin', 'iai>slashAcross crescent w1.1 cut +lunge', 'bladeUp>slashAcross crescent w1.8 burn +lunge +spin'],
   allmight: ['windup>cross push w1.6 shock', 'windup>upper push w2 shock +lunge', 'windup>cross push w2.8 crater +leap'],
   superman: ['eyes>eyes beam n2 w.6 burn', 'breath>breathOut cone w1.3 freeze', 'windup>cross barrage w1.4 crater +lunge'],
-  batman: ['throwBack>throwFollow thrown arc n3 cut', 'throwBack>throwFollow swarm arc n6 blast', 'point>point rain sky n12 blast'],
+  batman: ['throwBack>throwFollow thrown arc n3 cut prop:batarang', 'throwBack>throwFollow swarm arc n6 blast', 'point>point rain sky n12 blast'],
   wonderwoman: ['throwBack>throwFollow tendril arc bind', 'bladeUp>slashDown crescent w1.2 cut +lunge', 'bracelets>thrust2 push w2.6 shock'],
   flash: ['throwBack>throwFollow bolt w1.2 shock', 'guard>jab barrage n12 +lunge', 'windup>cross barrage w2 crater +lunge'],
   darkseid: ['eyes>eyes beam homing n2 w.6 burn', 'eyes>eyes beam homing w1 burn', 'eyes>eyes beam w2.2 erase'],
   greenlantern: ['point>point volley n12 blast', 'windup>cross giantFist w1.6 crater', 'point>point beam w2.2 blast'],
-  joker: ['point>point cone w.8 burn', 'throwBack>throwFollow thrown arc n3 blast', 'point>point stretch w1.4 shock'],
+  joker: ['point>point cone w.8 burn', 'throwBack>throwFollow thrown arc n3 blast', 'point>point stretch w1.4 shock prop:glovegun'],
   ironman: ['chestOut>thrust2 swarm homing n14 blast', 'chestOut>chestOut beam w1.4 blast', 'thrust2>thrust2 beam w2.2 blast'],
   spiderman: ['point>point tendril arc n3 bind', 'guard>hook barrage +lunge +spin', 'point>kick barrage w1.4 crater +lunge +leap'],
   thor: ['throwBack>throwFollow thrown spiral crush', 'raise>slashDown bolt sky w1.4 shock', 'raise>slashDown beam sky w2.4 blast'],
@@ -66,7 +68,7 @@ const MOVES = {
   wanda: ['conduct>thrust2 volley n8 blast', 'conduct>thrust2 push w1.8 shock', 'overhead>thrust2 beam w2.2 erase'],
   cap: ['throwBack>throwFollow thrown arc crush', 'guard>jab barrage +lunge', 'overhead>smashDown groundWave w1.6 shock +leap'],
   wolverine: ['beast>slashAcross xslash n3 cut +lunge +leap', 'beast>slash2 xslash n5 cut +lunge', 'beast>slashAcross xslash n8 w1.4 cut +lunge +spin'],
-  deadpool: ['thrust2>thrust2 volley n12 pierce', 'throwBack>throwFollow swarm arc n6 blast', 'bladeUp>slashAcross xslash n4 cut +lunge +spin'],
+  deadpool: ['thrust2>thrust2 volley n12 pierce prop:pistols', 'throwBack>throwFollow swarm arc n6 blast prop:grenade', 'bladeUp>slashAcross xslash n4 cut +lunge +spin'],
   blackpanther: ['throwBack>throwFollow thrown n3 cut', 'crouch>thrust2 push w2 shock', 'beast>slashAcross xslash n3 w1.4 cut +lunge +leap'],
   silversurfer: ['point>point beam w1 blast', 'conduct>thrust2 vortex erase', 'overhead>thrust2 sphere w2.4 blast'],
   vader: ['throwBack>throwFollow thrown spiral cut', 'point>gripClose push crush', 'bladeUp>slashDown xslash w1.2 cut +lunge'],
@@ -91,7 +93,7 @@ const MOVES = {
   venom: ['beast>thrust2 tendril n6 bind', 'beast>spread volley n12 pierce', 'beast>slashAcross barrage w1.4 crush +lunge +leap'],
   magneto: ['conduct>thrust2 swarm spiral n12 crush', 'conduct>gripClose vortex crush', 'overhead>thrust2 push w2.8 shock'],
   supergirl: ['eyes>eyes beam n2 w.6 burn', 'clap>thrust2 push w2 shock', 'windup>cross barrage w1.4 crater +lunge'],
-  harley: ['point>point volley n10 blast', 'twoHandOverhead>smashDown groundWave w1.3 crush +leap', 'bladeUp>slashAcross barrage crush +lunge +spin'],
+  harley: ['point>point volley n10 blast prop:popgun', 'twoHandOverhead>smashDown groundWave w1.3 crush +leap', 'bladeUp>slashAcross barrage crush +lunge +spin'],
   doomsday: ['windup>cross barrage +lunge', 'twoHandOverhead>smashDown groundWave w2 crater', 'windup>cross barrage w2 crater +lunge +leap'],
   grogu: ['point>raise push w.8 bind', 'point>gripClose push w.8 crush', 'point>raise thrown arc w2 crush'],
   mace: ['point>thrust1 push w1.4 shock', 'bladeUp>slash2 xslash n5 cut +lunge', 'iai>slashAcross xslash w1.6 cut +lunge'],
@@ -129,10 +131,10 @@ const POSES = ['kame', 'thrust2', 'thrust1', 'sphere', 'overhead', 'raise', 'thr
   'beast', 'flowing', 'gripClose', 'crouch', 'guard', 'glare', 'bracelets', 'idle'];
 
 function parse(str) {
-  const tok = str.trim().split(/\s+/), [wind, rel] = tok[0].split('>'), d = { wind, rel, form: tok[1], path: 'straight', size: 1, count: 0, impact: null, lunge: false, leap: false, spin: false, hold: null };
+  const tok = str.trim().split(/\s+/), [wind, rel] = tok[0].split('>'), d = { wind, rel, form: tok[1], path: 'straight', size: 1, count: 0, impact: null, lunge: false, leap: false, spin: false, hold: null, prop: null };
   for (const t of tok.slice(2)) {
     if (PATHS.includes(t)) d.path = t; else if (/^w[\d.]+$/.test(t)) d.size = +t.slice(1); else if (/^n\d+$/.test(t)) d.count = +t.slice(1);
-    else if (t.startsWith('hold:')) d.hold = t.slice(5); else if (t === '+lunge') d.lunge = true; else if (t === '+leap') d.leap = true; else if (t === '+spin') d.spin = true;
+    else if (t.startsWith('hold:')) d.hold = t.slice(5); else if (t.startsWith('prop:')) d.prop = t.slice(5); else if (t === '+lunge') d.lunge = true; else if (t === '+leap') d.leap = true; else if (t === '+spin') d.spin = true;
     else if (IMPACTS.includes(t)) d.impact = t; else d.bad = (d.bad || []).concat(t);
   }
   return d;
