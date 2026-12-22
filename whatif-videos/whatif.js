@@ -2,7 +2,7 @@
 // =====================================================================
 //  WHAT IF? factory
 //   node whatif.js naruto ironman          render one matchup
-//   node whatif.js random 5                render 5 new random matchups (no repeats)
+//   node whatif.js random 5                render 5 new evenly matched matchups (odds 6-7/10, no repeats)
 //   node whatif.js naruto ironman --no-render   just write the script/spec (+ preview)
 //   node whatif.js naruto ironman --take=vo.mp3  use an ElevenLabs narration take instead of local TTS
 //   node whatif.js list                    all fighters + ids
@@ -111,15 +111,14 @@ function upToDate(spec, hash) {
   return fs.existsSync(base + '.mp4') && fs.existsSync(base + '.hash') && fs.readFileSync(base + '.hash', 'utf8') === hash;
 }
 
-// Pick fresh, watchable random matchups: cross-franchise, not too lopsided most of the time
+// Pick fresh matchups: cross-franchise and evenly matched only (the user wants similar-strength fighters):
+// odds 6/10 or 7/10 on the power scale, where the loser can actually hurt the winner; 6/10 fights are picked 3x as often
 function randomPairs(n) {
   const done = new Set(history().map(h => h.key)), cands = [];
   for (let i = 0; i < CHARS.length; i++) for (let j = i + 1; j < CHARS.length; j++) {
     const a = CHARS[i], b = CHARS[j]; if (done.has(key(a.id, b.id)) || sameUniverse(a, b)) continue;
-    const gap = Math.abs(S.baseScore(a) - S.baseScore(b));
-    let w = 1;
-    w *= gap < 6 ? 3 : gap < 15 ? 1.5 : .5;          // favor close fights, keep some stomps
-    cands.push({ a, b, w });
+    const v = S.decide(a, b); if (v.cantScratch || v.tenths > 7) continue;
+    cands.push({ a, b, w: v.tenths === 6 ? 3 : 1 });
   }
   const out = [];
   while (out.length < n && cands.length) {
