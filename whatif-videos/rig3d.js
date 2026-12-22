@@ -284,7 +284,14 @@
     R.legs = [1, -1].map(sz => { const l = limb(l1, l2, lw, toon(C('leg')), null, 0); l.p1.position.set(0, R.hip, sz * (lw / 2 + 2)); body.add(l.p1);
       l.end.add(at(box(44, 17, lw * .92, toon(C('foot')), 3, .45, 0, .1), 9, -3, 0)); if (L.knee) l.p2.add(at(box(8, 14, lw * .7, toon(L.knee), 2), lw / 2 + 3, 0, 0)); return l; });
     R.arms = [1, -1].map(sz => { const a = limb(58, 60, aw, toon(C('arm')), toon(C('hand')), 23 * bulk); a.p1.position.set(0, -10, sz * (tw / 2 + aw / 2 + 2)); torso.add(a.p1); return a; });
-    if (L.weapon) buildWeapon(R, R.arms[0].end, L.weapon);
+    R.wpn = [];
+    if (L.weapon) buildWeapon(R, R.arms[0].end, L.weapon, 0);
+    if (L.weapon2) buildWeapon(R, R.arms[1].end, L.weapon2, 1);
+    R.grip2h = L.grip === 'two' ? 24 : L.grip === 'staff' ? 46 : 0;          // off hand on the hilt: 22 below the lead hand, or across a saberstaff's centre
+    if (L.mouthSword) {   // Zoro's Wado Ichimonji: white-wrapped hilt clenched in the teeth, blade out to the side
+      const ms = new T3.Group(); ms.rotation.set(Math.PI / 2 - .12, 0, -.1); ms.position.set(33, -15, 0); R.head.add(ms); R.mouthSword = ms;
+      ms.add(at(box(7, 30, 7, toon('#f4f2ec'), 2), 0, 14, 0)); ms.add(at(box(9, 4, 18, toon('#c9a441'), 1.5), 0, -2, 0));
+      curvedBlade(ms, 136, 10, 4, toon(col(L.mouthSword.color || '#e6ecff')), -5, .03); }
     if (L.gauntlet) ['#ffd23f', '#ff3b3b', '#2f6bff', '#a855f7', '#2cff6a', '#ff8a1f'].forEach((c, i) => R.arms[1].end.add(at(box(5, 6, 5, flat(c), 1.2), 14 * bulk, -2 - (i % 3) * 7, -8 + Math.floor(i / 3) * 14)));
     if (L.hand && L.arm && L.hand !== L.arm && L.hand !== L.skin) R.arms.forEach(a => a.p2.add(at(box(aw * 1.12, 10, aw * 1.12, toon(L.hand), 2, .45), 0, -52, 0))); // glove cuffs
     if (L.foot && L.leg && L.foot !== L.leg) R.legs.forEach(l => l.p2.add(at(box(lw * 1.1, 10, lw * 1.1, toon(L.foot), 2, .45), 0, -68, 0)));   // boot tops
@@ -348,16 +355,50 @@
       else for (let i = 0; i < 6; i++) { const a = -2.5 + i * .4, s = spike(5, 16, fm, 1.6); s.position.set(Math.cos(a) * 20, topY - 2, Math.sin(a) * 22); head.add(s); }
     }
   }
-  function buildWeapon(R, hand, wp) {
-    const g = new T3.Group(); hand.add(g); R.weapon = g; const c = col(wp.color);
-    if (wp.type === 'saber') { g.add(at(box(9, 30, 9, toon('#9aa3b5'), 2), 0, -6, 0)); const blade = new T3.Mesh(new T3.BoxGeometry(10, 150, 10), flat('#ffffff')); blade.position.y = -96; g.add(blade); const glowB = new T3.Mesh(new T3.BoxGeometry(18, 156, 18), new T3.MeshBasicMaterial({ color: new T3.Color(c), transparent: true, opacity: .55 })); glowB.position.y = -96; g.add(glowB); R.blade = { col: c, len: 170 }; }
-    else if (wp.type === 'katana' || wp.type === 'sword') { g.add(at(box(8, 26, 8, toon('#2a1d14'), 2), 0, -4, 0)); g.add(at(box(8, 6, 24, toon('#c9a441'), 2), 0, -18, 0)); g.add(at(box(5, 140, 12, toon(c), 2), 0, -90, 0)); }
+  // Weapons hang off a WRIST pivot under the fist: the blade leaves the grip at an angle the pose controller sets every frame
+  // (rest / guard / wind-up / extension, plus drag), instead of being a rigid extension of the forearm.
+  const BLADE_LEN = { saber: 170, katana: 150, sword: 150, cleaver: 195, dagger: 70, kanabo: 195, axe: 125, staff: 172, tensa: 172, chokuto: 150, odm: 168, saberstaff: 184 };
+  const GRIPPED = new Set(['saber', 'katana', 'sword', 'cleaver', 'dagger', 'kanabo', 'axe', 'staff', 'tensa', 'chokuto', 'odm', 'saberstaff']);
+  function curvedBlade(g, len, w, d, mat, y0, sori) {   // katana-style blade with a gentle curve (sori): 4 segments, each turned a little
+    let parent = g, segL = len / 4; const root = new T3.Group(); root.position.y = y0; parent.add(root); parent = root;
+    for (let i = 0; i < 4; i++) { const sg = new T3.Group(); sg.position.y = i ? -segL : 0; sg.rotation.z = i ? sori : 0; parent.add(sg);
+      sg.add(at(box(w * (1 - i * .06), segL + 2, d, mat, 1.2), 0, -segL / 2, 0)); parent = sg; }
+    const tip = new T3.Group(); tip.position.y = -segL; parent.add(tip); return tip;
+  }
+  function buildWeapon(R, hand, wp, idx = 0) {
+    const wrist = new T3.Group(); hand.add(wrist); const g = new T3.Group(); wrist.add(g); const c = col(wp.color);
+    const W = { wrist, g, type: wp.type, len: BLADE_LEN[wp.type] || 150, grip: GRIPPED.has(wp.type), rev: wp.rev ?? (R.L.grip === 'rev' && !idx), col: c, glow: null };
+    if (wp.short) W.len = 112;
+    R.wpn[idx] = W; if (!idx) R.weapon = g;
+    if (wp.type === 'tensa') {   // Tensa Zangetsu: all-black blade, manji (卍) guard, a short broken chain swinging from the pommel
+      g.add(at(box(8, 30, 8, toon('#141418'), 2), 0, -2, 0));
+      const gd = new T3.Group(); gd.position.y = -19; g.add(gd); gd.add(box(7, 6, 7, toon('#1c1c22'), 1));
+      for (let k = 0; k < 4; k++) { const arm = new T3.Group(); arm.rotation.y = k * Math.PI / 2; gd.add(arm); arm.add(at(box(14, 5, 5, toon('#1c1c22'), 1), 9, 0, 0)); arm.add(at(box(5, 5, 10, toon('#1c1c22'), 1), 15, 0, 5)); }
+      curvedBlade(g, 150, 12, 5, toon('#0b0b10', { emissive: new T3.Color('#2a0000'), emissiveIntensity: .25 }), -22, .025);
+      const ch = new T3.Group(); ch.position.y = 14; g.add(ch); W.chain = []; let pc = ch;
+      for (let k = 0; k < 5; k++) { const ln = new T3.Group(); ln.position.y = k ? 9 : 0; pc.add(ln); ln.add(at(box(k % 2 ? 3 : 6, 9, k % 2 ? 6 : 3, toon('#3a3a44'), 1), 0, 4.5, 0)); W.chain.push(ln); pc = ln; }
+    }
+    else if (wp.type === 'chokuto') {   // Kusanagi: straight chokutō, plain dark grip, almost no guard
+      g.add(at(box(8, 32, 8, toon('#2b2238'), 2), 0, -2, 0)); g.add(at(box(9, 4, 11, toon('#3a3a44'), 1), 0, -19, 0)); g.add(at(box(4, 140, 10, toon(c), 1.2), 0, -91, 0));
+    }
+    else if (wp.type === 'odm') {   // Survey Corps ODM blade: trigger handle, long flat replaceable blade, no guard
+      g.add(at(box(10, 34, 10, toon('#4a4f58'), 2), 0, -2, 0)); g.add(at(box(5, 12, 6, toon('#2a2d33'), 1), 7, -4, 0)); g.add(at(box(3, 150, 14, toon(c), .8), 0, -95, 2)); g.add(at(box(3.4, 150, 2, toon('#9aa3b5'), 0), 0, -95, 9));
+    }
+    else if (wp.type === 'saberstaff') {   // Maul: long hilt centred in the hand, a red blade out of each end
+      g.add(at(box(9, 64, 9, toon('#2a2a30'), 2), 0, 0, 0)); [-1, 1].forEach(sg => { const bl = new T3.Mesh(new T3.BoxGeometry(10, 150, 10), flat('#ffffff')); bl.position.y = sg * 107; g.add(bl);
+        const gl = new T3.Mesh(new T3.BoxGeometry(18, 156, 18), new T3.MeshBasicMaterial({ color: new T3.Color(c), transparent: true, opacity: .55 })); gl.position.y = sg * 107; g.add(gl); });
+      W.glow = { col: c, ends: [[-32, -184], [32, 184]] };
+    }
+    else if (wp.type === 'katana') { g.add(at(box(8, 28, 8, toon(wp.hilt || '#2a1d14'), 2), 0, -3, 0)); g.add(at(box(10, 5, 24, toon(wp.tsuba || '#c9a441'), 2), 0, -19, 0)); curvedBlade(g, 136, 11, 4.5, toon(c), -22, .03); }
+    else
+    if (wp.type === 'saber') { const bl = W.len - 20; g.add(at(box(9, 30, 9, toon('#9aa3b5'), 2), 0, -6, 0)); const blade = new T3.Mesh(new T3.BoxGeometry(10, bl, 10), flat('#ffffff')); blade.position.y = -21 - bl / 2; g.add(blade); const glowB = new T3.Mesh(new T3.BoxGeometry(18, bl + 6, 18), new T3.MeshBasicMaterial({ color: new T3.Color(c), transparent: true, opacity: .55 })); glowB.position.y = -21 - bl / 2; g.add(glowB); W.glow = { col: c, ends: [[-20, -W.len]] }; if (!idx) R.blade = { col: c, len: W.len }; }
+    else if (wp.type === 'sword') { g.add(at(box(8, 26, 8, toon('#2a1d14'), 2), 0, -4, 0)); g.add(at(box(8, 6, 24, toon('#c9a441'), 2), 0, -18, 0)); g.add(at(box(5, 140, 12, toon(c), 2), 0, -90, 0)); }
     else if (wp.type === 'cleaver') { g.add(at(box(8, 30, 8, toon('#e6ecff'), 2), 0, -6, 0)); g.add(at(box(6, 6, 30, toon('#c9a441'), 2), 0, -22, 0)); g.add(at(box(6, 170, 30, toon(c), 2.4), 0, -110, 8)); g.add(at(box(6.5, 170, 4, toon('#c7ccd6'), 0), 0, -110, 24)); }
     else if (wp.type === 'dagger') { g.add(at(box(7, 22, 7, toon('#1a1424'), 2), 0, -2, 0)); g.add(at(box(6, 5, 18, toon('#c9a441'), 2), 0, -14, 0)); g.add(at(box(4, 62, 10, toon(c), 2), 0, -46, 0)); }   // short daggers (Kamish's Wrath)
     else if (wp.type === 'kanabo') { g.add(at(box(9, 40, 9, toon('#2a1d14'), 2), 0, -10, 0)); g.add(at(box(22, 170, 22, toon(c), 2.5), 0, -110, 0)); for (let i = 0; i < 6; i++) for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.add(at(box(6, 6, 6, toon('#c7ccd6'), 0), Math.cos(a) * 13, -60 - i * 22, Math.sin(a) * 13)); } }   // spiked iron club (Kaido's Hassaikai)
     else if (wp.type === 'axe') { g.add(at(box(8, 130, 8, toon('#6b4a2a'), 2), 0, -50, 0)); g.add(at(box(8, 50, 44, toon(c), 2.5), 0, -100, 24)); }
     else if (wp.type === 'claws') for (let i = -1; i <= 1; i++) g.add(at(box(3, 64, 3, toon(c), 1.2), 0, -40, i * 8));
-    else if (wp.type === 'staff') { g.add(at(box(10, 200, 10, toon('#6b4a2a'), 2), 0, -60, 0)); const gem = new T3.Mesh(new T3.IcosahedronGeometry(18, 0), flat(c)); gem.position.y = -172; g.add(gem); R.blade = { col: c, len: 172, gem: true }; }
+    else if (wp.type === 'staff') { g.add(at(box(10, 200, 10, toon('#6b4a2a'), 2), 0, -60, 0)); const gem = new T3.Mesh(new T3.IcosahedronGeometry(18, 0), flat(c)); gem.position.y = -172; g.add(gem); W.glow = { col: c, gem: -172 }; R.blade = { col: c, len: 172, gem: true }; }
     else if (wp.type === 'shield') { const sh = new T3.Group(); sh.position.set(0, -10, 14); g.add(sh); const tex = canvasTex(128, q => { [[64, c], [48, '#ffffff'], [32, c], [18, '#1f3f9a']].forEach(([r, k]) => { q.fillStyle = k; q.beginPath(); q.arc(64, 64, r, 0, 7); q.fill(); }); q.fillStyle = '#fff'; q.beginPath(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 6 : 15, a = i / 10 * 6.2832 - Math.PI / 2; q.lineTo(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); } q.fill(); });
       const disc = new T3.Mesh(new T3.CylinderGeometry(48, 48, 8, 10), [toon(c), toon('#ffffff', { map: tex }), toon(c)]); disc.rotation.x = Math.PI / 2; sh.add(disc); }
   }
@@ -406,6 +447,41 @@
     R.arms[1].p1.rotation.z = pose.aR - guardBob - tremble; R.arms[1].p2.rotation.z = pose.eR + .55 * (lg.eR - pose.eR);
     R.arms[0].p1.rotation.x = .1 + .12 * (1 - strike); R.arms[1].p1.rotation.x = -(.1 + .12 * (1 - strike));  // arms off the body, tuck in when striking
     R.arms.forEach(a => { a.end.rotation.z = -.25 + .25 * strike; });
+    // ---- sword hands: wrist angle per frame. Angles are absolute in the arm plane (0 = down, π/2 = forward, π = up).
+    // rest: blade forward-low · guard: tip toward the opponent's eyes · wind-up: blade cocked back over the shoulder ·
+    // strike: blade extends the arm's line · drag: the blade trails the hand while the arm accelerates, then whips through
+    const mix = (a, b, k) => a + (b - a) * k;
+    R.wpn.forEach((Wp, i) => { if (!Wp || !Wp.grip) return;
+      const arm = R.arms[i], thF = arm.p1.rotation.z + arm.p2.rotation.z + arm.end.rotation.z;
+      const th0 = i ? pose.aR + pose.eR : pose.aL + pose.eL, thL = i ? lg.aR + lg.eR : lg.aL + lg.eL;
+      const drag = clamp3((thL - th0) * 1.15, -.95, .95), stk = clamp3(((i ? pose.aR : pose.aL) - 1.1) / .55, 0, 1);
+      let thB, lo, hi;
+      if (Wp.rev) { thB = thF - 2.6 + .4 * stk + .6 * drag; lo = -3.3; hi = -1.5; }                   // reverse grip (Ahsoka): blade runs back along the forearm
+      else {
+        const base = mix(1.15, 2.05, clamp3((thF - .6) / .8, 0, 1)), wind = thF + 1.0, ext = thF + .22;
+        thB = mix(mix(base, wind, clamp3((thF - 2.5) / .5, 0, 1)), ext, stk) + drag; lo = -.45; hi = 2.3;
+      }
+      Wp.wrist.rotation.z = clamp3(thB - thF, lo, hi);
+      if (Wp.chain) Wp.chain.forEach((ln, k) => { ln.rotation.z = (k ? .25 : Math.PI - (thF + Wp.wrist.rotation.z)) + .35 * drag * (k + 1) / 3 + .08 * Math.sin(t * 7 - k * .9); });   // chain hangs, swings with the cut
+    });
+    // ---- two-handed grip: true 3D IK. Take the hilt point (toward the pommel) in world space, bring it into the off shoulder's
+    // frame, tilt the arm's swing plane (rotation.x) to contain it, then solve shoulder + elbow in that plane (2-link, law of cosines)
+    if (R.arms[1].base) R.arms[1].p1.position.copy(R.arms[1].base);
+    if (R.grip2h && R.wpn[0] && !calm && (opt.aura || 0) < .85) {
+      R.root.updateMatrixWorld(true);
+      const a1 = R.arms[1], l1 = a1.len1, l2 = a1.len2 + 6;
+      a1.base = a1.base || a1.p1.position.clone(); a1.p1.position.copy(a1.base);
+      const TW = R.wpn[0].g.localToWorld(new T3.Vector3(0, R.grip2h, 0)); a1.p1.parent.worldToLocal(TW); const T = TW.clone().sub(a1.p1.position);
+      const over = T.length() - (l1 + l2 - 2);                                                           // out of reach: the shoulder protracts toward the hilt
+      if (over > 0) { const dv = T.clone().normalize().multiplyScalar(Math.min(over, 34)); a1.p1.position.add(dv); T.sub(dv); }
+      const r = Math.hypot(T.y, T.z), py = T.y > 0 ? r : -r, rx = Math.atan2(T.z / py, T.y / py);
+      const d = clamp3(Math.hypot(T.x, py), Math.abs(l1 - l2) + 2, l1 + l2 - 1), e = Math.acos(clamp3((d * d - l1 * l1 - l2 * l2) / (2 * l1 * l2), -1, 1));
+      const a = Math.atan2(T.x, -py) - Math.atan2(l2 * Math.sin(e), l1 + l2 * Math.cos(e));
+      a1.p1.rotation.set(rx, 0, a); a1.p2.rotation.z = e;
+      a1.end.rotation.z = 0;   // fist stays in line with the forearm, closed on the hilt
+      if (window.__IKDBG) { R.root.updateMatrixWorld(true); const F2 = a1.end.localToWorld(new T3.Vector3(0, -6, 0)), T2 = R.wpn[0].g.localToWorld(new T3.Vector3(0, R.grip2h, 0)); window.__IKDBG.push(F2.distanceTo(T2).toFixed(1) + ' reach ' + d.toFixed(0) + '/' + Math.hypot(T.x, py).toFixed(0)); }
+    }
+    if (R.mouthSword) R.mouthSword.rotation.z = -.1 + .05 * Math.sin(t * 2.2 + ph);
     // rubber body (Luffy): a thrown arm really stretches out across the gap, thinning as it goes
     if (F.canon && F.canon.stretch) [[R.arms[0], pose.aL, pose.eL], [R.arms[1], pose.aR, pose.eR]].forEach(([a, sh, el]) => {
       const ext = clamp3((sh - 1.1) / .5, 0, 1) * clamp3(1 - Math.abs(el) / .6, 0, 1), k = 1 + (opt.stretch ?? 1.6) * ext * ext, th = 1 / Math.sqrt(k) * .25 + .75;
@@ -429,12 +505,11 @@
     ctx.restore();
     const P = o => { o.getWorldPosition(v3); return [x + v3.x * s, y - v3.y * s]; };
     const out = { hand: P(R.mk.hand), hand2: P(R.mk.hand2), chest: P(R.mk.chest), head: P(R.mk.head), center: P(R.mk.center) };
-    if (R.blade && !opt.silhouette) { // energy glow along a saber / staff gem, in 2D on top
-      const tip = new T3.Vector3(0, -R.blade.len, 0); R.weapon.localToWorld(tip); const base = new T3.Vector3(0, -20, 0); R.weapon.localToWorld(base);
-      ctx.save(); if (opt.alpha !== undefined) ctx.globalAlpha *= opt.alpha; ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = R.blade.col; ctx.shadowBlur = 30 * s; ctx.strokeStyle = R.blade.col; ctx.globalAlpha *= .5; ctx.lineWidth = 14 * s; ctx.lineCap = 'round'; ctx.beginPath();
-      if (R.blade.gem) { ctx.arc(x + tip.x * s, y - tip.y * s, 16 * s, 0, 7); ctx.stroke(); } else { ctx.moveTo(x + base.x * s, y - base.y * s); ctx.lineTo(x + tip.x * s, y - tip.y * s); ctx.stroke(); }
-      ctx.restore();
-    }
+    if (!opt.silhouette) R.wpn.forEach(Wp => { const G = Wp && Wp.glow; if (!G) return;   // energy glow along every saber blade / staff gem, in 2D on top
+      const SP2 = yy => { const v = new T3.Vector3(0, yy, 0); Wp.g.localToWorld(v); return [x + v.x * s, y - v.y * s]; };
+      ctx.save(); if (opt.alpha !== undefined) ctx.globalAlpha *= opt.alpha; ctx.globalCompositeOperation = 'lighter'; ctx.shadowColor = G.col; ctx.shadowBlur = 30 * s; ctx.strokeStyle = G.col; ctx.globalAlpha *= .5; ctx.lineWidth = 14 * s; ctx.lineCap = 'round'; ctx.beginPath();
+      if (G.gem !== undefined) { const [gx, gy] = SP2(G.gem); ctx.arc(gx, gy, 16 * s, 0, 7); } else G.ends.forEach(([y0, y1]) => { const a = SP2(y0), b = SP2(y1); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); });
+      ctx.stroke(); ctx.restore(); });
     return out;
   }
 

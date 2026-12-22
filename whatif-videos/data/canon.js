@@ -109,8 +109,19 @@ const FIX = {
   shanks: { big: { color: '#14080c' } },                                                                           // Conqueror's Haki is black with red sparks
   kaido: { big: { from: 'mouth' }, ult: { from: 'mouth' } },                                                       // Bolo Breath and Blast Breath are breathed out
 };
-const LOOK = { jinwoo: { weapon: { type: 'dagger', color: '#8b5cff' } },                                       // Kamish's Wrath are twin daggers
-  kaido: { weapon: { type: 'kanabo', color: '#2b2b33' } } };                                                     // Hassaikai: a spiked iron club
+const LOOK = { jinwoo: { weapon: { type: 'dagger', color: '#8b5cff' }, weapon2: { type: 'dagger', color: '#8b5cff' } },   // Kamish's Wrath are twin daggers
+  kaido: { weapon: { type: 'kanabo', color: '#2b2b33' }, grip: 'two' },                                              // Hassaikai: a spiked iron club
+  // swords as they really are (grip: 'two' = both hands on the hilt, 'rev' = reverse grip, 'staff' = hands apart on a saberstaff)
+  ichigo: { weapon: { type: 'tensa', color: '#0b0b10' } },                                                          // Bankai: Tensa Zangetsu, black blade, 卍 guard, chain
+  sasuke: { weapon: { type: 'chokuto', color: '#d9dde6' } },                                                        // Kusanagi: straight chokutō
+  zoro: { weapon: { type: 'katana', color: '#e6ecff', hilt: '#1b1030', tsuba: '#c9a441' },                          // Enma
+    weapon2: { type: 'katana', color: '#e6ecff', hilt: '#7a1020', tsuba: '#8a8f99' }, mouthSword: { color: '#e6ecff' } },   // Sandai Kitetsu + Wado Ichimonji in the mouth
+  deadpool: { weapon2: { type: 'katana', color: '#d9dde6' } },                                                      // twin katanas on his back
+  levi: { weapon: { type: 'odm', color: '#e6ecff' }, weapon2: { type: 'odm', color: '#e6ecff' } },                  // ODM gear blades, one per hand
+  ahsoka: { weapon: { type: 'saber', color: '#e6ecff', rev: true }, weapon2: { type: 'saber', color: '#e6ecff', short: true } },   // Shien: main saber in reverse grip, shoto forward
+  maul: { weapon: { type: 'saberstaff', color: '#ff1f2b' }, grip: 'staff' },                                       // double-bladed saberstaff
+  tanjiro: { weapon: { type: 'katana', color: '#151515', hilt: '#1d3a8a', tsuba: '#1a1a1a' }, grip: 'two' },        // black Nichirin blade, two-handed kenjutsu
+  vader: { grip: 'two' }, luke: { grip: 'two' }, mace: { grip: 'two' }, obiwan: { grip: 'two' } };                   // Form V / VII / Soresu: two hands on the hilt
 // what a thrown move actually looks like in flight (engine: drawThrown)
 const THROWN = { naruto: ['big', 'rasenshuriken'], batman: ['open', 'batarang'], thor: ['open', 'axe'], hulk: ['big', 'rock'], cap: ['open', 'shield'],
   blackpanther: ['open', 'daggers'], vader: ['open', 'saber'], yoda: ['big', 'pod'], loki: ['open', 'daggers'], grogu: ['ult', 'rock'], saitama: ['big', 'rock'], ahsoka: ['open', 'saber'], maul: ['open', 'saber2'] };
