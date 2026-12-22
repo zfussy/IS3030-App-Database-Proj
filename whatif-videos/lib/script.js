@@ -270,9 +270,10 @@ function post(spec, W, L, v) {
     : st === 'stomp' ? ['one of them never stood a chance 👀', 'the comments are going to be mad 👀', 'this one is not even debatable 👀']
     : ['only one walks away ⚔️', 'power scaling settles it ⚔️', 'the gap is real ⚔️'];
   const tease = teases[(spec.episode || 0) % teases.length];
+  const custom = require('../data/captions')[`${a.id}-vs-${b.id}`];
   const tags = ['#whatif', '#powerscaling', '#versus', ...(a.id === 'doommcu' || b.id === 'doommcu' ? ['#avengersdoomsday', '#doctordoom'] : []), slug(a.short), slug(b.short), slug(a.franchise), slug(b.franchise), genre(a.franchise), genre(b.franchise), '#fyp'];
   return [
-    `${CAPTION_NAME[a.id] || nm(a.short)} vs ${CAPTION_NAME[b.id] || nm(b.short)}, ${tease}`,
+    custom || `${CAPTION_NAME[a.id] || nm(a.short)} vs ${CAPTION_NAME[b.id] || nm(b.short)}, ${tease}`,
     `Who wins? Comment your pick 👇`,
     [...new Set(tags)].join(' '),
   ].join('\n');
