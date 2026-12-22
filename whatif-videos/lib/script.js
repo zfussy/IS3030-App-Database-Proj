@@ -218,7 +218,7 @@ function narration(spec, a, b, W, L, v) {
 
 function pub(c) { // what the renderer needs
   const { id, name, short, color, color2, version, source, look, moves, franchise } = c;
-  return { id, name, short, color, color2, version, source, look, moves, franchise, flies: !!look.flies, canon: c.canon || {} };
+  return { id, name, short, color, color2, version, source, look, moves, franchise, flies: !!look.flies, canon: c.canon || {}, anim: c.anim || {} };
 }
 
 // Sound cues on the fixed timeline (absolute seconds)

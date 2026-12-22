@@ -13,7 +13,8 @@
 // =====================================================================
 const fs = require('fs'), path = require('path'), { spawn, execFileSync } = require('child_process');
 const CANON = require('./data/canon.js');
-const CHARS = CANON.apply([...require('./data/characters.js'), ...require('./data/characters-2026.js')]);
+const ATTACKS = require('./data/attacks.js');
+const CHARS = ATTACKS.attach(CANON.apply([...require('./data/characters.js'), ...require('./data/characters-2026.js')]));
 const S = require('./lib/scaling.js');
 S.setRoster(CHARS);
 const { buildSpec } = require('./lib/script.js');
@@ -138,7 +139,8 @@ function check() {
   let asym = 0; for (const a of CHARS) for (const b of CHARS) if (a !== b && S.decide(a, b).winner !== S.decide(b, a).winner) asym++;
   console.log(`${CHARS.length} fighters · ${total} triples checked · ${cycles} cycles · ${asym} order-dependent results`);
   const canon = CANON.problems(CHARS); canon.forEach(p => console.log('canon: ' + p)); console.log(`canon: ${canon.length} problems`);
-  return cycles === 0 && asym === 0 && canon.length === 0;
+  const atk = ATTACKS.problems(CHARS); atk.forEach(p => console.log('attacks: ' + p)); console.log(`attacks: ${Object.keys(ATTACKS.MOVES).length} fighters · ${Object.keys(ATTACKS.MOVES).length * 3} attack designs · ${atk.length} problems`);
+  return cycles === 0 && asym === 0 && canon.length === 0 && atk.length === 0;
 }
 
 (async () => {
