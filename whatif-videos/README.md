@@ -273,3 +273,9 @@ Learned from the reference videos, measured with FFmpeg rather than guessed:
   changes per 40 frames in normal action.
 - **Cel shading**: one hard shadow tone + lit tone (TV-anime two-colour "kage"), flat fills (no AO gradient), stronger crisp rim light.
 - **Gear Fourth** acts out "inflates": torso and arms balloon (`puff` act option).
+
+## Hand-written stories (v10.1)
+Template narration read as a list of move names. Every video now gets a hand-written story in `data/stories.js`:
+who each fighter is (what they want) → what's at stake → momentum swings → a turning point that costs something → payoff.
+Lines name the moves that actually play, fit their beats (≈15 spoken chars/s), and `node whatif.js check` flags any that run long.
+Written so far: Luffy vs Naruto, Kakashi vs Vader, Naruto vs Thor, Zoro vs Gojo.

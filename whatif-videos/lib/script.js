@@ -15,6 +15,7 @@
 const S = require('./scaling');
 const STORY = require('./story');
 const SCENARIOS = require('./scenarios');
+const STORIES = require('../data/stories');   // hand-written stories per matchup (override the template lines)
 
 function rng(seedStr) { // deterministic per matchup
   let h = 2166136261; for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
@@ -69,12 +70,13 @@ function buildSpec(a, b, episode = 1) {
   const sa = STORY[a.id] || DEFAULT_STORY(a), sb = STORY[b.id] || DEFAULT_STORY(b), sW = W === a ? sa : sb, sL = W === a ? sb : sa;
   const fill = tpl => tpl.replace(/\{A\}/g, nA).replace(/\{B\}/g, nB).replace(/\{W\}/g, nW).replace(/\{L\}/g, nL);
   const whatIf = `What if ${nA} fought ${nB}?`;
+  const AU = STORIES[`${a.id}-vs-${b.id}`] || {};
   const story = { scenario: SC.id, title: SC.title, place: SC.place,
-    a: { title: sa.title, home: sa.home, line: starSpans(sa.who) },
-    b: { title: sb.title, home: sb.home, line: starSpans(sb.who) } };
-  const vsLine = pickFit(r, SC.vs.map(fill), 2.45);
+    a: { title: sa.title, home: sa.home, line: starSpans(AU.a || sa.who) },
+    b: { title: sb.title, home: sb.home, line: starSpans(AU.b || sb.who) } };
+  const vsLine = AU.vs || pickFit(r, SC.vs.map(fill), 2.45);
   const faceoffLines = [{ t0: .1, t1: 2.45, text: vsLine }];
-  const epilogue = pickFit(r, SC.epilogue.map(fill), 2.1);
+  const epilogue = AU.epilogue || pickFit(r, SC.epilogue.map(fill), 2.1);
 
   // ---------- choreography (from the scaling result; the narration only shows it) ----------
   const style = v.cantScratch || v.tenths >= 9 ? 'stomp' : v.close ? 'close' : 'standard';
@@ -87,7 +89,7 @@ function buildSpec(a, b, episode = 1) {
   const mv = m => star(cleanMove(typeof m === 'string' ? m : m.name));
 
   // ---------- the power-up interludes: canon transformations, escalating ----------
-  const puLines = [starSpans(sL.pu[0]), starSpans(sW.pu[0]), starSpans(sL.pu[1]), starSpans(sW.pu[1])];
+  const puLines = (AU.pu || [sL.pu[0], sW.pu[0], sL.pu[1], sW.pu[1]]).map(starSpans);
 
   // ---------- fight narration, beat by beat (fight-local beat-units; one line per beat window) ----------
   // windows in real seconds: 0–2.2 ≈ 3.0 s · 2.2–3.9 ≈ 2.3 s · 4–5.7 ≈ 2.3 s · 5.7–7.9 ≈ 3.0 s · 8–10 ≈ 2.7 s
@@ -148,6 +150,7 @@ function buildSpec(a, b, episode = 1) {
     { t0: 18.3, t1: 20.3, text: pickFit(r, koLine, 2.7) },
     { t0: 20.3, t1: 22.0, text: pickFit(r, after, 2.3) },
   ];
+  if (AU.fight) AU.fight.forEach((x, i) => { if (x && captions[i]) captions[i].text = x; });
   const fight = {
     style, clash,
     opener: { by: lSide, move: o, def: wd1 },
@@ -181,7 +184,7 @@ function buildSpec(a, b, episode = 1) {
     { cta: 'DROP YOUR NEXT MATCHUP', say: 'Drop your next matchup.' },
   ];
   const cta = pick(r, ctas);
-  const winLine = pickFit(r, [`${nW} wins.`, `Winner. ${nW}.`, `${nW} takes it.`], 2.0);
+  const winLine = AU.win || pickFit(r, [`${nW} wins.`, `Winner. ${nW}.`, `${nW} takes it.`], 2.0);
 
   // character-select grid: 12 fighters (the two picks + 10 others, deterministic per matchup), select = their grid slots
   const others = S.getRoster().filter(c => c.id !== a.id && c.id !== b.id).map(c => [rng(a.id + b.id + c.id)(), c]).sort((x, y) => x[0] - y[0]).slice(0, 10).map(x => x[1]);

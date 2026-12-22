@@ -162,7 +162,18 @@ function check() {
   console.log(`${CHARS.length} fighters · ${total} triples checked · ${cycles} cycles · ${asym} order-dependent results`);
   const canon = CANON.problems(CHARS); canon.forEach(p => console.log('canon: ' + p)); console.log(`canon: ${canon.length} problems`);
   const atk = ATTACKS.problems(CHARS); atk.forEach(p => console.log('attacks: ' + p)); console.log(`attacks: ${Object.keys(ATTACKS.MOVES).length} fighters · ${Object.keys(ATTACKS.MOVES).length * 3} attack designs · ${atk.length} problems`);
-  return cycles === 0 && asym === 0 && canon.length === 0 && atk.length === 0;
+  // hand-written stories: both fighters exist, 4 transformations, 11 fight beats, and every spoken line fits its beat (≈15 chars/s)
+  const STORIES = require('./data/stories'); let sp = 0;
+  for (const id of Object.keys(STORIES)) {
+    const [ia, ib] = id.split('-vs-'), A = CHARS.find(c => c.id === ia), B = CHARS.find(c => c.id === ib), st = STORIES[id];
+    if (!A || !B) { console.log(`story ${id}: unknown fighter`); sp++; continue; }
+    if (st.pu && st.pu.length !== 4) { console.log(`story ${id}: needs 4 transformation lines`); sp++; }
+    if (st.fight && st.fight.length !== 11) { console.log(`story ${id}: needs 11 fight beats`); sp++; }
+    const spec = buildSpec(A, B, 1);
+    spec.narration.forEach(l => { const need = l.text.length / 15, win = l.end - l.t; if (need > win + .15) { console.log(`story ${id}: "${l.text}" needs ${need.toFixed(1)}s, beat is ${win.toFixed(1)}s`); sp++; } });
+  }
+  console.log(`stories: ${Object.keys(STORIES).length} hand-written · ${sp} problems`);
+  return cycles === 0 && asym === 0 && canon.length === 0 && atk.length === 0 && sp === 0;
 }
 
 (async () => {

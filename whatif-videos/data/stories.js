@@ -1,0 +1,66 @@
+// Hand-written stories, one per matchup (they replace the generic template lines in lib/script.js).
+// Every video needs a story, not a list of moves:
+//   who each fighter is (what they want) → what's at stake → momentum swings → a turning point that costs something → payoff.
+// The fight lines must name the moves that actually play on screen (see the spec's moves), in this beat order:
+//   fight[0] L's opener · [1] W's defence · [2] W answers · [3] L lands a hit · [4] L's big attack · [5] W blocks it / turns it
+//   [6] the gap opens · [7] L's last try · [8] W's finisher (keep it the bare attack name) · [9] KO · [10] the winner's last beat
+// pu: the 4 transformations in order L1, W1, L2, W2. Length budget ≈ 15 spoken characters per second of the beat
+// (node whatif.js check flags lines that run long). *word* = highlighted caption word.
+module.exports = {
+  // Two people who never quit. Luffy pushes Naruto to the edge; Naruto wins, and it costs Kurama.
+  'luffy-vs-naruto': {
+    a: 'He wants to be the *freest* man alive.',
+    b: 'The kid nobody wanted. Now he\'s *Hokage.*',
+    vs: 'Neither one knows how to quit.',
+    pu: ['No warm-up. Luffy inflates. *Gear* *Fourth.*', 'Naruto goes still. Orange eyes. *Sage* *Mode.*',
+      'Then Luffy starts laughing. *Gear* *Fifth.*', 'Kurama gives his life for him. *Baryon* *Mode.*'],
+    fight: ['*Gum-gum* *Gatling!* A hundred fists.', 'Every one hits a *clone.*', 'He sees every punch *coming.*',
+      'Except one. *Gum-gum* *Pistol!* First blood.', 'He\'s playing now. *Gum-gum* *Red* *Roc!*', 'Naruto catches it. Barely. He\'s *losing.*',
+      'Every second burns Kurama\'s *life* away.', 'Luffy still won\'t *quit.*', null,
+      'The laughing stops. *Luffy* *is* *down.*', 'Naruto grins. For *Kurama.*'],
+    win: 'Naruto takes it.',
+    epilogue: 'But it cost him a friend.',
+  },
+  // Two men who lost everyone they loved. One carried on, one chose rage.
+  'kakashi-vs-vader': {
+    a: 'He carries his dead best friend\'s *eye.*',
+    b: 'He lost everyone he loved. He chose *rage.*',
+    vs: 'Same pain. Different choices.',
+    pu: ['Red blade. Pure hatred. *The* *dark* *side.*', 'Kakashi lifts his headband. Obito\'s eye. *Sharingan.*',
+      'Behind the mask, Anakin is *screaming.* *Pure* *rage.*', 'Obito lends him both eyes. *Perfect* *Susanoo.*'],
+    fight: ['Vader doesn\'t talk. *Saber* *Throw!*', 'Kakashi\'s already *gone.*', 'Now he copies *everything.*',
+      '*Force* *Choke!* He can\'t breathe.', 'All of his hate. *Force* *Crush!*', 'Kakashi tears a hole in space. *Kamui!*',
+      'For once, Kakashi isn\'t fighting *alone.*', 'Vader won\'t *stop.*', null,
+      'The breathing stops. *Vader* *is* *down.*', 'Kakashi stands alone. Like *always.*'],
+    win: 'Kakashi wins.',
+    epilogue: 'He didn\'t choose rage.',
+  },
+  // Worthiness: the boy nobody believed in against the god who lost everything and is still worthy.
+  'naruto-vs-thor': {
+    a: 'Nobody believed in him. Now he\'s *Hokage.*',
+    b: 'A god who lost everything. Still *worthy.*',
+    vs: 'Both have something to prove.',
+    pu: ['The sky goes black. *God* *of* *Thunder.*', 'Naruto stops. Nature flows in. *Sage* *Mode.*',
+      'Lightning fills his eyes. *Bifrost* *power.*', 'Kurama burns his own life. *Baryon* *Mode.*'],
+    fight: ['Thor doesn\'t wait. *Stormbreaker* *Throw!*', 'It splits a *clone* in half.', 'Now they trade *blows.*',
+      '*Stormbreaker* *Chop!* Naruto bleeds.', 'The sky falls. *God* *of* *Thunder* *Bolt!*', 'Naruto takes it head-on. His arms are *burning.*',
+      'Every hit now burns Thor\'s life *away.*', 'Thor won\'t *kneel.*', null,
+      'The thunder goes quiet. *Thor* *is* *down.*', 'Naruto grins. *Worthy* *opponent.*'],
+    win: 'Naruto takes it.',
+    epilogue: 'Thor will want a rematch.',
+  },
+  // A gift against a promise: the strongest alive, bored, meets a man who swore to a dead friend he'd be the best.
+  'zoro-vs-gojo': {
+    a: 'He promised a dead friend he\'d be the *best.*',
+    b: 'The strongest sorcerer alive. And he *knows* it.',
+    vs: 'A gift versus a promise.',
+    pu: ['The blindfold comes off. *Six* *Eyes.*', 'One blade in his teeth. *Three-Sword* *Style.*',
+      'Gojo stops smiling. *Unlimited* *Void.*', 'A promise he made as a kid. *King* *of* *Hell.*'],
+    fight: ['He\'s smiling. *Cursed* *Technique:* *Blue!*', 'Zoro doesn\'t even *move.*', 'Now Gojo\'s *interested.*',
+      '*Blue-pulled* *Strike!* Zoro bleeds.', 'No more games. *Reversal:* *Red!*', 'Zoro cuts it in half. Gojo\'s *bleeding.*',
+      'For the first time, Gojo isn\'t the *strongest.*', 'Gojo can\'t *believe* it.', null,
+      'The smile\'s gone. *Gojo* *is* *down.*', 'Zoro doesn\'t even look *back.*'],
+    win: 'Zoro wins.',
+    epilogue: 'Kuina would be proud.',
+  },
+};
