@@ -757,6 +757,13 @@ function autoFace0(F, t) {
 // (pose, limbs, hair, breathing) is held for 5 frames (12 drawings/s) and switches to 2-frame holds (30/s, "on ones")
 // around hits and fast moves; screen position, camera and effects stay smooth at 60 fps
 let ANIME_TWOS = true, TWOS_SLOT = {}; const TWOS = {};
+// real motion capture drives the fighters through the fight; at the K.O. the loser hands back to the knockback animation and
+// the winner to their in-character victory beat (short blends). ?mocap=0 turns it off.
+let MOCAP_ON = !/[?&]mocap=0/.test(location.search);
+function mocapWeight(sd, t) {
+  const tk = Math.max(...impactsOf().filter(x => x.p >= 2.5).map(x => x.t), 17.6);
+  return sd === SP.winner ? 1 - seg(t, tk + .5, tk + .9) : 1 - seg(t, tk - .05, tk + .08);
+}
 function twosRate(F) {
   if (FIGHT_T === null) return 12;
   const sd = F === A ? 'a' : F === B ? 'b' : null;
@@ -768,6 +775,10 @@ function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
     const rate = twosRate(F), b = Math.floor(t * rate + 1e-6), id = F.id || F.short, k = id + '|' + (TWOS_SLOT[id] = (TWOS_SLOT[id] || 0) + 1), c = TWOS[k];   // key: nth solid draw of this fighter in the frame
     if (c && c.b === b && c.rate === rate) { pose = c.pose; t = c.t; } else TWOS[k] = { b, rate, pose, t: b / rate };
     if (!(c && c.b === b && c.rate === rate)) t = b / rate;
+  }
+  if (opt.mocapSide && typeof MC !== 'undefined' && MC && MOCAP_ON && FIGHT_T !== null) {   // real motion capture (mocap.js)
+    const w = mocapWeight(opt.mocapSide, FIGHT_T);
+    if (w > 0) { const rate = twosRate(F), ft = ANIME_TWOS ? Math.floor(FIGHT_T * rate + 1e-6) / rate : FIGHT_T; opt = { ...opt, mocap: MC.at(opt.mocapSide, ft), mocapW: w }; }
   }
   if (!opt.face && !opt.silhouette && CANON_ON) { const af = autoFace(F, t); if (af) opt = { ...opt, face: af }; }
   if (CANON_ON && F.canon) { opt = { ...opt, aura: auraOf(F, opt.aura || 0) }; if (F.canon.powers === false || F._noPalm) opt.palm = 0; }
@@ -1526,6 +1537,10 @@ function sceneFight(t, gt) {
     smokePuff(st[oT].x, st[oT].y - 200, seg(t, 2.05, 2.8), 2.2, 11);
     for (let i = 0; i < 14; i++) { const cx = bx + (rnd(i) - .5) * 520, cy = 1210 + rnd(i + 4) * 260, sc = .7 + (cy - 1210) / 260 * .6; smokePuff(cx, cy - 150 * sc, seg(t, 2.25 + i * .02, 2.9 + i * .02), sc * .9, i); if (k > 0) DF(oT, F[oT], cx, WDRAW ? 1300 : cy, sc, oT === 'a' ? 1 : -1, i % 2 ? POSE.guard : POSE.idle, gt + i, { alpha: k * (1 - out) }, (cy - 1340) / 130 * 2.2); }
   }
+  // real bodies take up room: with motion capture on, keep grounded fighters at least an arm's length apart (they lean and
+  // lunge like real boxers, so the old upright spacing put one inside the other)
+  if (MOCAP_ON && st.a.alpha > 0 && st.b.alpha > 0 && t < 17.5) { const dx = st.b.x - st.a.x, sg = Math.sign(dx) || 1, MIN = 230;
+    if (Math.abs(dx) < MIN && Math.abs(st.a.y - st.b.y) < 160) { const push = (MIN - Math.abs(dx)) / 2; st.a.x -= sg * push; st.b.x += sg * push; } }
   // fighters
   const R = {};
   ['a', 'b'].forEach(s => { const tr = st[s].trail; if (!tr || st[s].alpha <= 0) return; for (let i = 1; i <= 3; i++) DF(s, F[s], lerp(st[s].x, tr[0], i * .2), lerp(st[s].y, tr[1], i * .2), 1.7, s === 'a' ? 1 : -1, st[s].pose, { silhouette: F[s].color, alpha: .32 - i * .08, spin: st[s].spin, roll: st[s].roll }); });
@@ -1542,7 +1557,7 @@ function sceneFight(t, gt) {
       const sm = smoothFight(tk, gtk, fightState(tk, gtk).st)[sd]; SWING[sd].push({ pose: sm.pose, spin: sm.spin, roll: sm.roll, yaw: sm.yaw, squash: sm.squash, lag: LAG[sd].pose }); } });
   (WDEP && WDEP('a') < WDEP('b') ? ['b', 'a'] : ['a', 'b']).forEach(s => {
     if (st[s].alpha <= 0) return;
-    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s], prop: propAt(s, t) });
+    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s], prop: propAt(s, t), mocapSide: s });
     if (R[s]) drawWounds(s, R[s], tr, fsF, F[s]);
     if (WDRAW && R[s]) { st[s].x = R[s].feet[0]; st[s].y = R[s].feet[1]; }
     if (F[s].look.orbs) orbs(st[s].x, st[s].y - 330 * (F[s].look.small || 1), 140, gt, 9, st[s].alpha, 14);
@@ -1897,5 +1912,7 @@ if (!/render=1/.test(location.search)) window.ready.then(() => {
 <script src="fx-kinetic.js"></script>
 <script src="data/acts.js"></script>
 <script src="scenes-intro.js"></script>
+<script src="assets/mocap/lib.js"></script>
+<script src="mocap.js"></script>
 </body>
 </html>

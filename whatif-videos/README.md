@@ -279,3 +279,15 @@ Template narration read as a list of move names. Every video now gets a hand-wri
 who each fighter is (what they want) → what's at stake → momentum swings → a turning point that costs something → payoff.
 Lines name the moves that actually play, fit their beats (≈15 spoken chars/s), and `node whatif.js check` flags any that run long.
 Written so far: Luffy vs Naruto, Kakashi vs Vader, Naruto vs Thor, Zoro vs Gojo.
+
+## Real motion capture (v11)
+Keyframed poses looked computer-made, so the fighters' bodies are now driven by real recorded human motion: the CMU Graphics Lab
+Motion Capture Database (mocap.cs.cmu.edu, free for any use including commercial; the GLB conversion comes from
+huggingface.co/datasets/codepawl/cmu-mocap-glb). 35 takes in `assets/mocap/` — boxing, punch and kick combos, jump/spin kicks,
+swordplay, falls, stumbles, idles.
+- `tools/mocap_build.py` → `assets/mocap/lib.js`: forward kinematics, rig space, heading drift removed, ~380 strike contact
+  moments (fist / foot at full extension) found automatically.
+- `mocap.js`: per-fighter timeline from the fight's impacts — real boxer stance between attacks; each hit is a real punch or
+  kick whose contact frame lands on the impact; combos are real runs of punches retimed; hits add a recoil layer.
+- `rig3d.js applyMocap`: each bone aimed along its captured 3D direction, elbows/knees as true hinges, feet planted on the floor.
+- Still animated on twos, frozen in hit-stops; hands back to the knockback / victory beats at the K.O. `?mocap=0` = old keyframes.

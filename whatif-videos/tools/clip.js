@@ -7,7 +7,7 @@ const ROOT = path.join(__dirname, '..');
   const { chromium } = require('playwright');
   const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
   await p.addInitScript(`window.SPEC=${JSON.stringify(spec)};`);
-  await p.goto('file://' + ROOT + '/' + (process.env.ENGINE || 'engine.html') + '?render=1'); await p.evaluate(() => window.ready);
+  await p.goto('file://' + ROOT + '/' + (process.env.ENGINE || 'engine.html') + '?render=1' + (process.env.QS || ''));   // QS='&mocap=0' etc. await p.evaluate(() => window.ready);
   if (mode === 'lt') [t0, t1] = await p.evaluate(([a, c]) => { const F = SP.tl.fight[0]; let r0 = null, r1 = null;
     for (let T = F; T < SP.tl.fight[1]; T += 1 / 120) { const fc = fightClock(T - F); if (fc.pu) continue; if (r0 === null && fc.lt >= a) r0 = T; if (fc.lt >= c) { r1 = T; break; } } return [r0, r1 || SP.tl.fight[1]]; }, [t0, t1]);
   console.log(`real ${t0.toFixed(2)}–${t1.toFixed(2)}s`);

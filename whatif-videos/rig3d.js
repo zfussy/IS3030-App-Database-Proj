@@ -459,6 +459,43 @@
     if (!renderers[b]) { const r = new T3.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); r.setPixelRatio(1); r.setSize(Math.round(FW * b), Math.round(FH * b), false); r.setClearColor(0x000000, 0); renderers[b] = r; }
     return [renderers[b], b];
   }
+  // ---------- real motion capture (CMU database via assets/mocap/lib.js + mocap.js) ----------
+  // J: joint positions in the fighter's own space (rig units: x forward toward the opponent, y up from the floor, z side;
+  // index 0 = +z side). Each bone is aimed along its real 3D direction; elbows and knees are true hinges (bend axis =
+  // upper x lower bone), so the body moves exactly as the performer did, on this character's proportions.
+  const _mv = a => new T3.Vector3(a[0], a[1], a[2]), _mq = new T3.Quaternion(), _mm = new T3.Matrix4();
+  function _basis(Y, Zh) { const y = Y.clone().normalize(); let z = Zh.clone().addScaledVector(y, -Zh.dot(y));
+    if (z.lengthSq() < 1e-8) { z = new T3.Vector3(0, 0, 1).addScaledVector(y, -y.z); } z.normalize(); return [new T3.Vector3().crossVectors(y, z), y, z]; }
+  function _q(X, Y, Z) { _mm.makeBasis(X, Y, Z); return new T3.Quaternion().setFromRotationMatrix(_mm); }
+  function _aimLimb(l, u, w, qInv, flip) {   // u: upper bone, w: lower bone; flip: knees (frame faces forward, bend is negative)
+    const ul = u.clone().applyQuaternion(qInv), wl = w.clone().applyQuaternion(qInv), raw = new T3.Vector3().crossVectors(ul, wl), bend = ul.angleTo(wl);
+    let z = raw.clone(); if (flip) z.negate();
+    if (raw.length() < .03 * ul.length() * wl.length()) z = l._n ? l._n.clone() : new T3.Vector3(0, 0, 1); else z.normalize();
+    if (l._n && bend < .3 && z.dot(l._n) < 0) z.negate(); l._n = z.clone();
+    const [X, Y, Z] = _basis(ul.clone().negate(), z); l.p1.quaternion.copy(_q(X, Y, Z)); l.p2.rotation.set(0, 0, bend * (Z.dot(raw) >= 0 ? 1 : -1));
+    return l.p1.quaternion.clone().multiply(new T3.Quaternion().setFromAxisAngle(new T3.Vector3(0, 0, 1), l.p2.rotation.z));
+  }
+  function applyMocap(R, J) {
+    const g = k => _mv(J[k]);
+    R.body.rotation.set(0, 0, 0);
+    const P = g('P'), spine = g('NK').sub(P), qT = _q(..._basis(spine, g('S0').sub(g('S1')))), qP = _q(..._basis(spine, g('H0').sub(g('H1'))));
+    // legs first (rig lengths), then put the hips at the height where the lower foot meets the floor (+ the performer's lift)
+    const qI = new T3.Quaternion();
+    const q2 = R.legs.map((l, i) => _aimLimb(l, g('K' + i).sub(g('H' + i)), g('A' + i).sub(g('K' + i)), qI, true));
+    const footY = R.legs.map((l, i) => { const d = new T3.Vector3(0, -l.len1, 0).applyQuaternion(l.p1.quaternion).add(new T3.Vector3(0, -l.len2, 0).applyQuaternion(q2[i])); return d.y; });
+    const lift = Math.max(0, Math.min(J.A0[1], J.A1[1]) - 6);
+    const hipPt = new T3.Vector3(Math.max(-30, Math.min(12, P.x * .25)), -Math.min(footY[0], footY[1]) + lift, P.z * .2);   // keep the lunge small: the engine owns spacing
+    R.legs.forEach((l, i) => { if (l._z === undefined) l._z = l.p1.position.z; l.p1.position.copy(hipPt).add(new T3.Vector3(0, 0, l._z).applyQuaternion(qP)); });
+    R.torso.quaternion.copy(qT); R.torso.position.copy(hipPt).add(new T3.Vector3(0, R.th, 0).applyQuaternion(qT));
+    const qTi = qT.clone().invert();
+    R.arms.forEach((a, i) => {
+      const qa = _aimLimb(a, g('E' + i).sub(g('S' + i)), g('W' + i).sub(g('E' + i)), qTi, false);
+      const h = g('F' + i).sub(g('W' + i)).applyQuaternion(qT.clone().multiply(qa).invert()); a.end.quaternion.copy(_q(..._basis(h.negate(), new T3.Vector3(0, 0, 1))));
+    });
+    R.legs.forEach((l, i) => { const ft = g('T' + i).sub(g('A' + i)).applyQuaternion(q2[i].clone().invert()); ft.y = Math.min(ft.y, 0);
+      const x = ft.normalize(), y = new T3.Vector3(0, 1, 0).addScaledVector(x, -x.y).normalize(); l.end.quaternion.copy(_q(x, y, new T3.Vector3().crossVectors(x, y))); });
+    const hd = g('HE').sub(g('NK')).applyQuaternion(qTi); R.head.quaternion.copy(_q(..._basis(hd, new T3.Vector3(0, 0, 1))));
+  }
   function posePose(R, F, f, pose, t, opt) {
     const id = F.id || F.short, L = R.L;
     { const want = opt.prop || null;   // a move's prop replaces the sword in hand for as long as the move plays (Mjolnir goes in the free hand: the shield stays)
@@ -547,6 +584,12 @@
       a.s2.scale.set(th, k, th); a.s2.position.y = -a.len2 * k / 2; a.end.position.y = -a.len2 * k; });                                       // fists turn over on impact
     R.head.rotation.z = Math.sin(t * 2.1 + ph) * .03 + pose.lean * .45 + follow * .9 + moveLean * .3 + (opt.headTilt || 0);      // eyes stay on target; head trails hits
     R.head.rotation.y = (f > 0 ? -1 : 1) * yaw * .38 - twist * .8;                                         // head counter-turns the torso
+    if (opt.mocap && (opt.mocapW ?? 1) > 0) {   // blend: keep the procedural pose, apply the capture, slerp by weight
+      const w = opt.mocapW ?? 1, objs = [R.body, R.torso, R.head, ...R.legs.flatMap(l => [l.p1, l.p2, l.end]), ...R.arms.flatMap(a => [a.p1, a.p2, a.end])];
+      const keep = w < 1 ? objs.map(o => [o.quaternion.clone(), o.position.clone()]) : null;
+      applyMocap(R, opt.mocap);
+      if (keep) objs.forEach((o, i) => { o.quaternion.slerpQuaternions(keep[i][0], o.quaternion.clone(), w); o.position.lerpVectors(keep[i][1], o.position.clone(), w); });
+    }
     if (R.cape) R.cape.forEach((sgm, i) => { sgm.rotation.z = (i ? 0 : -.18 + pose.lean * .5 - Math.abs(vx) * .00025) - (.05 + Math.sin(t * 6 - i * .9) * .09) * (i ? 1 : .5); sgm.rotation.x = Math.sin(t * 4.3 - i) * .03 * i; });
     if (R.tails) R.tails.forEach((sgm, i) => { sgm.rotation.z = i ? -(.04 + Math.sin(t * 6.5 - i) * .08) : -.12; });
     if (R.longHair) R.longHair.rotation.z = -.08 + Math.sin(t * 2.6) * .07;
