@@ -2,3 +2,4 @@ models/
 out/
 specs/
 __pycache__/
+tools/physics/node_modules/

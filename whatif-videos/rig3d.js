@@ -490,7 +490,8 @@
     const q2 = R.legs.map((l, i) => _aimLimb(l, g('K' + i).sub(g('H' + i)), g('A' + i).sub(g('K' + i)), qI, true));
     const footY = R.legs.map((l, i) => { const d = new T3.Vector3(0, -l.len1, 0).applyQuaternion(l.p1.quaternion).add(new T3.Vector3(0, -l.len2, 0).applyQuaternion(q2[i])); return d.y; });
     const lift = Math.max(0, Math.min(J.A0[1], J.A1[1]) - 6);
-    const hipPt = new T3.Vector3(Math.max(-30, Math.min(12, P.x * .25)), -Math.min(footY[0], footY[1]) + lift, P.z * .2);   // keep the lunge small: the engine owns spacing
+    const hipPt = J._abs ? g('H0').add(g('H1')).multiplyScalar(.5)   // physics ragdoll: the simulated hips, as they are (lying, airborne)
+      : new T3.Vector3(Math.max(-30, Math.min(12, P.x * .25)), -Math.min(footY[0], footY[1]) + lift, P.z * .2);   // keep the lunge small: the engine owns spacing
     R.legs.forEach((l, i) => { if (l._z === undefined) l._z = l.p1.position.z; l.p1.position.copy(hipPt).add(new T3.Vector3(0, 0, l._z).applyQuaternion(qP)); });
     R.torso.quaternion.copy(qT); R.torso.position.copy(hipPt).add(new T3.Vector3(0, R.th, 0).applyQuaternion(qT));
     const qTi = qT.clone().invert();

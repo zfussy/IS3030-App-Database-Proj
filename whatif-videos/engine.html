@@ -523,6 +523,15 @@ function reactP(t, list, rest) {
   return { p, dx };
 }
 const hashS = str => { let h = 7; for (const ch of str) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+// which baked fall the finisher causes: blasts launch into a flip or corkscrew, blows lift or skid, blades spin the body off,
+// a stoic winner's victim just folds
+const ragKind = (u, Fw) => typeof RAGDOLL === 'undefined' ? null : isStoic(Fw) ? 'crumple' : u.move.kind === 'slash' ? 'slash'
+  : MELEE_KINDS.includes(u.move.kind) || (u.move.design || {}).lunge ? (hashS(SP.id) % 2 ? 'uppercut' : 'straight') : (hashS(SP.id) % 2 ? 'blast-spin' : 'blast-flip');
+const ragFrame = (k, rt) => { const C = RAGDOLL.clips[k].f; return C[Math.max(0, Math.min(C.length - 1, Math.round(rt * RAGDOLL.fps)))]; };
+function ragJoints(k, rt) {   // joint object for applyMocap, hips re-centred on x (the root carries the travel), absolute height
+  const f = ragFrame(k, rt), hx = (f[3] + f[6]) / 2, J = { _abs: true };
+  RAGDOLL.joints.forEach((j, i) => { J[j] = [f[3 * i] - hx, f[3 * i + 1], f[3 * i + 2]]; }); return J;
+}
 // the opener dodge: the defender is gone (afterimage left behind) just before the first shot of the move arrives
 const DG0 = .78, DG1 = 1.6;
 const BLADES = ['saber', 'katana', 'sword', 'axe', 'cleaver', 'staff', 'tensa', 'chokuto', 'odm', 'saberstaff', 'kanabo', 'dagger'];
@@ -779,6 +788,8 @@ function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
   if (opt.mocapSide && typeof MC !== 'undefined' && MC && MOCAP_ON && FIGHT_T !== null) {   // real motion capture (mocap.js)
     const w = mocapWeight(opt.mocapSide, FIGHT_T);
     if (w > 0) { const rate = twosRate(F), ft = ANIME_TWOS ? Math.floor(FIGHT_T * rate + 1e-6) / rate : FIGHT_T; opt = { ...opt, mocap: MC.at(opt.mocapSide, ft), mocapW: w }; }
+  }
+  if (opt.rag && typeof RAGDOLL !== 'undefined') { opt = { ...opt, mocap: ragJoints(opt.rag[0], opt.rag[1]), mocapW: 1 };
   }
   if (!opt.face && !opt.silhouette && CANON_ON) { const af = autoFace(F, t); if (af) opt = { ...opt, face: af }; }
   if (CANON_ON && F.canon) { opt = { ...opt, aura: auraOf(F, opt.aura || 0) }; if (F.canon.powers === false || F._noPalm) opt.palm = 0; }
@@ -1332,6 +1343,13 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     st[lS].x = base[lS][0] + away * 140 * eOut(kt); st[lS].y = 1300 + 204 * kt * kt - 520 * Math.sin(kt * Math.PI) * (1 - kt * .35);   // ends exactly where the body lies flat (no pop at 19.3)
     st[lS].roll = -(TAU * 3 * eOut(kt)) - Math.PI / 2 * eOut(kt);
     if (t >= 19.3) { st[lS].roll = -Math.PI / 2; st[lS].y = 1300 + 120 * 1.7; st[lS].squash = 1 - .2 * Math.sin(seg(t, 19.3, 19.55) * Math.PI); }
+    // PHYSICS K.O. (tools/physics/ragdoll.js, Rapier): a baked limp-body fall replaces the rigid tumble. The root follows the hips
+    // across the ground (rig units -> stage px: 1 u = 1.19 px), the body articulates through applyMocap; stepped at 24 drawings/s
+    const RGK = ragKind(u, F[wS]); if (RGK && MOCAP_ON) {
+      const rt = Math.floor((t - 18) * ((SP.tl && SP.tl.fs) || 1) * 24 + 1e-6) / 24, fr = ragFrame(RGK, rt), hx = (fr[3] + fr[6]) / 2;
+      st[lS].x = base[lS][0] + away * -hx * 1.19 * .6;   // root travel scaled to keep the body in shot (limbs stay physical around the hips)
+      st[lS].y = 1300; st[lS].roll = 0; st[lS].spin = 0; st[lS].squash = 1; st[lS].pose = POSE.idle; st[lS].rag = [RGK, rt];
+    }
     if (isStoic(F[wS])) {   // stoic winner: a blood flick, then turns his back on the loser and does not look back
       st[wS].pose = t < 19.5 ? blend(POSE.idle, POSE.flickW, eInOut(seg(t, 18.9, 19.35))) : blend(POSE.flickW, POSE.flick, eOut(seg(t, 19.5, 19.62)));
       if (t > 20.3) st[wS].pose = blend(POSE.flick, POSE.calm, eInOut(seg(t, 20.3, 20.9)));
@@ -1437,7 +1455,8 @@ function sceneFight(t, gt) {
       [6.45, -.15, 2.2, .85, 0, cT, .8], [6.95, .45, .35, .85, .04, cT, .7], [7.45, .35, .45, .78, 0, cT, .75], [7.9, -.5, 1.5, 1.15, 0],
       [8.4, .95 * sgn(bg.by), .85, .66, .02, bg.by, .7], [9.5, .55 * sgn(bg.by), AIRCL ? -2.2 : .6, .95, 0], [9.9, .12, AIRCL ? .4 : 1.3, AIRCL ? .78 : 1.0, 0], [10.6, -.45, AIRCL ? 1.6 : 1.0, AIRCL ? .74 : 1.05, -.04], [11.4, -.2, 1.0, .92, 0], [12.349, -.4, 2.4, 1.35, 0],
       [12.35, -.6, 4.5, 2.0, 0], [13.2, .45 * sgn(wS), .1, .78, .03, wS, .7], [13.95, .4 * sgn(wS), .2, .8, .02, wS, .7], [14.0, .55 * sgn(lS), .45, .78, 0, lS, .75], [14.75, .4 * sgn(lS), .5, .8, 0, lS, .7], [14.8, -.3 * sgn(wS), .4, .85, 0, wS, .55], [15.0, -.3 * sgn(wS), .5, .88, 0, wS, .5], [15.6, .6 * sgn(lS), .9, .9, 0, lS, .5], [16.8, .55 * sgn(wS), .6, .74, .04, wS, .5],
-      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [19.0, .45, 1.2, 1.0, 0, lS, .5], [19.6, .55, .7, .8, 0, lS, .75, -.8], [20.3, .5, .7, .8, 0, lS, .75, -.8], ...(isStoic(wS === 'a' ? A : B) ? [[20.6, 1.25 * sgn(wS), .3, .8, 0, wS, .52, -.2], [22, 1.3 * sgn(wS), .32, .74, .01, wS, .55, -.2]]   // stoic: winner walks off with the loser down behind him
+      [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [18.45, .35, .55, .8, -.04, lS, .62], [19.0, .45, .9, .85, 0, lS, .72, -.4],   // follow the thrown body through its flight and landing (subject >= 1/3 of the frame)
+       [19.6, .55, .7, .8, 0, lS, .75, -.8], [20.3, .5, .7, .8, 0, lS, .75, -.8], ...(isStoic(wS === 'a' ? A : B) ? [[20.6, 1.25 * sgn(wS), .3, .8, 0, wS, .52, -.2], [22, 1.3 * sgn(wS), .32, .74, .01, wS, .55, -.2]]   // stoic: winner walks off with the loser down behind him
         : [[20.35, -.4 * sgn(wS), .35, .78, 0, wS, .7], [22, -.7 * sgn(wS), .5, .72, .02, wS, .75]])];
     let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0, lookOff = 0;
     for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], u = clamp((t - A0[0]) / (A1[0] - A0[0])), k = eInOut(u);
@@ -1557,7 +1576,7 @@ function sceneFight(t, gt) {
       const sm = smoothFight(tk, gtk, fightState(tk, gtk).st)[sd]; SWING[sd].push({ pose: sm.pose, spin: sm.spin, roll: sm.roll, yaw: sm.yaw, squash: sm.squash, lag: LAG[sd].pose }); } });
   (WDEP && WDEP('a') < WDEP('b') ? ['b', 'a'] : ['a', 'b']).forEach(s => {
     if (st[s].alpha <= 0) return;
-    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s], prop: propAt(s, t), mocapSide: s });
+    R[s] = DF(s, F[s], st[s].x, st[s].y, 1.7, s === 'a' ? 1 : -1, st[s].pose, { aura: st[s].aura, alpha: st[s].alpha, palm: st[s].palm, spin: st[s].spin, roll: st[s].roll, squash: st[s].squash, yaw: st[s].yaw, lag: LAG[s].pose, vx: (st[s].x - LAG[s].x) / .08, fly: F[s].flies, stretch: STR[s], swing: SWING[s], prop: propAt(s, t), mocapSide: s, rag: st[s].rag });
     if (R[s]) drawWounds(s, R[s], tr, fsF, F[s]);
     if (WDRAW && R[s]) { st[s].x = R[s].feet[0]; st[s].y = R[s].feet[1]; }
     if (F[s].look.orbs) orbs(st[s].x, st[s].y - 330 * (F[s].look.small || 1), 140, gt, 9, st[s].alpha, 14);
@@ -1918,6 +1937,7 @@ if (!/render=1/.test(location.search)) window.ready.then(() => {
 <script src="data/acts.js"></script>
 <script src="scenes-intro.js"></script>
 <script src="assets/mocap/lib.js"></script>
+<script src="assets/ragdoll/lib.js"></script>
 <script src="mocap.js"></script>
 </body>
 </html>
