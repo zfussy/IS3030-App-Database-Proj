@@ -277,6 +277,13 @@ def music(total, seed, warp=lambda x: x, tl=None):
             tt2 = np.arange(L2) / SR
             chord = sum(np.sin(2 * np.pi * mtof(roots[bar] + 24 + iv) * tt2) for iv in (0, 3, 7, 12)) * env(L2, .05, curve=1.5) * .085 * I
             place(chord, t)
+        if step % 8 == 0 and t >= warp(tl['versions'][0]):   # sustained pad, one per bar with overlapping tails: a
+            # continuous mid-range bed (300 Hz-2 kHz, the band phone speakers actually play) so the gaps between kicks never go empty
+            L3 = int(beat * 4 * 1.35 * SR); tt3 = np.arange(L3) / SR
+            vib = 1 + .004 * np.sin(2 * np.pi * 5.2 * tt3)
+            pad = sum(np.sin(2 * np.pi * mtof(roots[bar] + 12 + iv) * vib * tt3 + k) / (1 + .4 * k) for k, iv in enumerate((0, 7, 12, 15, 19)))
+            a3 = np.minimum(1, tt3 / .25) * np.minimum(1, (tt3[-1] - tt3) / .6)
+            place(pad * a3 * .045 * max(I, .5), t)
         t += beat / 2 * 1  # 8th grid
         step += 1
     # drop out briefly before the KO for impact
@@ -325,7 +332,7 @@ def main():
     musL = music_m + .2 * reverb(music_m, 1.6, 21); musR = music_m + .2 * reverb(music_m, 1.6, 22)
     envfx = np.convolve(np.abs(fxL + fxR) / 2, np.ones(2048) / 2048, mode='same')
     duckm = 1 - np.clip(envfx * 1.2, 0, .55)
-    L_ = musL * duckm + fxL; R_ = musR * duckm + fxR
+    mL, mR = musL * duckm, musR * duckm   # music kept as its own stem so the gap-fill below can lift it alone
     # one beat of REAL silence before the finisher (Lemo-Opuscar DIRECTOR/cel-anime: "one beat of true silence before a peak"):
     # music, SFX and their reverb tails all cut; only the narrator calls the move into the quiet, then the hit slams in
     tl_ = spec.get('tl') or {}
@@ -334,15 +341,27 @@ def main():
         big = sorted(c['t'] for c in spec['cues'] if c['type'] in ('boom', 'explosion') and ko - 1.5 <= c['t'] <= ko + .3)
         pk = warp(big[0] if big else ko); a0, a1, r = int((pk - .5) * SR), int((pk - .025) * SR), int(.015 * SR)
         if a0 > r and a1 + r < n:
-            gate = np.ones(n); gate[a0:a1] = .03; gate[a0 - r:a0] = np.linspace(1, .03, r); gate[a1:a1 + r] = np.linspace(.03, 1, r)
-            L_ *= gate; R_ *= gate
+            # a HUSH, not a dropout: on phone speakers a true -30 dB hole with no voice in it reads as the audio cutting out
+            a0 = max(a0, a1 - int(.32 * SR)); gl = .22
+            gate = np.ones(n); gate[a0:a1] = gl; gate[a0 - r:a0] = np.linspace(1, gl, r); gate[a1:a1 + r] = np.linspace(gl, 1, r)
+            mL *= gate; mR *= gate; fxL = fxL * gate; fxR = fxR * gate
     if ndir:
         v = np.zeros(n); vc = voice_chain(ndir + '/narration.wav'); vc = at_rms(vc, VOICE_DB, active=True); Lv = min(n, len(vc)); v[:Lv] = vc[:Lv]
         # sidechain duck: fast attack (10 ms), slow release (350 ms), ~-9 dB under the voice
         lvl = np.abs(v); a, r = np.exp(-1 / (.01 * SR)), np.exp(-1 / (.35 * SR))
         envv = follow(lvl, a, r); envv = np.clip(envv / (np.percentile(envv[envv > 1e-4], 90) if (envv > 1e-4).any() else 1), 0, 1)
         g = 1 - .65 * envv
-        L_ = L_ * g + v * 1.0; R_ = R_ * g + v * 1.0
+        mL = mL * g; mR = mR * g
+    else:
+        v = np.zeros(n)
+    # gap fill: wherever narrator + hits + ducked music leave the mix more than ~14 dB under its running level (a line
+    # ends, the duck is still releasing, the next hit hasn't landed), lift the MUSIC so the bed never seems to drop out
+    mono = (mL + mR) / 2 + (fxL + fxR) / 2 + v
+    wl = int(.12 * SR); lv = np.sqrt(np.convolve(mono ** 2, np.ones(wl) / wl, mode='same')) + 1e-6
+    ref = np.median(lv[int(3 * SR):max(int(3 * SR) + 1, n - int(1.5 * SR))])
+    need = np.clip((ref * 10 ** (-13 / 20)) / lv, 1, 8.0)            # up to +18 dB on the music only
+    need = follow(need, np.exp(-1 / (.03 * SR)), np.exp(-1 / (.25 * SR)))
+    L_ = mL * need + fxL + v; R_ = mR * need + fxR + v
     fade = int(.8 * SR); L_[-fade:] *= np.linspace(1, 0, fade); R_[-fade:] *= np.linspace(1, 0, fade)
     master(np.stack([L_, R_], 1), outp)
 
