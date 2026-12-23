@@ -239,6 +239,9 @@ def music(total, seed, warp=lambda x: x, tl=None):
     def place(sig, t, g=1.0):
         p = int(t * SR)
         if p >= n: return
+        if p < 0:   # the grid can start before 0 (phased so a downbeat lands on the finisher)
+            if -p >= len(sig): return
+            sig, p = sig[-p:], 0
         L = min(len(sig), n - p)
         out[p:p + L] += sig[:L] * g
 
@@ -250,11 +253,16 @@ def music(total, seed, warp=lambda x: x, tl=None):
         if t < warp(tl['fight'][0]): return .35   # face-off: hold back, let the tension build
         if t < warp(tl['fight'][1]): return 1.0
         return .8
-    t = 0.0
+    # phase the beat grid so a bar's DOWNBEAT lands exactly on the finisher (the hit after the silence): the score and the
+    # blow arrive together, the way an edited trailer cuts the music to the picture
+    t0 = 0.0
+    if 'pu' in tl and 'fight' in tl:
+        pk = warp(fight_base(tl, 18)); barlen = beat * 4; t0 = (pk % barlen) - barlen
+    t = t0
     step = 0
     while t < total - .1:
-        I = inten(t)
-        bar = int(t / (beat * 4)) % 4
+        I = inten(max(t, 0))
+        bar = int((t - t0) / (beat * 4)) % 4
         if step % 4 == 0 or (I >= 1 and step % 4 == 2 and r.random() < .3): place(kick, t, .9 * I)
         if step % 8 == 4: place(snare, t, .8 * I)
         if I >= .6: place(hat, t + beat / 2, I)
