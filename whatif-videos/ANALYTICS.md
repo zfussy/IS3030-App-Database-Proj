@@ -89,3 +89,4 @@ topic: Avengers: Doomsday's Doctor Doom, while the film is out and trending, aga
 Decision (one change): make the Doom series the next videos. Today's video is Doom vs Sung Jin-Woo (a close 6/10 fight, Solo Leveling
 also trending), re-made on the current engine (real motion capture, hand-written story) rather than sending the older Doom renders.
 Retention still halves by 3s on every video, so the first 3 seconds stay the main thing to improve once v9+ videos have data.
+Delivered: 024-doommcu-vs-jinwoo (v11: real motion capture + hand-written story).
