@@ -10,8 +10,8 @@
 module.exports = {
   // Two people who never quit. Luffy pushes Naruto to the edge; Naruto wins, and it costs Kurama.
   'luffy-vs-naruto': {
-    a: 'Luffy wants to be the *freest* man alive.',
-    b: 'Naruto. The kid nobody wanted. Now he\'s *Hokage.*',
+    a: 'Luffy wants one thing. *Freedom.*',
+    b: 'Naruto. Nobody wanted him. Now *Hokage.*',
     vs: 'Neither one knows how to quit.',
     pu: ['No warm-up. Luffy inflates. *Gear* *Fourth.*', 'Naruto goes still. Orange eyes. *Sage* *Mode.*',
       'Then Luffy starts laughing. *Gear* *Fifth.*', 'Kurama gives his life for him. *Baryon* *Mode.*'],
@@ -24,8 +24,8 @@ module.exports = {
   },
   // Two men who lost everyone they loved. One carried on, one chose rage.
   'kakashi-vs-vader': {
-    a: 'Kakashi carries his dead best friend\'s *eye.*',
-    b: 'Vader lost everyone he loved. He chose *rage.*',
+    a: 'Kakashi carries a dead friend\'s *eye.*',
+    b: 'Vader lost everyone. He chose *rage.*',
     vs: 'Same pain. Different choices.',
     pu: ['Red blade. Pure hatred. *The* *dark* *side.*', 'Kakashi lifts his headband. Obito\'s eye. *Sharingan.*',
       'Behind the mask, Anakin is *screaming.* *Pure* *rage.*', 'Obito lends him both eyes. *Perfect* *Susanoo.*'],
@@ -38,7 +38,7 @@ module.exports = {
   },
   // Worthiness: the boy nobody believed in against the god who lost everything and is still worthy.
   'naruto-vs-thor': {
-    a: 'Nobody believed in him. Now he\'s *Hokage.*',
+    a: 'Nobody believed in him. Now *Hokage.*',
     b: 'Thor lost everything. Still *worthy.*',
     vs: 'Both have something to prove.',
     pu: ['The sky goes black. *God* *of* *Thunder.*', 'Naruto stops. Nature flows in. *Sage* *Mode.*',
@@ -52,8 +52,8 @@ module.exports = {
   },
   // A gift against a promise: the strongest alive, bored, meets a man who swore to a dead friend he'd be the best.
   'zoro-vs-gojo': {
-    a: 'Zoro promised a dead friend he\'d be the *best.*',
-    b: 'Gojo. The strongest alive. And he *knows* it.',
+    a: 'Zoro made a promise. *Number* *one.*',
+    b: 'Gojo. The strongest. He *knows* it.',
     vs: 'A gift versus a promise.',
     pu: ['The blindfold comes off. *Six* *Eyes.*', 'One blade in his teeth. *Three-Sword* *Style.*',
       'Gojo stops smiling. *Unlimited* *Void.*', 'A promise he made as a kid. *King* *of* *Hell.*'],
@@ -66,8 +66,8 @@ module.exports = {
   },
   // Two kings who made themselves. Jin-Woo rose with an army of the dead; Doom stands alone, and that's the point.
   'doommcu-vs-jinwoo': {
-    a: 'Doom. He rules a nation and bows to *no* *one.*',
-    b: 'Jin-Woo. Once the weakest. Now king of the *dead.*',
+    a: 'Doom. A king who bows to *no* *one.*',
+    b: 'Jin-Woo. Once the weakest. Now *king.*',
     vs: 'Two kings. Only one has an army.',
     pu: ['The fallen stand back up. *Shadow* *Extraction.*', 'Armor hums. Runes burn. *Sorcery* *and* *science.*',
       'Every shadow kneels. *The* *Shadow* *Monarch.*', 'Doom steals a god\'s power. *God* *Emperor.*'],
@@ -87,9 +87,9 @@ module.exports = {
     pu: ['His blade turns black. *Bankai.* *Tensa* *Zangetsu.*', 'Armor hums. Runes burn. *Sorcery* *and* *science.*',
       'He gives up everything. *Final* *Getsuga* *Tensho.*', 'Doom steals a god\'s power. *God* *Emperor.*'],
     fight: ['Ichigo strikes first. *Getsuga* *Tensho!*', 'Doom doesn\'t even *flinch.*', 'Blade against *gauntlet.*',
-      '*Zangetsu* finds the gap. *First* *blood.*', 'One swing. Everything he has. *Getsuga!*', 'Doom meets it with a *bare* *gauntlet.*',
+      '*Zangetsu* finds the gap. *First* *blood.*', 'One swing. Everything he has. *Mugetsu.*', 'Doom survives it. *Barely.*',
       'Ichigo\'s power is *burning* *out.*', 'One last *swing.*', null,
-      'The black fades. *Ichigo* *is* *down.*', 'Doom stands alone in the *ash.*'],
+      'The black fades. *Ichigo* *is* *down.*', 'Doom is the last one *standing.*'],
     win: 'Doom wins.',
     epilogue: 'It wasn\'t enough.',
   },

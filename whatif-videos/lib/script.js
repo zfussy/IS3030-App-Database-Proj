@@ -21,16 +21,18 @@ function rng(seedStr) { // deterministic per matchup
   let h = 2166136261; for (const ch of seedStr) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 100000) / 100000; };
 }
-const FS = 1.35;                       // fight pacing: 1 beat-unit = 1.35 s
+const FS = 1.42;                       // fight pacing: 1 beat-unit = 1.42 s
 // v9 timeline (TikTok Creator Rewards only pays on videos of 1 minute+; our data: 57% leave by second 3):
 // cold open = the biggest attack (0–3s) → character select → VS → fight with 4 power-up interludes → short verdict
 const PU_DUR = 3.5;
 function tl9(W, L, wSide) {
   const lSide = wSide === 'a' ? 'b' : 'a', pw = (F, i) => ((F.anim || {}).powerups || ['POWERING UP', 'FULL POWER'])[i];
-  const pu = [ { at: 0, side: lSide, level: 1, name: pw(L, 0), dur: PU_DUR }, { at: 3.9, side: wSide, level: 1, name: pw(W, 0), dur: PU_DUR },
+  const pu = [ { at: 2.2, side: lSide, level: 1, name: pw(L, 0), dur: PU_DUR }, { at: 3.9, side: wSide, level: 1, name: pw(W, 0), dur: PU_DUR },
     { at: 7.9, side: lSide, level: 2, name: pw(L, 1), dur: PU_DUR }, { at: 12.9, side: wSide, level: 2, name: pw(W, 1), dur: PU_DUR } ];
-  const F0 = 12, FE = F0 + 22 * FS + pu.length * PU_DUR, V = 6.6;
-  return { v9: true, hook: [0, 3], select: [3, 9.5], vs: [9.5, F0], versions: [3, 6.25], stats: [6.25, 9.5], faceoff: [9.5, F0],
+  // v12 pacing (team review + retention data: the curve falls hardest from 3 to 10 s): select 5.0 s, VS 2.3 s, and the first
+  // interlude waits until after the opening exchange, so the first blow lands ~10 s in instead of ~15.5 s; a 4.4 s end card
+  const SEL = 5.0, VSD = 2.3, F0 = 3 + SEL + VSD, FE = F0 + 22 * FS + pu.length * PU_DUR, V = 5.0;   // total ≥ 60.5 s: TikTok Creator Rewards pays only on 1 min+
+  return { v9: true, hook: [0, 3], select: [3, 3 + SEL], vs: [3 + SEL, F0], versions: [3, 3 + SEL / 2], stats: [3 + SEL / 2, 3 + SEL], faceoff: [3 + SEL, F0],
     fight: [F0, FE], verdict: [FE, FE + V], fs: FS, pu, end: FE + V, verdictShort: true, story: true };
 }
 // fight beat-unit → timeline seconds on a v9 timeline (interludes that start at or before x shift it).
@@ -242,9 +244,9 @@ function narration(spec, a, b, W, L, v) {
   T.pu.forEach(p => { const e = FT9(T, p.at); ev.push({ t: e - p.dur + .05, text: p.line, tag: p.level === 2 ? '[shouting]' : '[excited]' }); });
   spec.fight.captions.forEach(c => ev.push({ t: FT9(T, c.t0) + .05, text: c.text, tag: '' }));
   ev.sort((x, y) => x.t - y.t).forEach((e, i, arr) => add(e.t, arr[i + 1] ? arr[i + 1].t : V + .3, e.text, e.tag));
-  add(V + .3, V + 2.3, spec.verdict.winLine, '[shouting]');
-  add(V + 2.3, V + 4.4, spec.epilogue);
-  add(V + 4.4, T.end, spec.verdict.ctaSay);
+  add(V + .2, V + 1.2, spec.verdict.winLine, '[shouting]');
+  add(V + 1.2, V + 2.8, spec.epilogue);
+  add(V + 2.8, T.end, 'Who really wins? Comment.');   // matches the on-screen poll (sceneVerdictPoll)
   return N;
 }
 
@@ -264,9 +266,10 @@ function cues(spec) {
   add(0, 'charge', { dur: .9 }); add(.05, 'slam'); add(.88, 'boom'); add(.9, 'whoosh'); add(1.57, ultSnd, { dur: 1.3 });
   add(2.88, 'impact'); add(2.92, 'explosion', { big: true }); add(2.95, 'debris', { dur: 1.2 });
   // character select (scenes-intro.js timing): eased cursor hops, then a lock-in stamp for each pick, READY, VS splash
-  [3.30, 3.47, 3.66, 3.87, 4.10, 4.36, 4.65, 4.98, 6.10, 6.27, 6.46, 6.67, 6.90, 7.16, 7.45, 7.78].forEach(t => add(t, 'tick'));
-  [5.4, 8.0].forEach(t => { add(t, 'stamp'); add(t + .01, 'impact'); add(t + .02, 'boom'); });
-  add(8.55, 'slam'); add(9.1, 'whoosh');
+  const sk = (T.select[1] - T.select[0]) / 6.5, sx = t => T.select[0] + (t - 3) * sk;   // the select scene is designed at 6.5 s and played faster
+  [3.30, 3.47, 3.66, 3.87, 4.10, 4.36, 4.65, 4.98, 6.10, 6.27, 6.46, 6.67, 6.90, 7.16, 7.45, 7.78].forEach(t => add(sx(t), 'tick'));
+  [5.4, 8.0].forEach(t => { add(sx(t), 'stamp'); add(sx(t) + .01, 'impact'); add(sx(t) + .02, 'boom'); });
+  add(sx(8.55), 'slam'); add(sx(9.1), 'whoosh');
   add(T.vs[0] + .05, 'whoosh'); add(T.vs[0] + .52, 'slam'); add(T.vs[0] + .52, 'boom'); add(T.vs[0] + 2.1, 'whoosh');
   // power-up interludes: a riser into the burst
   T.pu.forEach(p => { const st = FT9(T, p.at) - p.dur; add(st + .4, 'riser', { dur: 2.0 }); add(st + 2.45, 'boom'); add(st + 2.45, 'charge', { dur: .9 }); add(st + 2.47, 'impact'); });
@@ -285,8 +288,8 @@ function cues(spec) {
   addF(13.2, 'charge', { dur: 4.0 }); addF(17.3, ultSnd, { dur: .7 });
   addF(18, 'impact'); addF(18.05, 'explosion', { big: true }); addF(19.6, 'debris', { dur: 2 });
   // verdict
-  add(V, 'riser', { dur: .3 }); add(V + .3, 'slam'); add(V + .8, 'boom');
-  add(V + 4.4, 'tick'); add(V + 5.6, 'slam');
+  add(V, 'riser', { dur: .3 }); add(V + .15, 'slam'); add(V + .45, 'boom');
+  add(V + 1.1, 'slam'); add(V + 1.3, 'stamp'); add(V + 1.45, 'stamp');   // the poll slams in, then each side's pill
   return c.sort((x, y) => x.t - y.t);
 }
 

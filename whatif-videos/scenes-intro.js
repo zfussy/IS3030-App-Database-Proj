@@ -178,7 +178,7 @@ const _siSz = F => Math.pow((F.look && F.look.small) || 1, -.7);   // tiny fight
 function _siIdlePose(F) { return F.flies ? POSE.hover : blend(POSE.idle, POSE.guard, .75); }
 // one player's preview: hovered fighter (with slide/flash swap) or the locked pick (power pose + aura)
 function _siPreview(cur, path, x, y, s, f, t, lockT, side, gt) {
-  const R = SP.roster, F = R[cur.idx], sw = seg(cur.since, 0, .16), dir = cur.idx === cur.prev ? side : Math.sign((cur.idx % SEL.COLS) - (cur.prev % SEL.COLS)) || side;
+  const R = SP.roster, F = R[path[path.length - 1]] /* always the pick: no stray fighter flashes */, sw = seg(cur.since, 0, .16), dir = cur.idx === cur.prev ? side : Math.sign((cur.idx % SEL.COLS) - (cur.prev % SEL.COLS)) || side;
   const lk = t - lockT;
   if (F && F.look && isDark(_siSafe(F.look.torso)) && isDark(_siSafe(F.look.leg || F.look.torso))) { const hh = 345 * s * _siSz(F) * ((F.look && F.look.small) || 1);   // dark suits (Vader, Maul, Venom, Sidious) get a pale backlight so the silhouette reads
     glow(x, y - hh * .5, hh * .66, 'rgba(255,255,255,.7)', '#ffffff', 1); }
@@ -187,7 +187,7 @@ function _siPreview(cur, path, x, y, s, f, t, lockT, side, gt) {
     const pose = blend(_siIdlePose(F), _siPowerPose(F), pk);
     return drawFighter(F, x, y, s * _siSz(F), f, pose, gt, { aura: clamp(lk / .3) * 1.05, palm: pk, yaw: 1.0, spin, squash: sq, stretch: 0 });
   }
-  if (cur.i > 0 && sw < .45) { const Fp = R[cur.prev]; drawFighter(Fp, x - dir * 140 * eIn(sw / .45), y, s * _siSz(Fp), f, _siIdlePose(Fp), gt, { alpha: 1 - sw / .45, yaw: .9, stretch: 0, noShadow: true }); }
+  if (false && cur.i > 0 && sw < .45) { const Fp = R[cur.prev]; drawFighter(Fp, x - dir * 140 * eIn(sw / .45), y, s * _siSz(Fp), f, _siIdlePose(Fp), gt, { alpha: 1 - sw / .45, yaw: .9, stretch: 0, noShadow: true }); }
   const inK = cur.i > 0 ? eOut(sw) : 1, xo = cur.i > 0 ? dir * 120 * (1 - inK) : 0;
   if (cur.i > 0 && sw < .28) return drawFighter(F, x + xo, y, s * _siSz(F), f, _siIdlePose(F), gt, { silhouette: '#ffffff', yaw: .9, stretch: 0, noShadow: true });
   return drawFighter(F, x + xo, y, s * _siSz(F), f, _siIdlePose(F), gt + cur.idx, { yaw: .9, stretch: 0, palm: .3 });
@@ -210,6 +210,7 @@ function _siName(F, col, x, y, maxW, lk, t, align = 'center') { // hovered name 
   if (lk > .05) _siStreak(align === 'center' ? x : x + (align === 'left' ? 1 : -1) * maxW * .4, y, 900 * eOut(seg(lk, .05, .3)), 16, col, 1 - seg(lk, .3, .9));
 }
 function sceneSelect(t, gt) {
+  t *= 6.5 / ((SP.tl && SP.tl.select) ? SP.tl.select[1] - SP.tl.select[0] : 6.5);   // designed at 6.5 s; v12 plays it in 5.0 s
   const R = SP.roster || [A, B], paths = _siPaths(), sa = SP.select ? SP.select.a : 0, sb = SP.select ? SP.select.b : 1;
   const T1 = .02, L1 = 2.4, T2 = 3.1, L2 = 5.0, ca = _siVivid(A), cb = _siVivid(B);
   R.forEach(_siTile);   // cache portraits (first frame only)
@@ -222,7 +223,7 @@ function sceneSelect(t, gt) {
   const cam = () => { ctx.translate(shakeN(t, 1) * sh, shakeN(t, 7) * sh); ctx.translate(zx, zy); ctx.scale(zoom, zoom); ctx.translate(-zx, -zy); };
   ctx.save(); cam();
   // ---- backdrop ----
-  const H1 = c1 ? R[c1.idx] : A, hc1 = lk1 >= 0 ? ca : _siVivid(H1), hc2 = c2 ? (lk2 >= 0 ? cb : _siVivid(R[c2.idx])) : '#3a3f5a';
+  const H1 = A, hc1 = ca, hc2 = c2 ? cb : '#3a3f5a';   // the big panels show the PICK while the cursor flicks across the grid (no stray fighter flashes)
   { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0c0920'); g.addColorStop(.45, '#0a0718'); g.addColorStop(1, '#040309'); ctx.fillStyle = g; ctx.fillRect(-200, -200, W + 400, H + 400); }
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   const lg = ctx.createRadialGradient(0, 300, 10, 0, 300, 900); lg.addColorStop(0, hexA(hc1, .35)); lg.addColorStop(1, hexA(hc1, 0)); ctx.fillStyle = lg; ctx.fillRect(0, 0, W, H);
@@ -248,7 +249,7 @@ function sceneSelect(t, gt) {
   _siPanelBg(p1poly, H1, hc1, t, 1, bright1);
   const P1x = lerp(500, 292, m) - (1 - intro) * 1100, P1s = lerp(1.42, 1.22, m), PFY = lerp(790, 815, m);
   const P2x = 800 + off2, P2s = 1.22;
-  if (m > 0) _siPanelBg(p2poly, c2 ? R[c2.idx] : null, hc2, t, -1, bright2);
+  if (m > 0) _siPanelBg(p2poly, c2 ? B : null, hc2, t, -1, bright2);
   // lock-in light show behind the model
   const lockFX = (lk, x, y, col, poly) => { if (lk < 0) return; ctx.save(); _siPoly(poly); ctx.clip();
     const a = .55 + .45 * Math.exp(-lk * 4); ctx.save(); ctx.globalAlpha = .35 * a; sunburst(t * 2, x, y - 230, hexA(col, .9), 30); ctx.restore();
@@ -306,7 +307,7 @@ function sceneSelect(t, gt) {
   // end: zoom-blur whip into the VS
   if (wz > 0) { snapCanvas(); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 1; i <= 5; i++) { const s = 1 + i * .045 * wz; ctx.globalAlpha = .22 * wz * (1 - i / 6); ctx.drawImage(tmp, zx - zx * s, zy - zy * s, W * s, H * s); } ctx.restore(); }
   // ---- crisp text layer ----
-  const s1 = R[c1.idx], s2 = c2 ? R[c2.idx] : null;
+  const s1 = A, s2 = c2 ? B : null;
   OVERLAY.push(() => {
     ctx.save(); cam();
     // title
@@ -547,6 +548,7 @@ function scenePowerUp(pu, k, gt) {
   const cn = F0.canon || {}, ST = _puStyle(F0, L2, pu.name), KD = ST.kind, noPow = KD === 'nopow', auraOK = KD === 'ki', darkA = KD === 'dark';
   const F = (CANON_ON && cn.aura === 'ult' && L2) ? Object.assign({}, F0, { _ult: true }) : F0;
   const col = ST.col, f = pu.side === 'a' ? 1 : -1, t = gt, small = (F0.look && F0.look.small) || 1;
+  if (L2 && tau >= 2.45) FORM_FORCE = pu.side;   // canon transformation from the burst on (engine FORM2)
   const BT = 2.45, bk = tau - BT, ch = seg(tau, .35, 2.35), che = eInOut(ch), FX = 480, GY = 1640, S = 2.25 / Math.pow(small, .8);   // tiny fighters (Grogu, Yoda) are framed closer but stay small
   // camera: low-angle close-up that creeps in during the charge and is blown back by the burst
   const zoom = bk < 0 ? lerp(1.22, 1.34, che) : lerp(1.34, .98, eOut(seg(bk, 0, .3))) - .03 * seg(bk, .3, 1.05);

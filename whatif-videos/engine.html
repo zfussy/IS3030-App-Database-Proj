@@ -779,7 +779,19 @@ function twosRate(F) {
   for (const x of impactsOf()) { const d = FIGHT_T - x.t; if (d > -.25 && d < .2 && (x.at === sd || x.at === 'mid' || x.at === (sd === 'a' ? 'b' : 'a'))) return 30; }
   return 12;
 }
+// Canon transformations that stay on after a power-up (team review: Ichigo's Final Getsuga looked identical to his Bankai).
+// Mugetsu form: long black hair to the waist, black bandaged body, a black aura. Applied from the level-2 interlude's burst on.
+const FORM2 = { ichigo: { hair: { style: 'long', color: '#0d0c10' }, torso: '#0b0a0d', torso2: '#2a2622', arm: '#2a2622', collar: '#2a2622', aura: '#1c0508' } };
+let FORM_LT = null, FORM_FORCE = null; const _formCache = {};
+function formed(F) {
+  const fm = CANON_ON !== false && FORM2[F.id]; if (!fm || !SP.tl || !SP.tl.pu) return F;
+  const side = F.id === A.id ? 'a' : 'b', p = SP.tl.pu.find(q => q.side === side && q.level === 2);
+  if (!(FORM_FORCE === side || (p && FORM_LT != null && FORM_LT >= p.at && FORM_LT < 18.2))) return F;   // the black fades with the K.O. hit
+  const v = _formCache[F.id] || (_formCache[F.id] = Object.assign({}, F, { id: F.id + '-f2', look: Object.assign({}, F.look, fm) }));
+  return F._ult ? Object.assign({}, v, { _ult: true }) : v;
+}
 function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
+  F = formed(F);
   if (ANIME_TWOS && !opt.silhouette && (opt.alpha === undefined || opt.alpha > .98)) {
     const rate = twosRate(F), b = Math.floor(t * rate + 1e-6), id = F.id || F.short, k = id + '|' + (TWOS_SLOT[id] = (TWOS_SLOT[id] || 0) + 1), c = TWOS[k];   // key: nth solid draw of this fighter in the frame
     if (c && c.b === b && c.rate === rate) { pose = c.pose; t = c.t; } else TWOS[k] = { b, rate, pose, t: b / rate };
@@ -801,7 +813,7 @@ function drawFighter(F, x, y, s, f, pose, t, opt = {}) {
   ctx.rotate(pose.lean);
   const hipY = -130 + pose.crouch;
   if (opt.aura) for (let i = 0; i < 3; i++) {
-    ctx.save(); ctx.globalAlpha *= opt.aura * (.13 + .06 * i); ctx.fillStyle = L.aura || F.color; ctx.shadowColor = L.aura || F.color; ctx.shadowBlur = 60; ctx.beginPath();
+    ctx.save(); ctx.globalAlpha *= opt.aura * (.06 + .03 * i); ctx.fillStyle = L.aura || F.color; ctx.shadowColor = L.aura || F.color; ctx.shadowBlur = 60; ctx.beginPath();
     for (let j = 0; j <= 32; j++) { const a = j / 32 * 6.2832, rr = (112 + 18 * i) + 16 * Math.sin(a * 4 + t * 5 + i) * (a > Math.PI ? 1.4 : .5); ctx.lineTo(Math.sin(a) * rr * .72 * bulk, hipY - 60 + Math.cos(a) * rr * 1.45); }
     ctx.fill(); ctx.restore();
   }
@@ -1421,6 +1433,7 @@ function drawWounds(sd, R, tr, fsF, Fs) {
   ctx.restore();
 }
 function sceneFight(t, gt) {
+  FORM_LT = t;
   const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(rampT(t)); gt -= (tr - t) * fsF; FIGHT_T = t;   // speed ramp (fast in, slow-mo on contact) + hitstop freeze
   let { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU } = fightState(t, gt);
   st = smoothFight(t, gt, st);
@@ -1739,9 +1752,9 @@ function sceneFight(t, gt) {
     ctx.restore(); ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 4; ctx.strokeRect(px - 52, 196, 104, 104); });
   txt(A.short, 136, 196, fit(A.short, 46, 350), '#fff8ec', { stroke: 9, align: 'left' }); txt(B.short, W - 136, 196, fit(B.short, 46, 350), '#fff8ec', { stroke: 9, align: 'right' });
   // timer (one continuous fight: no rounds)
-  const clock = String(Math.max(0, 99 - Math.floor(t * 3.2))).padStart(2, '0');
+  // centre medallion: VS (team review: a ticking 99 -> 29 clock read as a broken HP counter and the K.O. never reached 0)
   ctx.save(); ctx.fillStyle = '#0b0a14'; ctx.beginPath(); ctx.arc(W / 2, 250, 52, 0, 7); ctx.fill(); ctx.strokeStyle = '#c9a441'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
-  txt(clock, W / 2, 252, 64, '#ffe14a', { stroke: 8 });
+  txt('VS', W / 2, 254, 52, '#ffe14a', { stroke: 8, skew: -.12 });
   ctx.restore();
   // big round callouts + FIGHT! + K.O.
   if (t < 1.0) txt('FIGHT!', W / 2, 660, 210, '#ff3b3b', { stroke: 24, scale: lerp(1.6, 1, eOut(seg(t, 0, .25))), alpha: 1 - seg(t, .8, 1.0), glow: '#ffb000', rot: -.05, chroma: 5 * (1 - seg(t, 0, .3)) });
@@ -1782,8 +1795,9 @@ function epilogueFX(t, back) {
     const g = ctx.createLinearGradient(0, H - 260 * k, 0, H); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(240,246,255,.9)'); ctx.fillStyle = g; ctx.fillRect(0, H - 260 * k, W, 260 * k); }
   ctx.restore();
 }
-function sceneVerdict(t) {
+function sceneVerdict(t, v9short) {
   const Wn = SP.winner === 'a' ? A : B;
+  if (v9short) return sceneVerdictPoll(t, Wn);
   bgSplit(t + 43);
   ctx.save(); ctx.globalAlpha = .5; sunburst(t, W / 2, 900, hexA(Wn.color, .35), 32); ctx.restore();
   const rise = eOut(seg(t, 0, .6)), fy = lerp(2100, 1640, rise);
@@ -1805,6 +1819,31 @@ function sceneVerdict(t) {
   const kn = seg(t, 7.2, 7.5);
   if (kn > 0) { ctx.save(); ctx.globalAlpha = kn; ctx.fillStyle = '#ffe14a'; ctx.fillRect(60, 1225, 840, 110); txt(SP.verdict.cta, 480, 1282, fit(SP.verdict.cta, 60, 780), '#07060f', { scale: eBack(kn) + .01 }); ctx.restore(); }
   txt(SP.disclaimer, 480, 1385, fit(SP.disclaimer, 26, 820, 'Bebas Neue'), '#ffffffaa', { font: 'Bebas Neue' });
+}
+
+// v12 end card (team review: 6 static seconds and a CTA that appeared at 61.25 s lost the end of the video): 5.0 s, the winner
+// rises, then at 1.1 s a big two-sided poll slams in so the comment prompt is on screen while the narrator asks it
+function sceneVerdictPoll(t, Wn) {
+  const Ln = Wn === A ? B : A;
+  bgSplit(t + 43);
+  ctx.save(); ctx.globalAlpha = .5; sunburst(t, W / 2, 900, hexA(Wn.color, .35), 32); ctx.restore();
+  const rise = eOut(seg(t, 0, .5)), fy = lerp(1800, 1240, rise), push = 1 + .06 * seg(t, 0, 5.0);   // slow push-in: never a still frame
+  ctx.save(); ctx.translate(W / 2, 1100); ctx.scale(push, push); ctx.translate(-W / 2, -1100);
+  epilogueFX(t, true);
+  drawFighter(Wn, W / 2, fy, 1.45, 1, isStoic(Wn) ? POSE.calm : blend(POSE.idle, POSE.raise, eOut(seg(t, .35, .9))), t + 43, { aura: .55, palm: 1, yaw: 1.45, spin: isStoic(Wn) ? 0 : Math.PI * 2 * eOut(seg(t, 0, .6)) });
+  epilogueFX(t, false); ctx.restore();
+  txt('WINNER', W / 2, 260, 120, '#ffe14a', { stroke: 16, scale: eBack(seg(t, .15, .4)) + .01 });
+  txt(Wn.short, W / 2, 400, fit(Wn.short, 170, 900), Wn.color, { stroke: 22, scale: eBack(seg(t, .45, .7)) + .01, glow: Wn.color, glowBlur: 40, skew: -.12 });
+  const pk = seg(t, 1.1, 1.35); if (pk > 0) {   // the poll
+    ctx.save(); ctx.globalAlpha = clamp(pk * 2);
+    txt('WHO REALLY WINS?', W / 2, 1150, fit('WHO REALLY WINS?', 96, 960), '#ffffff', { stroke: 16, scale: lerp(1.8, 1, eOut(pk)), skew: -.1 });
+    [[Wn, 300], [Ln, 780]].forEach(([F, x], i) => { const k = eBack(seg(t, 1.3 + i * .15, 1.6 + i * .15)); if (k <= 0) return;
+      ctx.save(); ctx.translate(x, 1310); ctx.scale(k, k); ctx.fillStyle = F.color; ctx.beginPath(); ctx.roundRect(-220, -62, 440, 124, 30); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 8; ctx.stroke(); ctx.restore();
+      txt(F.short, x, 1314, fit(F.short, 80, 400) * k, '#ffffff', { stroke: 12 }); });
+    txt('COMMENT YOUR PICK', W / 2, 1460, 64, '#ffe14a', { stroke: 12, alpha: seg(t, 1.7, 1.9) });
+    ctx.restore(); }
+  txt(SP.disclaimer, W / 2, 470 + 70, fit(SP.disclaimer, 30, 860, 'Bebas Neue'), '#ffffffcc', { font: 'Bebas Neue', alpha: seg(t, .7, 1) });
 }
 
 let TL = [[0, 4, sceneHook], [4, 9, sceneVersions], [9, 21, sceneStats], [21, 43, sceneFight], [43, 52, sceneVerdict]];
@@ -1847,7 +1886,7 @@ function fightClock(t) {
 }
 function buildTL(tl) { // spec.tl → scene table; the fight plays its 22 beat-units at tl.fs seconds each
   if (tl.v9) { TL = [[...tl.hook, sceneColdOpen9], [...tl.select, (t, gt) => sceneSelect(t, gt)], [...tl.vs, (t, gt) => sceneVS(t, gt)],
-    [...tl.fight, (t, gt) => { const c = fightClock(t); if (c.pu) scenePowerUp(c.pu, c.k, gt); else sceneFight(c.lt, gt); }], [...tl.verdict, t => sceneVerdict(pw(t, [[0, 0], [2.3, 2.6], [4.4, 6.0], [5.6, 7.2], [6.6, 9]]))]]; return; }
+    [...tl.fight, (t, gt) => { const c = fightClock(t); if (c.pu) scenePowerUp(c.pu, c.k, gt); else sceneFight(c.lt, gt); }], [...tl.verdict, t => sceneVerdict(t, true)]]; return; }
   TL = [[...tl.hook, sceneColdOpen], [...tl.versions, tl.story && SP.story ? sceneArriveA : sceneVersions], [...tl.stats, tl.story && SP.story ? sceneArriveB : sceneStats], [...tl.faceoff, sceneFaceoff],
     [...tl.fight, (t, gt) => sceneFight(t / tl.fs, gt)], [...tl.verdict, t => sceneVerdict(tl.verdictShort ? pw(t, [[0, 0], [2.3, 2.6], [4.4, 6.0], [5.6, 7.2], [6.6, 9]]) : t)]];
 }
@@ -1906,6 +1945,7 @@ function drawFrame(T) {
   const gt = Math.min(tauOf(T), BASE - .001);
   if (ctx.reset) ctx.reset(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.filter = 'none'; ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.shadowBlur = 0; ctx.clearRect(0, 0, W, H);
   ARENA_FX = null; ARENA_CUR = null; LB = 0; GRADE = null; FIGHT_T = null; VIDEO_T = T; TWOS_SLOT = {};
+  FORM_LT = null; FORM_FORCE = null;   // per frame: workers render out of order
   for (const [a, b, fn] of TL) if (gt >= a && gt < b) { fn(gt - a, gt); break; }
   weatherFront(gt);
   postFX();
