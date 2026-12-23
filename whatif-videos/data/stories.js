@@ -78,4 +78,19 @@ module.exports = {
     win: 'Doom wins.',
     epilogue: 'Doom never needed an army.',
   },
+  // A guardian who burns everything he has against a king who takes power from gods. Canon: Bankai is Tensa Zangetsu (black
+  // blade); the Final Getsuga Tensho costs Ichigo his powers, so his power "burning out" is the real price of that form.
+  'doommcu-vs-ichigo': {
+    a: 'Doom. A king who answers to *no* *god.*',
+    b: 'Ichigo. He fights to *protect* *everyone.*',
+    vs: 'A king. A guardian. One walks away.',
+    pu: ['His blade turns black. *Bankai.* *Tensa* *Zangetsu.*', 'Armor hums. Runes burn. *Sorcery* *and* *science.*',
+      'He gives up everything. *Final* *Getsuga* *Tensho.*', 'Doom steals a god\'s power. *God* *Emperor.*'],
+    fight: ['Ichigo strikes first. *Getsuga* *Tensho!*', 'Doom doesn\'t even *flinch.*', 'Blade against *gauntlet.*',
+      '*Zangetsu* finds the gap. *First* *blood.*', 'One swing. Everything he has. *Getsuga!*', 'Doom meets it with a *bare* *gauntlet.*',
+      'Ichigo\'s power is *burning* *out.*', 'One last *swing.*', null,
+      'The black fades. *Ichigo* *is* *down.*', 'Doom stands alone in the *ash.*'],
+    win: 'Doom wins.',
+    epilogue: 'It wasn\'t enough.',
+  },
 };

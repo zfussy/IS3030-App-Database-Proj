@@ -302,3 +302,15 @@ Three rules were missing and are now in:
 - **One beat of true silence before the finisher** (lib/sfx.py): music, SFX and their reverb drop about 40 dB for 0.45 s, with the narrator
   left in, then the hit lands. The KO time now goes through `fight_base()`, which counts the power-up interludes. The old formula
   `fight[0] + 18*fs` landed mid-fight, so the music drop before the KO had been firing about 14 s early.
+
+## Tools from the reference videos (v12)
+The user's reference video lists 7 repos for motion graphics made in code. What each means for this engine:
+
+| Tool | Used? | How |
+|---|---|---|
+| Lemo-Opuscar (film styles in code) | yes | Its cel-anime and directing rules: coloured line art, halation, a true silence before the finisher, the subject filling at least 1/3 of the frame at the K.O. (v11.1) |
+| React Three Rapier (physics for three.js) | yes | We use its engine, Rapier, directly. `tools/physics/ragdoll.js` bakes six limp-body K.O. falls (11 bodies, hinged elbows and knees, ball joints elsewhere). `assets/ragdoll/lib.js` plays them back through `applyMocap`. Rendering is parallel and out of order, so the physics is baked, never run live. The bake re-tries a fall until it ends lying flat. |
+| librosa (beat tracking) | as an idea | Our score is synthesized on a known grid, so no beat tracking is needed. The grid is phased so a bar's downbeat lands exactly on the finisher (`lib/sfx.py`). |
+| ElevenLabs connector (voice, music, SFX) | blocked | The account's free 10,000 credits are used up until 2026-12-30. `lib/narrate.py --take` already accepts an ElevenLabs narration take. |
+| Blender MCP | no | Needs a Blender instance with a GPU, which this headless container lacks. |
+| Manim, pixelfx | no | Maths explainers and pixel art: not this genre. |
