@@ -274,10 +274,16 @@ def music(total, seed, warp=lambda x: x, tl=None):
     # drop out briefly before the KO for impact
     def duck(a, b, g):
         out[int(a * SR):int(b * SR)] *= g
-    ko = tl['fight'][0] + 18 * tl['fs']
+    ko = fight_base(tl, 18)
     duck(warp(ko - .45 * tl['fs']), warp(ko), .15)   # music drops out right before the KO
     return out * .55
 
+
+
+def fight_base(tl, local):
+    """fight-local beat time -> base timeline seconds, counting the power-up interludes inserted before it
+    (each pu interlude pauses the fight for pu['dur'] seconds; 'fight[0] + 18*fs' alone lands mid-fight)"""
+    return tl['fight'][0] + local * tl['fs'] + sum(p.get('dur', 0) for p in tl.get('pu', []) if p['at'] <= local)
 
 def main():
     spec = json.load(open(sys.argv[1]))
@@ -312,6 +318,16 @@ def main():
     envfx = np.convolve(np.abs(fxL + fxR) / 2, np.ones(2048) / 2048, mode='same')
     duckm = 1 - np.clip(envfx * 1.2, 0, .55)
     L_ = musL * duckm + fxL; R_ = musR * duckm + fxR
+    # one beat of REAL silence before the finisher (Lemo-Opuscar DIRECTOR/cel-anime: "one beat of true silence before a peak"):
+    # music, SFX and their reverb tails all cut; only the narrator calls the move into the quiet, then the hit slams in
+    tl_ = spec.get('tl') or {}
+    if 'fight' in tl_:
+        ko = fight_base(tl_, 18)
+        big = sorted(c['t'] for c in spec['cues'] if c['type'] in ('boom', 'explosion') and ko - 1.5 <= c['t'] <= ko + .3)
+        pk = warp(big[0] if big else ko); a0, a1, r = int((pk - .5) * SR), int((pk - .025) * SR), int(.015 * SR)
+        if a0 > r and a1 + r < n:
+            gate = np.ones(n); gate[a0:a1] = .03; gate[a0 - r:a0] = np.linspace(1, .03, r); gate[a1:a1 + r] = np.linspace(.03, 1, r)
+            L_ *= gate; R_ *= gate
     if ndir:
         v = np.zeros(n); vc = voice_chain(ndir + '/narration.wav'); vc = at_rms(vc, VOICE_DB, active=True); Lv = min(n, len(vc)); v[:Lv] = vc[:Lv]
         # sidechain duck: fast attack (10 ms), slow release (350 ms), ~-9 dB under the voice

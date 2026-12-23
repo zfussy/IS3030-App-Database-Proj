@@ -1862,8 +1862,13 @@ function postFX(k = .5) {
     // 3) bloom: bright pass (v^8) at three radii
     bla.globalCompositeOperation = 'multiply'; bla.drawImage(BLA, 0, 0); bla.drawImage(BLA, 0, 0); bla.drawImage(BLA, 0, 0);
     blb.globalCompositeOperation = 'copy'; blb.filter = 'blur(3px)'; blb.drawImage(BLA, 0, 0);
-    blb.globalCompositeOperation = 'lighter'; blb.filter = 'blur(10px)'; blb.drawImage(BLA, 0, 0); blb.filter = 'blur(28px)'; blb.globalAlpha = .45; blb.drawImage(BLA, 0, 0); blb.globalAlpha = 1; blb.filter = 'none';
+    blb.globalCompositeOperation = 'lighter'; blb.filter = 'blur(10px)'; blb.drawImage(BLA, 0, 0); blb.filter = 'none';
     ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = kb; ctx.imageSmoothingQuality = 'high'; ctx.drawImage(BLB, 0, 0, W, H); ctx.restore();
+    // halation: the WIDEST glow radius is tinted red-orange (film/cel-anime look: light bleeding through the emulsion), so
+    // energy reads warm at its edges instead of a neutral grey haze; the tight radii above keep the effect's own colour
+    blc.globalCompositeOperation = 'copy'; blc.filter = 'blur(28px)'; blc.drawImage(BLA, 0, 0); blc.filter = 'none';
+    blc.globalCompositeOperation = 'multiply'; blc.fillStyle = '#ff8a5c'; blc.fillRect(0, 0, 270, 480); blc.globalCompositeOperation = 'source-over';
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = .55 * kb; ctx.drawImage(BLC, 0, 0, W, H); ctx.restore();
     // 4) light rays: zoom-blur the bright pass out from the brightest point (only when there is a real light source)
     const rk = clamp((best - .8) / .15) * kb * (1 - clamp((lum - .3) / .2)); if (rk > .02) {
       const cx = bx / 8 * 270, cy = by / 8 * 480; blc.globalCompositeOperation = 'copy'; blc.drawImage(BLA, 0, 0); blc.globalCompositeOperation = 'lighter';

@@ -45,6 +45,12 @@
   const shade = (hex, k) => { const c = new T3.Color(col(hex)); return '#' + (k < 0 ? c.multiplyScalar(1 + k) : c.lerp(new T3.Color('#ffffff'), k)).getHexString(); };
   const flat = c => { const k = 'flat' + col(c); return matCache[k] || (matCache[k] = new T3.MeshBasicMaterial({ color: new T3.Color(col(c)) })); };
   const inkMat = new T3.MeshBasicMaterial({ color: INK, side: T3.BackSide });
+  // coloured line art (cel-anime rule: "outlines are dark versions of the fill, never pure black"): each part's ink is its own
+  // fill pushed dark and a little more saturated, so a green cape gets a deep-green line and skin a deep-brown one
+  const inkCache = {};
+  const inkOf = mat => { const c0 = mat && mat.color; if (!c0 || (mat.map && mat.map !== BEVEL)) return inkMat; const k = c0.getHexString(); if (inkCache[k]) return inkCache[k];
+    const hsl = {}; c0.getHSL(hsl); const c = new T3.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.15 + .08), Math.min(.16, hsl.l * .3 + .03));
+    return (inkCache[k] = new T3.MeshBasicMaterial({ color: c, side: T3.BackSide })); };
 
   // rounded box with smooth normals: r = corner radius as a fraction of the smallest side (.5 = capsule-like),
   // tb / tz = taper of the bottom end along x / z (limbs thin toward wrist and ankle, the torso toward the waist)
@@ -64,14 +70,14 @@
   // rounded solid with an inverted-hull ink outline; (w, h, d) = size along x (front/back), y (up), z (left/right)
   function box(w, h, d, mat, o = 3.2, r = .4, tb = 0, tz = tb) {
     const g = rgeo(w, h, d, r, tb, tz); const m = new T3.Mesh(g, mat);
-    if (o > 0) { const ol = new T3.Mesh(g, inkMat); ol.scale.set((w + 2 * o) / w, (h + 2 * o) / h, (d + 2 * o) / d); m.add(ol); }
+    if (o > 0) { const ol = new T3.Mesh(g, inkOf(mat)); ol.scale.set((w + 2 * o) / w, (h + 2 * o) / h, (d + 2 * o) / d); m.add(ol); }
     return m;
   }
   // 4-sided pyramid (blocky spike) pointing +y, base centred at origin
   function spike(r, h, mat, o = 2.5) {
     const g = new T3.ConeGeometry(r, h, 7); g.rotateY(Math.PI / 4); g.translate(0, h / 2, 0);
     const m = new T3.Mesh(g, mat);
-    if (o > 0) { const ol = new T3.Mesh(g, inkMat); ol.scale.set(1 + o / r, 1 + o / h, 1 + o / r); ol.position.y = -o * .5; m.add(ol); }
+    if (o > 0) { const ol = new T3.Mesh(g, inkOf(mat)); ol.scale.set(1 + o / r, 1 + o / h, 1 + o / r); ol.position.y = -o * .5; m.add(ol); }
     return m;
   }
   const at = (obj, x, y, z) => { obj.position.set(x, y, z); return obj; };

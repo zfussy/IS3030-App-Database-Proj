@@ -291,3 +291,14 @@ swordplay, falls, stumbles, idles.
   kick whose contact frame lands on the impact; combos are real runs of punches retimed; hits add a recoil layer.
 - `rig3d.js applyMocap`: each bone aimed along its captured 3D direction, elbows/knees as true hinges, feet planted on the floor.
 - Still animated on twos, frozen in hit-stops; hands back to the knockback / victory beats at the K.O. `?mocap=0` = old keyframes.
+
+## Lessons from Lemo-Opuscar (v11.1)
+A reference video the user sent pointed to Lemo-Opuscar (github.com/lemomo-ai/lemo-opuscar), a library of film styles made in code
+by a coding agent. Its 80s cel-anime STYLE.md and its DIRECTOR.md / TECHNIQUE.md mostly confirm what the engine already does: characters
+on twos with camera and FX on ones, hitstop and impact frames, a hook in 3 s, every action with a sound, -14 LUFS, contact-sheet review.
+Three rules were missing and are now in:
+- **Coloured line art** (rig3d.js `inkOf`): each outline is a dark, slightly more saturated version of its own fill, "never pure black".
+- **Halation** (engine.html postFX): the widest bloom radius is tinted red-orange, so energy glows warm at its edges.
+- **One beat of true silence before the finisher** (lib/sfx.py): music, SFX and their reverb drop about 40 dB for 0.45 s, with the narrator
+  left in, then the hit lands. The KO time now goes through `fight_base()`, which counts the power-up interludes. The old formula
+  `fight[0] + 18*fs` landed mid-fight, so the music drop before the KO had been firing about 14 s early.
