@@ -43,11 +43,11 @@ const CANON = {
     moves: { big: { from: 'chest' }, ult: { from: 'palm' }, def: [{ style: 'parry' }, { style: 'parry' }] } },
   thor: { aura: true, notes: 'Lightning comes from Stormbreaker.', moves: { big: { from: 'weapon' }, ult: { from: 'weapon' } } },
   blackpanther: { aura: false, notes: 'Vibranium suit glows purple only when it releases stored kinetic energy.' },
-  magneto: { aura: false, notes: 'Magnetism is invisible; metal moves.', moves: { big: { clear: true } } },
+  magneto: { aura: false, notes: 'Magnetism is invisible; metal moves.', moves: { big: { clear: true }, ult: { clear: true } } },
   doom: { aura: true, notes: 'Mystic green energy; armour and tech.' },
   doommcu: { aura: true, notes: 'Mystic green energy from the gauntlets.', moves: { open: { from: 'palm' }, ult: { from: 'palm' } } },
   // --- Star Wars: the Force has no colour. Only sabers and Sith lightning glow. ---
-  luke: { ...JEDI, notes: 'Green lightsaber (Return of the Jedi). The Force is invisible.', moves: { open: { clear: true }, def: [{ style: 'parry' }, { style: 'parry' }] } },
+  luke: { ...JEDI, notes: 'Green lightsaber (The Mandalorian S2). The Force is invisible.', moves: { open: { clear: true }, def: [{ style: 'parry' }, { style: 'parry' }] } },
   yoda: { ...JEDI, notes: 'Green saber, acrobatic. Force is invisible.', moves: { open: { clear: true }, def: [{ clear: true }, { clear: true }] } },
   obiwan: { ...JEDI, notes: 'Blue saber, Soresu defence. Force is invisible.', moves: { open: { clear: true }, def: [{ style: 'parry' }, { style: 'parry' }] } },
   vader: { ...JEDI, notes: 'Red saber. Force crush/choke is invisible.', moves: { big: { clear: true }, def: [{ style: 'parry' }, { clear: true }] } },
@@ -67,7 +67,7 @@ const CANON = {
   madara: { aura: 'ult' },
   kakashi: { aura: false, oneEye: true, notes: 'Sharingan in the left eye only; Raikiri crackles in one hand.' },
   saitama: { aura: false, notes: 'No aura, no charge-up. Serious Punch is pure wind pressure.', moves: { ult: { clear: true } } },
-  allmight: { aura: 'ult', notes: 'Smashes are air pressure.', moves: { open: { clear: true } } },
+  allmight: { aura: false, notes: 'Smashes are air pressure.', moves: { open: { clear: true }, big: { clear: true }, ult: { clear: true } } },
   gojo: { aura: true }, sukuna: { aura: false, notes: 'Cleave and Dismantle are near-invisible slashes.' },
   tanjiro: { aura: false, notes: 'Breathing forms show as water / sun fire on the blade, not an aura.' },
   zoro: { aura: false, notes: 'Three swords, one held in the mouth.', moves: { def: [{}, { style: 'parry' }] } },
@@ -117,10 +117,10 @@ const LOOK = { jinwoo: { weapon: { type: 'dagger', color: '#8b5cff' }, weapon2: 
   zoro: { weapon: { type: 'katana', color: '#e6ecff', hilt: '#1b1030', tsuba: '#c9a441' },                          // Enma
     weapon2: { type: 'katana', color: '#e6ecff', hilt: '#7a1020', tsuba: '#8a8f99' }, mouthSword: { color: '#e6ecff' } },   // Sandai Kitetsu + Wado Ichimonji in the mouth
   deadpool: { weapon2: { type: 'katana', color: '#d9dde6' } },                                                      // twin katanas on his back
-  levi: { weapon: { type: 'odm', color: '#e6ecff' }, weapon2: { type: 'odm', color: '#e6ecff' } },                  // ODM gear blades, one per hand
-  ahsoka: { weapon: { type: 'saber', color: '#e6ecff', rev: true }, weapon2: { type: 'saber', color: '#e6ecff', short: true } },   // Shien: main saber in reverse grip, shoto forward
+  levi: { weapon: { type: 'odm', color: '#e6ecff', rev: true }, weapon2: { type: 'odm', color: '#e6ecff', rev: true } },                  // ODM gear blades, one per hand
+  ahsoka: { weapon: { type: 'saber', color: '#e6ecff', rev: true }, weapon2: { type: 'saber', color: '#e6ecff' } },   // Rebels/Ahsoka era: two equal white sabers, main one in reverse grip
   maul: { weapon: { type: 'saberstaff', color: '#ff1f2b' }, grip: 'staff' },                                       // double-bladed saberstaff
-  tanjiro: { weapon: { type: 'katana', color: '#151515', hilt: '#1d3a8a', tsuba: '#1a1a1a' }, grip: 'two' },        // black Nichirin blade, two-handed kenjutsu
+  tanjiro: { weapon: { type: 'katana', color: '#151515', hilt: '#1d3a8a', tsuba: '#c8501e' }, grip: 'two' },   // Rengoku's flame tsuba from the Swordsmith Village arc        // black Nichirin blade, two-handed kenjutsu
   vader: { grip: 'two' }, luke: { grip: 'two' }, mace: { grip: 'two' }, obiwan: { grip: 'two' } };                   // Form V / VII / Soresu: two hands on the hilt
 // what a thrown move actually looks like in flight (engine: drawThrown)
 const THROWN = { naruto: ['big', 'rasenshuriken'], batman: ['open', 'batarang'], thor: ['open', 'axe'], hulk: ['big', 'rock'], cap: ['open', 'shield'],

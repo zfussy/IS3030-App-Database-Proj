@@ -111,10 +111,19 @@
           g.fillStyle = st === 'ripple' ? '#d9c8ff' : '#fbfbff'; g.fillRect(...R(u - 6.5, -11, 13, 9.5));
           if (st === 'ripple') { g.strokeStyle = '#3b2160'; g.lineWidth = .9 * U; [1.4, 2.8, 4.2].forEach(r => { g.beginPath(); g.arc(X(u), Y(-6.5), r * U, 0, 7); g.stroke(); }); g.fillStyle = '#3b2160'; g.beginPath(); g.arc(X(u), Y(-6.5), .9 * U, 0, 7); g.fill(); }
           else {
-            const shu = st === 'sharingan' && !(L.oneEye && u < 0); g.fillStyle = shu ? '#d4101f' : (st === 'sharingan' ? '#3a2a22' : eyeCol); g.beginPath(); g.ellipse(X(u), Y(-6.5), 3.8 * U, 4.6 * U, 0, 0, 7); g.fill();
+            const pat = u > 0 ? L.eyeL : L.eyeR;   // u > 0 is the fighter's own left eye
+            const shu = (st === 'sharingan' && !(L.oneEye && u < 0)) || ['mangekyo-kakashi', 'mangekyo-itachi', 'mangekyo-sasuke', 'mangekyo-madara'].includes(pat); g.fillStyle = shu ? '#d4101f' : (st === 'sharingan' ? '#3a2a22' : eyeCol); g.beginPath(); g.ellipse(X(u), Y(-6.5), 3.8 * U, 4.6 * U, 0, 0, 7); g.fill();
             g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(...R(u - 3.8, -11, 7.6, 2.2));
             g.fillStyle = ink; g.beginPath(); g.ellipse(X(u), Y(-6.3), 1.6 * U, 2.2 * U, 0, 0, 7); g.fill();
-            if (shu) { g.strokeStyle = ink; g.lineWidth = .6 * U; g.beginPath(); g.arc(X(u), Y(-6.5), 2.9 * U, 0, 7); g.stroke(); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.2832 - 1.57; g.beginPath(); g.arc(X(u) + Math.cos(a) * 2.9 * U, Y(-6.5) + Math.sin(a) * 2.9 * U, .9 * U, 0, 7); g.fill(); } }
+            const mp = pat && pat.startsWith('mangekyo') ? pat.slice(9) : (st === 'sharingan' && L.mangekyo) || null;
+            if (shu && mp) { g.fillStyle = ink; const cx = X(u), cy = Y(-6.5);   // Mangekyō patterns
+              if (mp === 'kakashi') for (let i = 0; i < 3; i++) { const a = i / 3 * 6.2832; g.beginPath(); g.moveTo(cx, cy); g.quadraticCurveTo(cx + Math.cos(a) * 3.6 * U, cy + Math.sin(a) * 3.6 * U, cx + Math.cos(a + 1.3) * 3.5 * U, cy + Math.sin(a + 1.3) * 3.5 * U); g.quadraticCurveTo(cx + Math.cos(a + .9) * 1.6 * U, cy + Math.sin(a + .9) * 1.6 * U, cx, cy); g.fill(); }
+              else if (mp === 'itachi') for (let i = 0; i < 3; i++) { const a = i / 3 * 6.2832 - 1.57; g.beginPath(); g.moveTo(cx + Math.cos(a - .35) * 1.2 * U, cy + Math.sin(a - .35) * 1.2 * U); g.quadraticCurveTo(cx + Math.cos(a) * 4.2 * U, cy + Math.sin(a) * 4.2 * U, cx + Math.cos(a + .6) * 3.6 * U, cy + Math.sin(a + .6) * 3.6 * U); g.lineTo(cx + Math.cos(a + .35) * 1.2 * U, cy + Math.sin(a + .35) * 1.2 * U); g.fill(); }
+              else { g.lineWidth = .7 * U; g.strokeStyle = ink; g.beginPath(); g.arc(cx, cy, 2.6 * U, 0, 7); g.stroke(); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.2832 - 1.57; g.beginPath(); g.ellipse(cx + Math.cos(a) * 2.7 * U, cy + Math.sin(a) * 2.7 * U, 1.5 * U, .7 * U, a, 0, 7); g.fill(); } }
+              g.beginPath(); g.arc(cx, cy, 1 * U, 0, 7); g.fill(); }
+            else if (pat === 'rinnegan') { g.fillStyle = '#c9b8ef'; g.beginPath(); g.ellipse(X(u), Y(-6.5), 4.4 * U, 4.9 * U, 0, 0, 7); g.fill(); g.strokeStyle = '#3b2160'; g.lineWidth = .7 * U; [1.2, 2.4, 3.6].forEach(r => { g.beginPath(); g.arc(X(u), Y(-6.5), r * U, 0, 7); g.stroke(); }); g.fillStyle = ink; g.beginPath(); g.arc(X(u), Y(-6.5), .8 * U, 0, 7); g.fill();
+              for (let i = 0; i < 6; i++) { const a = i / 6 * 6.2832 - 1.57; g.beginPath(); g.arc(X(u) + Math.cos(a) * 3 * U, Y(-6.5) + Math.sin(a) * 3 * U, .55 * U, 0, 7); g.fill(); } }   // Sasuke's left eye: Rinnegan with six tomoe
+            else if (shu) { g.strokeStyle = ink; g.lineWidth = .6 * U; g.beginPath(); g.arc(X(u), Y(-6.5), 2.9 * U, 0, 7); g.stroke(); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.2832 - 1.57; g.beginPath(); g.arc(X(u) + Math.cos(a) * 2.9 * U, Y(-6.5) + Math.sin(a) * 2.9 * U, .9 * U, 0, 7); g.fill(); } }
             g.fillStyle = '#ffffff'; g.fillRect(...R(u - 3, -9.8, 2.2, 2.2)); g.fillRect(...R(u + 1.3, -4.6, 1.1, 1.1));
           }
           g.fillStyle = ink; g.fillRect(...R(u - 7.5, -12.6, 15, 2.6)); g.fillRect(...R(u + (u < 0 ? -8.5 : 6.5), -12.6, 2, 4)); // lash + outer flick
@@ -153,13 +162,14 @@
       if (L.head === 'hood') {
         if (L.hoodMask) { // Doom: riveted iron mask filling the hood
           const mg = g.createLinearGradient(X(-20), 0, X(20), 0); mg.addColorStop(0, shade(L.skin, -.35)); mg.addColorStop(.45, shade(L.skin, .25)); mg.addColorStop(1, shade(L.skin, -.25));
-          g.fillStyle = mg; g.fillRect(...R(-20, -16, 40, 44));
+          g.fillStyle = mg; g.fillRect(...R(-24, -20, 48, 52));
           g.fillStyle = 'rgba(0,0,0,.55)'; [-10, 10].forEach(u => g.fillRect(...R(u - 7, -8, 14, 6)));
           g.fillStyle = shade(L.skin, .4); g.fillRect(...R(-1.5, -4, 3, 14));
           g.fillStyle = ink; for (let i = -3; i <= 3; i++) g.fillRect(...R(i * 3.4 - .8, 16, 1.6, 8));
           g.fillStyle = shade(L.skin, .5); [[-17, -13], [17, -13], [-17, 4], [17, 4], [-17, 22], [17, 22]].forEach(([u, v]) => { g.beginPath(); g.arc(X(u), Y(v), 1.3 * U, 0, 7); g.fill(); });
           g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = .8 * U; g.strokeRect(...R(-20, -16, 40, 44)); g.beginPath(); g.moveTo(X(-20), Y(12)); g.lineTo(X(20), Y(12)); g.stroke();
-        } else { g.fillStyle = col(L.skin || '#ddd'); g.fillRect(...R(-14, 10, 28, 16)); }
+        } else { g.fillStyle = col(L.skin || '#ddd'); g.fillRect(...R(-18, -14, 36, 40)); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(...R(-18, -14, 36, 6));
+          if (L.wrinkles) { g.strokeStyle = 'rgba(70,40,40,.6)'; g.lineWidth = .8 * U; [[-14, 2, -6, 6], [14, 2, 6, 6], [-10, 12, -4, 20], [10, 12, 4, 20], [-12, -6, -4, -4], [12, -6, 4, -4]].forEach(([a, b, c, d]) => { g.beginPath(); g.moveTo(X(a), Y(b)); g.lineTo(X(c), Y(d)); g.stroke(); }); } }
       }
       if (L.maskOpenJaw) { g.fillStyle = col(L.maskOpenJaw); g.fillRect(...R(-16, 8, 32, 22)); }
       if (L.webLines) { g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 1.1 * U; for (let i = 0; i < 12; i++) { const a = i / 12 * 6.2832; g.beginPath(); g.moveTo(X(0), Y(2)); g.lineTo(X(Math.cos(a) * 46), Y(2 + Math.sin(a) * 46)); g.stroke(); } [8, 16, 25, 34].forEach(r => { g.beginPath(); for (let i = 0; i <= 12; i++) { const a = i / 12 * 6.2832, rr = r * (i % 1 ? 1 : .93); const px = X(Math.cos(a) * rr), py = Y(2 + Math.sin(a) * rr); i ? g.lineTo(px, py) : g.moveTo(px, py); } g.stroke(); }); }
@@ -188,7 +198,13 @@
       if (isFace && !L.blindfold && !L.maskEyes && st !== 'big') { // angled brows: inner ends low = determined
         g.fillStyle = col(browCol); [-11, 11].forEach(u => { g.save(); g.translate(X(u), Y(-16)); const br = L._brow === 'angry' ? .42 : L._brow === 'pain' ? -.32 : .2; g.translate(0, (L._brow === 'pain' ? -2.5 : L._brow === 'angry' ? 1.2 : 0) * U); g.rotate(u < 0 ? br : -br); g.fillRect(-7.5 * U, -1.7 * U, 15 * U, 3.4 * U); g.restore(); });
       }
-      if (L.scarEye) { g.strokeStyle = '#8a1f24'; g.lineWidth = 1.2 * U; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(X(7 + i * 3), Y(-20)); g.lineTo(X(9 + i * 3), Y(3)); g.stroke(); } }
+      if (L.closedEye) { const u = L.closedEye === 'left' ? 11 : -11; g.fillStyle = col(base); g.fillRect(...R(u - 8, -14, 16, 14)); g.strokeStyle = ink; g.lineWidth = 1.6 * U; g.beginPath(); g.moveTo(X(u - 6), Y(-6)); g.lineTo(X(u + 6), Y(-6)); g.stroke(); }   // Zoro: left eye shut since the timeskip
+      if (L.scarEye === 1) { g.strokeStyle = '#8a1f24'; g.lineWidth = 1.4 * U; g.beginPath(); g.moveTo(X(11), Y(-21)); g.lineTo(X(12), Y(4)); g.stroke(); }   // one vertical scar through the left eye (Kakashi, Zoro)
+      if (L.tearLines) { g.strokeStyle = 'rgba(60,30,40,.75)'; g.lineWidth = 1 * U; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(X(s * 6), Y(-2)); g.lineTo(X(s * 8), Y(7)); g.stroke(); }); }   // Itachi's tear-trough lines
+      if (L.thirdEye) { g.fillStyle = '#d4101f'; g.beginPath(); g.ellipse(X(0), Y(-20), 3.6 * U, 2.6 * U, 0, 0, 7); g.fill(); g.strokeStyle = ink; g.lineWidth = .4 * U; [1, 1.8, 2.6].forEach(r => { g.beginPath(); g.arc(X(0), Y(-20), r * U, 0, 7); g.stroke(); }); g.fillStyle = ink; g.beginPath(); g.arc(X(0), Y(-20), .6 * U, 0, 7); g.fill(); }   // Rinne Sharingan
+      if (L.eyePatch2) { g.fillStyle = col(L.eyePatch2); g.fillRect(...R(-24, -14, 22, 16)); }
+      if (L.facePaint) { g.fillStyle = col(L.facePaint); g.beginPath(); g.moveTo(X(-6), Y(-24)); g.lineTo(X(6), Y(-24)); g.lineTo(X(0), Y(-14)); g.fill(); [-1, 1].forEach(s => { g.beginPath(); g.moveTo(X(s * 14), Y(-2)); g.lineTo(X(s * 22), Y(0)); g.lineTo(X(s * 16), Y(6)); g.fill(); }); }   // Ahsoka's white face markings
+      if (L.scarEye && L.scarEye !== 1) { g.strokeStyle = '#8a1f24'; g.lineWidth = 1.2 * U; for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(X(7 + i * 3), Y(-20)); g.lineTo(X(9 + i * 3), Y(3)); g.stroke(); } }
       if (L.scarUnder) { g.strokeStyle = '#6b2a20'; g.lineWidth = .9 * U; g.beginPath(); g.moveTo(X(6), Y(2.5)); g.lineTo(X(16), Y(2.5)); g.stroke(); for (let i = 0; i < 3; i++) { g.beginPath(); g.moveTo(X(8 + i * 3), Y(1)); g.lineTo(X(8 + i * 3), Y(4)); g.stroke(); } }
       if (L.blindfold) { g.fillStyle = col(L.blindfold); g.fillRect(0, Y(-14), S, 16 * U); }
       if (L.fangs) { // Venom: huge toothy maw and tongue
@@ -298,7 +314,7 @@
     }
     if (L.cape) {
       const cm = toon(L.cape); const cape = new T3.Group(); cape.position.set(-td / 2 - 4, -4, 0); torso.add(cape); R.cape = [];
-      let p = cape; for (let i = 0; i < 5; i++) { const seg = new T3.Group(); seg.position.y = i ? -32 : 0; p.add(seg); seg.add(at(box(4, 32, tw * 1.12, cm, 2.2), 0, -16, 0)); R.cape.push(seg); p = seg; }
+      let p = cape; for (let i = 0; i < (L.capeLen || 5); i++) { const seg = new T3.Group(); seg.position.y = i ? -32 : 0; p.add(seg); seg.add(at(box(4, 32, tw * 1.12, cm, 2.2), 0, -16, 0)); R.cape.push(seg); p = seg; }
     }
     // head
     const head = new T3.Group(); head.position.y = 36; head.scale.setScalar(.8); torso.add(head); R.head = head;
@@ -325,7 +341,27 @@
       curvedBlade(ms, 136, 10, 4, toon(col(L.mouthSword.color || '#e6ecff')), -5, .03); }
     if (L.gauntlet) ['#ffd23f', '#ff3b3b', '#2f6bff', '#a855f7', '#2cff6a', '#ff8a1f'].forEach((c, i) => R.arms[1].end.add(at(box(5, 6, 5, flat(c), 1.2), 14 * bulk, -2 - (i % 3) * 7, -8 + Math.floor(i / 3) * 14)));
     if (L.hand && L.arm && L.hand !== L.arm && L.hand !== L.skin) R.arms.forEach(a => a.p2.add(at(box(aw * 1.12, 10, aw * 1.12, toon(L.hand), 2, .45), 0, -52, 0))); // glove cuffs
-    if (L.foot && L.leg && L.foot !== L.leg) R.legs.forEach(l => l.p2.add(at(box(lw * 1.1, 10, lw * 1.1, toon(L.foot), 2, .45), 0, -68, 0)));   // boot tops
+    if (L.foot && L.leg && L.foot !== L.leg && !L.shorts) R.legs.forEach(l => l.p2.add(at(box(lw * 1.1, 10, lw * 1.1, toon(L.foot), 2, .45), 0, -68, 0)));   // boot tops
+    // ---- canon details (character audit) ----
+    if (L.shorts) R.legs.forEach(l => { const sk = toon(L.skin || '#f2c39b'), lm = l.s2.material; l.p2.children.forEach(o => { if (o.isMesh && o.material === lm) o.material = sk; });
+      l.p2.add(at(box(lw * 1.14, 12, lw * 1.14, toon(L.shorts), 2, .45), 0, 2, 0)); });                          // knee-length shorts: bare shins + rolled cuff (Luffy, Hulk)
+    if (L.noArm) { const a = R.arms[L.noArm === 'right' ? 0 : 1]; a.p2.visible = false; a.s1.scale.y = .42; a.s1.position.y = -14; R.noArm = L.noArm; }   // Shanks: left arm lost to the Sea King
+    if (L.gauntlet) { const a = R.arms[1], gm = toon('#e0b33a'); a.end.add(at(box(23 * bulk * 1.02, 23 * bulk * 1.15, 23 * bulk * .95, gm, 3, .44), 0, -6, 0)); a.p2.add(at(box(aw * 1.2, 26, aw * 1.2, gm, 2.4, .45), 0, -46, 0)); }   // the Infinity Gauntlet: left hand only
+    if (L.glove) { const a = R.arms[0], gm = toon(L.glove); a.end.add(at(box(23 * bulk * 1.02, 23 * bulk * 1.12, 23 * bulk * .92, gm, 3, .44), 0, -6, 0)); a.p2.add(at(box(aw * 1.1, 9, aw * 1.1, gm, 2, .45), 0, -54, 0)); }   // Luke: one black glove over the prosthetic right hand
+    if (L.vambrace) R.arms.forEach(a => a.p2.add(at(box(aw * 1.22, 34, aw * 1.22, toon(L.vambrace), 2.4, .45), 0, -36, 0)));
+    if (L.gauntletPlate) R.arms.forEach(a => { a.p2.add(at(box(aw * 1.3, 40, aw * 1.3, toon(L.gauntletPlate), 2.4, .45), 0, -36, 0)); a.end.add(at(box(10, 8, 23 * bulk, toon(shade(L.gauntletPlate, .25)), 1.6), 10, -10, 0)); });
+    if (L.trunks) { const tm = toon(L.trunks); torso.add(at(box(td * .98, 26, tw * .86, tm, 3, .46), 0, -th + 2, 0)); R.legs.forEach(l => l.p1.add(at(box(lw * 1.1, 16, lw * 1.1, tm, 2, .45), 0, -6, 0))); }
+    if (L.skirt) torso.add(at(box(td + 16, 34, tw + 20, toon(L.skirt), 3, .4, .12), 0, -th - 10, 0));
+    if (L.tunic) torso.add(at(box(td + 10, 46, tw + 12, toon(L.tunic), 3, .4, .08), 0, -th - 16, 0));
+    if (L.stripes) [0, 1, 2, 3].forEach(i => torso.add(at(box(3, 6, tw * .8, toon(i % 2 ? '#f4f4f8' : L.stripes), 0), td / 2 + 1.5, -th + 34 - i * 6, 0)));
+    if (L.spikes) { const sm = toon(L.spikes), sp = (par, x, y, z, rx, rz, h) => { const k = spike(9, h, sm); k.position.set(x, y, z); k.rotation.set(rx, 0, rz); par.add(k); };
+      [-1, 1].forEach(sz => { for (let i = 0; i < 3; i++) sp(torso, -6 + i * 8, 2, sz * (tw / 2 + aw * .5), sz * (.5 + i * .25), -.2, 30 - i * 4); sp(torso, -td / 2, -20 - sz * 0, sz * 12, 0, 1.6, 26); });
+      R.arms.forEach(a => { sp(a.p2, -aw / 2, -26, 0, 0, 1.9, 24); sp(a.p2, -aw / 2, -44, 0, 0, 1.9, 20); sp(a.end, 10, -2, 0, 0, -.9, 14); });
+      R.legs.forEach(l => sp(l.p2, lw / 2, 0, 0, 0, -1.4, 20)); for (let i = 0; i < 4; i++) sp(torso, -td / 2 - 2, -14 - i * 22, 0, 0, 1.7, 22); }   // Doomsday's bone spurs
+    if (L.board) { const bm = toon(L.board); const b = at(box(170, 6, 52, bm, 3, .5, .3), 14, -12, 0); body.add(b); R.board = b; }   // Silver Surfer's board under the feet
+    if (L.tail) { const tm = toon(L.tail); const t0 = new T3.Group(); t0.position.set(-td / 2, R.hip + 6, 0); body.add(t0); R.tail = []; let pt = t0;
+      for (let i = 0; i < 5; i++) { const sg = new T3.Group(); sg.position.y = i ? -34 : 0; sg.rotation.z = i ? -.18 : 1.1; pt.add(sg); sg.add(at(box(22 - i * 3, 36, 22 - i * 3, tm, 2.6, .5), 0, -17, 0)); const k = spike(6, 14, toon(L.tailSpike || '#f2efe8')); k.position.set(-10 + i, -14, 0); k.rotation.z = 1.6; sg.add(k); R.tail.push(sg); pt = sg; } }
+    if (L.sheathBack) [-1, 1].forEach(sz => { const g2 = new T3.Group(); g2.position.set(-td / 2 - 4, -36, 0); g2.rotation.x = sz * .75; torso.add(g2); g2.add(at(box(6, 120, 9, toon('#16161d'), 1.6), 0, 10, 0)); g2.add(at(box(7, 24, 7, toon('#c8102e'), 1.6), 0, 80, 0)); });
     // markers
     R.mk = {}; const mk = (name, parent, x, y, z) => { const o = new T3.Object3D(); o.position.set(x, y, z); parent.add(o); R.mk[name] = o; };
     mk('hand', R.arms[0].end, 0, -4, 0); mk('hand2', R.arms[1].end, 0, -4, 0); mk('chest', torso, td / 2, -30, 0); mk('head', head, 0, 0, 0); mk('center', body, 0, 100, 0);
@@ -348,23 +384,29 @@
     const hairStyle = (L.hair && L.hair.style) || 'bald';
     const topY = hy / 2;
     if (L.head === 'face' || L.head === 'alien') {
-      if (['short', 'long', 'slick', 'antenna', 'spiky', 'spiky-up', 'flame', 'tilted'].includes(hairStyle)) { // cap + back block
+      if (['short', 'long', 'slick', 'antenna', 'spiky', 'spiky-up', 'flame', 'tilted', 'twintails', 'pigtails', 'curl', 'undercut'].includes(hairStyle)) { // cap + back block
         head.add(at(box(hx + 10, 34, hz + 10, hc, 3.2, .5), -3, topY - 5, 0));
         head.add(at(box(18, hy * .78, hz + 6, hc, 3.2, .5, 0, .1), -hx / 2 + 1, topY - hy * .34, 0));
-        if (hairStyle !== 'slick') head.add(at(box(10, 12, hz + 6, hc), hx / 2 - 2, topY - 6, 0)); // fringe
+        if (hairStyle !== 'slick' && hairStyle !== 'curl' && hairStyle !== 'undercut') head.add(at(box(10, 12, hz + 6, hc), hx / 2 - 2, topY - 6, 0)); // fringe
+        if (hairStyle === 'undercut') [-1, 1].forEach(sz => head.add(at(box(12, 16, hz * .46, hc, 2), hx / 2 - 1, topY - 9, sz * hz * .25)));   // Levi: centre-parted fringe over a shaved undercut
       }
       if (hairStyle === 'long') { const g = new T3.Group(); g.position.set(-hx / 2 - 4, topY - 6, 0); head.add(g); g.add(at(box(14, 96, hz + 4, hc), 0, -48, 0)); R.longHair = g; }
       if (hairStyle === 'slick') head.add(at(box(8, 8, hz * .6, hc), hx / 2 - 4, topY + 6, 6));
+      if (hairStyle === 'curl') { head.add(at(box(8, 8, hz * .6, hc), hx / 2 - 4, topY + 6, 0)); const c = spike(6, 18, hc); c.position.set(hx / 2 + 3, topY - 4, 4); c.rotation.z = -2.6; head.add(c); }   // Superman's spit curl
+      if (hairStyle === 'twintails' || hairStyle === 'pigtails') { R.twin = []; [-1, 1].forEach(sz => { const g2 = new T3.Group(); g2.position.set(-hx / 2 + 2, topY - (hairStyle === 'pigtails' ? 4 : 12), sz * (hz / 2 + 2)); head.add(g2); R.twin.push(g2);
+        const len = hairStyle === 'pigtails' ? 70 : 104; g2.add(at(box(14, len, 14, hc, 3, .5), -4, -len / 2, sz * 4)); g2.add(at(box(9, 6, 16, toon(hairStyle === 'pigtails' ? '#111116' : '#e6ecff'), 1.5), 0, 0, 0));
+        if (L.hair.tips) g2.add(at(box(15, 22, 15, toon(L.hair.tips[sz < 0 ? 0 : 1]), 3, .5), -4, -len + 10, sz * 4)); }); }   // Frieren's twin tails / Harley's dyed pigtails
       if (hairStyle === 'spiky') for (let i = 0; i < 9; i++) { const a = -1.25 + i * .31, s = spike(18, 52, hc); s.position.set(-4 + Math.sin(a * .6) * 6, topY + 4, Math.sin(a) * 30); s.rotation.set(Math.sin(a) * .9, 0, -.35 + Math.cos(a) * .1); head.add(s); }
       if (hairStyle === 'spiky-up') for (let i = 0; i < 6; i++) { const z = -26 + i * 10.4, s = spike(16, 62 - Math.abs(i - 2.5) * 7, hc); s.position.set(0, topY + 6, z); s.rotation.x = (i - 2.5) * .08; head.add(s); }
       if (hairStyle === 'flame') for (let i = 0; i < 7; i++) { const z = -30 + i * 10, s = spike(18, 96 - Math.abs(i - 3) * 14, hc); s.position.set(-6, topY + 4, z); s.rotation.set((i - 3) * .07, 0, .22); head.add(s); }
       if (hairStyle === 'tilted') for (let i = 0; i < 5; i++) { const s = spike(18, 62, hc); s.position.set(-4, topY + 4, -22 + i * 11); s.rotation.z = 1.0 + i * .05; head.add(s); }
       if (hairStyle === 'antenna') [-10, 12].forEach((z, i) => { const s = spike(5, 70, hc); s.position.set(2, topY + 8, z); s.rotation.x = (i ? -1 : 1) * .25; head.add(s); });
       if (L.ears === 'long') [-1, 1].forEach(sz => { const s = spike(9, 50, toon(L.skin)); s.position.set(-4, 2, sz * hz / 2); s.rotation.x = sz * 1.35; head.add(s); });
+      if (L.smallHorns) [-1, 1].forEach(sz => { const k = spike(7, 26, toon(L.smallHorns)); k.position.set(4, topY + 2, sz * 14); k.rotation.set(sz * .25, 0, -.3); head.add(k); });
       if (L.beard) head.add(at(box(12, 22, hz * .9, toon(L.beard)), hx / 2 + 2, -hy / 2 + 6, 0));
       if (L.headband) { head.add(at(box(hx + 6, 10, hz + 6, toon(L.headband), 2), 0, 20, 0)); head.add(at(box(4, 14, 26, toon("#c7ccd6"), 2), hx / 2 + 4, 20, 0)); }   // forehead, above the brows (was over the eyes)
       if (L.tiara) { head.add(at(box(6, 8, hz * .9, toon(L.tiara), 2), hx / 2 + 2, 14, 0)); head.add(at(spike(5, 14, toon(L.tiara), 1.5), hx / 2 + 3, 18, 0)); }
-      if (L.blindfold) head.add(at(box(hx + 6, 16, hz + 6, toon(L.blindfold), 2), 0, 6, 0));
+      if (L.blindfold) { R.blindMesh = at(box(hx + 6, 16, hz + 6, toon(L.blindfold), 2), 0, 6, 0); head.add(R.blindMesh); }
       if (L.hat === 'straw') { head.add(at(box(128, 5, 128, toon('#f1cf6b'), 2.5), 0, topY + 4, 0)); head.add(at(box(64, 26, 64, toon('#f1cf6b'), 2.5), 0, topY + 18, 0)); head.add(at(box(66, 8, 66, toon('#c8102e'), 2), 0, topY + 10, 0)); }
     }
     if (L.head === 'cowl' || L.head === 'mask') {
@@ -374,16 +416,19 @@
       if (L.ears === 'fins') [-1, 1].forEach(sz => { const s = spike(8, 50, hm); s.position.set(-8, 8, sz * hz / 2); s.rotation.x = sz * 1.0; s.rotation.z = .5; head.add(s); });
       if (L.horns) [-1, 1].forEach(sz => { const s = spike(6, 30, toon(L.horns)); s.position.set(-6, 12, sz * hz / 2); s.rotation.x = sz * 1.1; s.rotation.z = .6; head.add(s); });
     }
-    if (L.head === 'hood') { const hm = toon(L.headColor); head.add(at(box(72, 80, 80, hm, 3.2, .5, 0, .06), -14, 4, 0)); head.add(at(box(20, 14, 58, hm, 2.6, .5), hx / 2 - 8, topY + 4, 0)); }   // one soft hood shell framing the face
-    if (L.head === 'dome') { const hm = toon(L.headColor); head.add(at(box(hx + 14, 16, hz + 20, hm), -4, -hy / 2 + 2, 0)); head.add(at(box(hx + 4, 12, hz + 4, hm), -2, topY - 2, 0)); }
+    if (L.head === 'hood') { const hm = toon(L.headColor); head.add(at(box(72, 80, 80, hm, 3.2, .5, 0, .06), -14, 4, 0));
+      if (L.hoodMask) {
+        [-1, 1].forEach(sz => head.add(at(box(10, 62, 10, hm, 2.4, .5), hx / 2 - 6, 0, sz * (hz * .37 + 6)))); head.add(at(box(14, 12, hz * .9, hm, 2.4, .5), hx / 2 - 6, topY - 2, 0)); }   // Doom: the hood frames a steel mask that stands proud of it
+      else head.add(at(box(20, 14, 58, hm, 2.6, .5), hx / 2 - 8, topY + 4, 0)); }   // one soft hood shell framing the face
+    if (L.head === 'dome') { const hm = toon(L.headColor); head.add(at(box(hx * .7, 22, hz + 22, hm, 2.6, .5), -hx * .2, -hy / 2 + 4, 0)); }   // Vader: helmet flares out at the back and sides, no brim
     if (L.head === 'helmet') head.add(at(box(14, hy * .8, hz + 2, toon(L.headColor)), -hx / 2 + 4, -2, 0));
     if (L.head === 'chainsaw') { const bar = box(16, 110, 12, toon('#c7ccd6')); bar.position.set(8, topY + 52, 0); head.add(bar); for (let i = 0; i < 9; i++) [-1, 1].forEach(s => { const tooth = spike(4, 9, flat('#07060f'), 0); tooth.position.set(8 + s * 9, topY + 6 + i * 11, 0); tooth.rotation.z = -s * Math.PI / 2; head.add(tooth); }); }
     if (L.faceHorns) {
       const fm = toon(L.faceHorns);
       if (L.montrals) { [-1, 1].forEach(sz => { const s = spike(12, 76, fm); s.position.set(-2, topY - 4, sz * 18); s.rotation.x = -sz * .12; head.add(s); }); head.add(at(box(12, 80, 18, fm), -hx / 2 - 6, -20, 10)); }
       else if (L.hair && L.hair.style === 'long') [-1, 1].forEach(sz => { // big curved horns built from 3 blocks each
-        const g = new T3.Group(); g.position.set(0, topY - 2, sz * 18); head.add(g); let p = g;
-        [[16, 30, .5], [13, 30, -.35], [10, 28, -.5]].forEach(([w, h, r], i) => { const s = new T3.Group(); s.position.y = i ? h : 0; s.rotation.x = -sz * r; p.add(s); s.add(at(box(w, h + 4, w, fm, 2.2), 0, h / 2, 0)); p = s; });
+        const g = new T3.Group(); g.position.set(-4, topY - 6, sz * 26); g.rotation.z = .35; head.add(g); let p = g;
+        [[16, 30, .55], [13, 30, .25], [10, 28, -.3]].forEach(([w, h, r], i) => { const s = new T3.Group(); s.position.y = i ? h : 0; s.rotation.x = sz * r; p.add(s); s.add(at(box(w, h + 4, w, fm, 2.2), 0, h / 2, 0)); p = s; });   // out from the sides, then up and back
       });
       else for (let i = 0; i < 6; i++) { const a = -2.5 + i * .4, s = spike(5, 16, fm, 1.6); s.position.set(Math.cos(a) * 20, topY - 2, Math.sin(a) * 22); head.add(s); }
     }
@@ -513,6 +558,7 @@
       const fc = opt.face, key = fc ? JSON.stringify(fc) : '';
       if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark, _markK: fc.markK, _pain: fc.pain, _brow: fc.brow, _mouth: fc.mouth }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }
         if (R.faceMat.map !== v.map) { R.faceMat.map = v.map; R.faceMat.emissiveMap = v.emissiveMap; R.faceMat.needsUpdate = true; } }
+      if (R.blindMesh) R.blindMesh.visible = !(fc && fc.noBlind);   // Gojo pulls the blindfold off: the band goes, not just its texture
       if (R.hairMat) { const k = opt.hairTint ? opt.hairTint[1] : 0; R.hairMat.color.copy(R.hairBase); if (k > 0) R.hairMat.color.lerp(new T3.Color(opt.hairTint[0]), k);
         if (R.hairMat.emissive) R.hairMat.emissive.set(k > 0 ? opt.hairTint[0] : '#000000').multiplyScalar(.45 * k); }
       const pf = opt.puff || 0; R.torso.scale.set(1 + .55 * pf, 1 + .12 * pf, 1 + .7 * pf); R.arms.forEach(a => { a.p1.scale.set(1 + .9 * pf, 1 - .05 * pf, 1 + .9 * pf); });   // Gear Fourth "Boundman": inflated chest and arms
@@ -597,7 +643,7 @@
       applyMocap(R, opt.mocap);
       if (keep) objs.forEach((o, i) => { o.quaternion.slerpQuaternions(keep[i][0], o.quaternion.clone(), w); o.position.lerpVectors(keep[i][1], o.position.clone(), w); });
     }
-    if (R.cape) R.cape.forEach((sgm, i) => { sgm.rotation.z = (i ? 0 : -.18 + pose.lean * .5 - Math.abs(vx) * .00025) - (.05 + Math.sin(t * 6 - i * .9) * .09) * (i ? 1 : .5); sgm.rotation.x = Math.sin(t * 4.3 - i) * .03 * i; });
+    if (R.cape) { const ck = 5 / R.cape.length; R.cape.forEach((sgm, i) => { sgm.rotation.z = (i ? 0 : -.18 + pose.lean * .5 - Math.abs(vx) * .00025) - (.05 + Math.sin(t * 6 - i * .9) * .09) * (i ? ck : .5); sgm.rotation.x = Math.sin(t * 4.3 - i) * .03 * i * ck; }); }
     if (R.tails) R.tails.forEach((sgm, i) => { sgm.rotation.z = i ? -(.04 + Math.sin(t * 6.5 - i) * .08) : -.12; });
     if (R.longHair) R.longHair.rotation.z = -.08 + Math.sin(t * 2.6) * .07;
   }

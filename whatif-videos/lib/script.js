@@ -297,7 +297,7 @@ function cues(spec) {
 // and only tags the universes actually in the fight.
 const CAPTION_NAME = { naruto: 'Six Paths Naruto', ironman: 'Iron Man', vader: 'Darth Vader', goku: 'Ultra Instinct Goku', superman: 'Superman',
   spiderman: 'Spider-Man', batman: 'Batman', gojo: 'Gojo', zoro: 'King of Hell Zoro', doom: 'Doctor Doom', jinwoo: 'Shadow Monarch Jin-Woo',
-  sukuna: '20-finger Sukuna', magneto: 'Magneto', hulk: 'Savage Hulk', flash: 'The Flash', thanos: 'Infinity Gauntlet Thanos', joker: 'The Joker',
+  sukuna: '15-finger Sukuna', magneto: 'Magneto', hulk: 'Savage Hulk', flash: 'The Flash', thanos: 'Infinity Gauntlet Thanos', joker: 'The Joker',
   cap: 'Captain America', supergirl: 'Supergirl', garou: 'Cosmic Garou', madara: 'Ten-Tails Madara', venom: 'Venom', mace: 'Mace Windu', loki: 'Loki',
   maul: 'Darth Maul', itachi: 'Itachi', thor: 'Stormbreaker Thor', levi: 'Levi', yoda: 'Yoda', grogu: 'Grogu', denji: 'Chainsaw Man Denji',
   ichigo: 'Bankai Ichigo', luffy: 'Gear 5 Luffy', saitama: 'Saitama', doommcu: 'Doctor Doom', shanks: 'Shanks', kaido: 'Kaido' };
