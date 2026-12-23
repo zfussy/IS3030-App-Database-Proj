@@ -18,6 +18,8 @@ Fight section holds (8%→7% from 20–44s); viewers leave after the K.O. → ve
 - 2026-12-18 · v4: cold open (fight teaser, no winner shown), shorter verdict, spoiler-free captions.
 - 2026-12-19 · captions: 5 rotating tease lines (no engine change, not enough data).
 - 2026-12-21 · v6/v7 (user request): 3D blocky models, cinematic story intro, narrator only, impact frames; then real combat, a 3D battlefield and canon details (data/canon.js). The queue is re-rendered in this style.
+- 2026-12-22 · v9–v10 (user requests): living faces, voice-first mix at -14 LUFS, word-synced captions, anime look (on twos, cel shading), hand-written stories (data/stories.js).
+- 2026-12-23 · v11 (user request): real motion capture drives the fighters (CMU database). Data: Doom vs Madara hit 844 views / 95 likes, so the Doom series goes next, starting with Doom vs Jin-Woo.
 
 ## 2026-12-19 (daily run)
 
@@ -69,3 +71,21 @@ v4 vs v1: the cold open holds more viewers in the first seconds (76% vs 67% at 1
 It then drops harder at 4–5s (23% vs 32%). In v4 that's where the cold open ended and the slow power-scaling intro began, which v9 has since removed (it now cuts straight to the character select and then the fight).
 Decision: one video, about 100 views, isn't enough to change anything, so no engine change today. v9 already fixes the 5s drop. Check the next v9 videos for whether retention holds past 5s.
 Delivered: 001-ironman-vs-naruto (v9 flagship), 034-goku-vs-luffy (v9), 023-doommcu-vs-luffy (v9). The user asked for one polished video at a time and 2–3 a day.
+
+## 2026-12-23 (daily run)
+
+Account: 0 followers reported (Windsor's follower series stops at 12-22) · 3 public videos.
+**Doom vs Madara took off: 98 → 844 views and 95 likes (11% like rate) in a day.** The two v1 videos stayed flat.
+
+| Video | Views | Δ vs 12-22 | Likes | Comments | Shares | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man (v1) | 104 | +1 | 2 | 0 | 0 | 8.8s | 1.7% | 68% | 46% | 32% | 17% | 11% | 8% | 4% |
+| Zoro vs Itachi (v1) | 96 | +0 | 1 | 1 | 0 | 9.2s | 2.8% | 68% | 47% | 33% | 20% | 12% | 9% | 6% |
+| Doom vs Madara (v4, cold open) | 844 | +746 | 95 | 1 | 0 | 11.2s | 2.0% | 75% | 51% | 35% | 22% | 12% | 9% | 6% |
+
+Read: with 8x the audience, Doom vs Madara's curve still beats both v1 videos at every point to 10s (75/51/35/22 vs 68/46/32/17–20)
+and holds the best average watch (11.2s). The like rate (11%) is far above the others (1–2%). The difference that stands out is the
+topic: Avengers: Doomsday's Doctor Doom, while the film is out and trending, against an anime top-tier.
+Decision (one change): make the Doom series the next videos. Today's video is Doom vs Sung Jin-Woo (a close 6/10 fight, Solo Leveling
+also trending), re-made on the current engine (real motion capture, hand-written story) rather than sending the older Doom renders.
+Retention still halves by 3s on every video, so the first 3 seconds stay the main thing to improve once v9+ videos have data.

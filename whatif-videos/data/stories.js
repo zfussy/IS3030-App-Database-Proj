@@ -64,4 +64,18 @@ module.exports = {
     win: 'Zoro wins.',
     epilogue: 'Kuina would be proud.',
   },
+  // Two kings who made themselves. Jin-Woo rose with an army of the dead; Doom stands alone, and that's the point.
+  'doommcu-vs-jinwoo': {
+    a: 'Doom. He rules a nation and bows to *no* *one.*',
+    b: 'Jin-Woo. Once the weakest. Now king of the *dead.*',
+    vs: 'Two kings. Only one has an army.',
+    pu: ['The fallen stand back up. *Shadow* *Extraction.*', 'Armor hums. Runes burn. *Sorcery* *and* *science.*',
+      'Every shadow kneels. *The* *Shadow* *Monarch.*', 'Doom steals a god\'s power. *God* *Emperor.*'],
+    fight: ['His army charges. *Arise:* *Shadow* *Soldiers!*', 'They hit a *wall* of magic.', 'Doom walks into the *army.*',
+      '*Kamish\'s* *Wrath!* The armor *cracks.*', 'An invisible hand. *Ruler\'s* *Authority!*', 'Doom pushes back with sorcery. The sky *splits.*',
+      'The army fades. Jin-Woo is alone *now.*', 'One last *dagger.*', null,
+      'The shadows go quiet. *Jin-Woo* *is* *down.*', 'Doom stands alone. As he *prefers.*'],
+    win: 'Doom wins.',
+    epilogue: 'Doom never needed an army.',
+  },
 };
