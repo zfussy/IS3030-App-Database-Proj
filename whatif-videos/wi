@@ -1,0 +1,3 @@
+#!/bin/bash
+# whatif.js with the project's own Python (made by setup-mac.sh):  ./wi doommcu flash
+cd "$(dirname "$0")" && PATH="$PWD/.venv/bin:$PATH" exec node whatif.js "$@"

@@ -3,3 +3,5 @@ out/
 specs/
 __pycache__/
 tools/physics/node_modules/
+node_modules/
+.venv/

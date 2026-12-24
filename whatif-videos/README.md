@@ -22,6 +22,12 @@ Requirements: Node + Playwright/Chromium, ffmpeg, Python 3 with numpy, `pip inst
 and the Kokoro model files in `models/` (kokoro-v1.0.onnx + voices-v1.0.bin from the kokoro-onnx GitHub releases).
 About 1.5 min per video on a 4-core CPU.
 
+**On a Mac**, one line in Terminal installs everything into `~/WhatIfs` (`setup-mac.sh`; run it again to update):
+
+```
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/zfussy/is3030-app-database-proj/claude/fervent-mccarthy-5ec7dt/whatif-videos/setup-mac.sh)"
+```
+
 ## Speed
 * Frames render in **4 parallel browser workers** (one per CPU core), 6 frames per round-trip; each worker encodes
   its own segment, and the segments are joined without re-encoding. Measured: ~62 s of rendering for a 60 s video,
