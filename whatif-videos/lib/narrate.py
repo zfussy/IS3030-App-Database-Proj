@@ -15,9 +15,30 @@ SR = 44100
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CACHE = os.path.join(ROOT, 'models', 'tts-cache')
 VOICE_MIX = [('am_michael', .6), ('am_fenrir', .4)]   # hype-narrator blend
-SPEED = 1.18
+SPEED = 1.0
+MAX_WPM = 215   # a line that comes out faster than this is voiced again, slower
 BASE_LEN = 52.0
 PAD = 0.18   # breathing room after each line
+# How a line is performed. Kokoro cannot read emotion tags, so each tag becomes speed (1.0 = the voice's natural pace),
+# gain_db (applied in sfx.py, after the voice compressor) and pause_after (seconds of quiet before the next line).
+# A narration entry can override any of them with its own "speed", "gain_db" or "pause_after".
+DELIVERY = {
+    '':           dict(speed=SPEED, gain_db=0.0,  pause_after=PAD),
+    '[excited]':  dict(speed=1.08,  gain_db=1.0,  pause_after=.15),
+    '[serious]':  dict(speed=.96,   gain_db=-1.0, pause_after=.25),
+    '[whispers]': dict(speed=.90,   gain_db=-5.0, pause_after=.40),
+    '[sad]':      dict(speed=.86,   gain_db=-4.0, pause_after=.50),
+    '[shouting]': dict(speed=1.04,  gain_db=2.0,  pause_after=.25),
+}
+
+
+def delivery(l):
+    d = dict(DELIVERY.get(l.get('tag') or '', DELIVERY['']))
+    d.update({k: float(l[k]) for k in d if l.get(k) is not None})
+    return d
+
+
+def wpm(text, a): return len(text.split()) / max(len(a) / SR, .01) * 60
 
 
 def to_sr(a, sr):
@@ -43,18 +64,21 @@ def kokoro_lines(lines):
         mix = l.get('voice') or VOICE_MIX
         if isinstance(mix, str): mix = [(mix, 1.0)]
         mix = [tuple(m) for m in mix]
-        speed = l.get('speed') or SPEED
-        if 'voice' in l: speed = speed * 1.06   # dialogue: a touch quicker so exchanges stay snappy
-        key = hashlib.sha1(f'{VOICE_MIX if mix == VOICE_MIX else mix}{speed}{t}'.encode()).hexdigest()[:16]
-        f = os.path.join(CACHE, key + '.npy')
-        if os.path.exists(f):
-            out.append(np.load(f)); continue
-        if k is None:
-            k = Kokoro(os.path.join(ROOT, 'models/kokoro-v1.0.onnx'), os.path.join(ROOT, 'models/voices-v1.0.bin'))
-        style = sum(k.get_voice_style(v) * w for v, w in mix)
-        a, sr = k.create(t, voice=style, speed=speed, lang='en-us')
-        a = trim(to_sr(a, sr))
-        np.save(f, a); out.append(a)
+        speed = delivery(l)['speed']
+        for attempt in range(3):
+            key = hashlib.sha1(f'{mix}{speed:.3f}{t}'.encode()).hexdigest()[:16]
+            f = os.path.join(CACHE, key + '.npy')
+            if os.path.exists(f): a = np.load(f)
+            else:
+                if k is None:
+                    k = Kokoro(os.path.join(ROOT, 'models/kokoro-v1.0.onnx'), os.path.join(ROOT, 'models/voices-v1.0.bin'))
+                style = sum(k.get_voice_style(v) * w for v, w in mix)
+                a, sr = k.create(t, voice=style, speed=speed, lang='en-us')
+                a = trim(to_sr(a, sr)); np.save(f, a)
+            rate = wpm(t, a)
+            if len(t.split()) < 3 or rate <= MAX_WPM or speed <= .7: break   # 1-2 word lines have no meaningful pace
+            speed = max(.7, speed * MAX_WPM / rate * .97)
+        out.append(a)
     return out
 
 
@@ -80,11 +104,18 @@ def take_lines(path, n):
     return [trim(x[a * hop:b * hop]) for a, b in segs]
 
 
+def level(a, rms=.12):
+    """every line starts equally loud, so gain_db means the same thing on each one"""
+    sel = a[np.abs(a) > .01]
+    return a * (rms / (np.sqrt((sel ** 2).mean()) if len(sel) else 1))
+
+
 def main():
     spec = json.load(open(sys.argv[1])); outdir = sys.argv[2]
     os.makedirs(outdir, exist_ok=True)
     lines = spec['narration']
     clips = take_lines(sys.argv[sys.argv.index('--take') + 1], len(lines)) if '--take' in sys.argv else kokoro_lines(lines)
+    clips = [level(c) for c in clips]; dirs = [delivery(l) for l in lines]
 
     # --- time-warp: each line owns [t_i, t_{i+1}) of choreography time; stretch it if the voice needs longer ---
     starts = [l['t'] for l in lines]
@@ -93,11 +124,11 @@ def main():
     knots = [(0.0, 0.0)]
     T = 0.0; tau = 0.0
     placed = []
-    for l, b, c in zip(lines, bounds, clips):
+    for l, b, c, d in zip(lines, bounds, clips, dirs):
         # gap before the line (unstretched)
         T += l['t'] - tau; tau = l['t']; knots.append((tau, T))
         win = b - l['t']
-        need = len(c) / SR + PAD
+        need = len(c) / SR + d['pause_after']
         stretch = max(1.0, need / win)
         placed.append((T, c, stretch))
         T += win * stretch; tau = b; knots.append((tau, T))
@@ -111,7 +142,8 @@ def main():
     with wave.open(os.path.join(outdir, 'narration.wav'), 'wb') as w:
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes())
     timing = {'knots': [[round(a, 4), round(b, 4)] for a, b in knots], 'total': round(total, 3),
-              'lines': [{'T': round(T0, 3), 'dur': round(len(c) / SR, 3), 'stretch': round(s, 3), 'text': l['text']} for (T0, c, s), l in zip(placed, lines)]}
+              'lines': [{'T': round(T0, 3), 'dur': round(len(c) / SR, 3), 'stretch': round(s, 3), 'text': l['text'],
+                         'gain_db': d['gain_db'], 'pause_after': d['pause_after'], 'wpm': round(wpm(l['text'], c))} for (T0, c, s), l, d in zip(placed, lines, dirs)]}
     word_times(timing['lines'], [c for _, c, _ in placed])
     json.dump(timing, open(os.path.join(outdir, 'timing.json'), 'w'), indent=1)
     slow = [x for x in timing['lines'] if x['stretch'] > 1.01]

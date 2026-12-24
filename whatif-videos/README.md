@@ -98,7 +98,15 @@ letterbox bars on the finisher, afterimage trails on dashes, and ground shockwav
   (Luffy → "Loofy", Itachi, Madara, Ichigo, Saitama, Kamehameha, Rasengan, Mjolnir, Bankai, …); subtitles keep the real
   spelling. Check a new name with Kokoro's phonemizer before adding it.
 * `lib/narrate.py` voices each line with **Kokoro** (open-source neural TTS, runs locally, free, unlimited; a michael/fenrir
-  blend at 1.18× speed), caching each line.
+  blend), caching each line.
+* **Delivery:** every line has a tag (`[excited]`, `[serious]`, `[whispers]`, `[sad]`, `[shouting]` or none) that sets its speed,
+  volume and the pause after it (`DELIVERY` in `lib/narrate.py`). Lines of 3+ words that come out above 215 words a minute are
+  voiced again, slower. Volume is applied after the voice compressor; music and hits dip under quiet lines.
+* **Directing one line:** add `delivery` to a story in `data/stories.js`, e.g.
+  `delivery: { epilogue: { tag: '[sad]', pause_after: .8 }, fight4: { gain_db: -4, speed: .9 } }`.
+  Keys: `hook a b vs pu0-pu3 fight0… win epilogue cta`. An unknown key is an error.
+* **Lost-words check** (`lib/voicecheck.py`, needs `pip install faster-whisper`): each render transcribes the final mix and
+  compares it with the script. If words are lost, the video is still saved, but the run ends with an error and says where.
 * **The voice drives the timeline**: if a line needs longer than its beat, that beat is time-stretched (slight slow-mo)
   instead of rushing the voice. Subtitles, animation and SFX all follow the same time-warp, so they stay in sync.
 * Music + SFX duck about 11 dB under the voice.
