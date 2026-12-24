@@ -64,7 +64,7 @@ function voicedWords(s) {
   for (const L of tm.lines) if (L.words && L.words.length === n && VIDEO_T >= L.T - .25 && VIDEO_T < L.T + L.dur + .6) return L.words.map(w => L.T + w);
   return null;
 }
-const CAP_X = 470, CAP_W = 760, CAP_YMAX = 1300;   // safe zone: centre shifted left of the like/comment buttons
+const CAP_X = 470, CAP_W = 760, CAP_YMAX = 1400;   // safe zone: centre shifted left of the like/comment buttons
 function caption(s, t0, t1, t, y = 1250, who = null) {
   if (NOCAP) return;
   if (!inWin(t, t0, t1)) return;
@@ -76,7 +76,8 @@ function caption(s, t0, t1, t, y = 1250, who = null) {
   // pages: break at sentence ends, or every 5 words / 2 lines
   let size = 78; const pages = []; let cur = [];
   words.forEach((w, i) => { cur.push(i); const ln = wrap(cur.map(j => words[j]).join(' ').replace(/\*/g, ''), size, CAP_W, font).length;
-    if (ln > 2) { cur.pop(); pages.push(cur); cur = [i]; } else if (cur.length >= 5 || /[.!?:]\**$/.test(w)) { pages.push(cur); cur = []; } });
+    const orphan = i === total - 2 || /[.!?:]\**$/.test(words[i + 1] || '');   // never leave a sentence's last word alone on a page
+    if (ln > 2) { cur.pop(); pages.push(cur); cur = [i]; } else if ((cur.length >= 5 && !orphan) || /[.!?:]\**$/.test(w)) { pages.push(cur); cur = []; } });
   if (cur.length) pages.push(cur);
   const page = pages.find(pg => pg.includes(shown - 1)) || pages[pages.length - 1];
   if (who) { // dialogue: a name tag in the speaker's color
@@ -92,7 +93,7 @@ function caption(s, t0, t1, t, y = 1250, who = null) {
     ln.split(' ').forEach(w => {
       const hl = /\*/.test(w), clean = w.replace(/\*/g, ''), ww = measure(clean + ' ', size, font), act = wi === shown - 1;
       if (wi < shown) {
-        const pk = clamp(((t - t0) - wordAt(wi)) / .16), pop = pk < .5 ? lerp(.7, 1.2, eOut(pk * 2)) : lerp(1.2, 1, eInOut(pk * 2 - 1)), sc = pop * (act ? 1.08 : 1);   // bounce: 70% → 120% → 100%
+        const pk = clamp(((t - t0) - wordAt(wi)) / .16), pop = pk < .5 ? lerp(.8, 1.06, eOut(pk * 2)) : lerp(1.06, 1, eInOut(pk * 2 - 1)), sc = pop;   // small bounce: bigger pops ran into the word before
         ctx.save(); ctx.globalAlpha = 1 - out; ctx.translate(x + ww / 2, yy); ctx.scale(sc, sc);
         txt(clean, -measure(' ', size, font) / 2, 0, size, act ? '#8dff5a' : hl ? '#ffe14a' : '#ffffff', { stroke: 16, font }); ctx.restore();
       }
@@ -1142,7 +1143,8 @@ function walkPose(ph, amt = 1) { const s = Math.sin(ph), c = Math.cos(ph), P = P
     aL: -.45 * s * amt + .1, eL: .5, aR: .45 * s * amt - .1, eR: .6, lean: .06 * amt, crouch: 6 + 6 * sabs(c) * amt }; }
 function mixPose(p, q, k) { const o = {}; for (const key in p) o[key] = lerp(p[key], q[key] ?? p[key], k); return o; }
 let LB = 0;
-function letterbox(k, h = 230) { if (k <= 0) return; const hh = h * eOut(k); LB = hh; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, hh); ctx.fillRect(0, H - hh, W, hh); }
+function letterbox(k, h = 0) { if (!h) return;   // off by default: black bars waste a quarter of a phone screen
+  if (k <= 0) return; const hh = h * eOut(k); LB = hh; ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, hh); ctx.fillRect(0, H - hh, W, hh); }
 function placeCard(s, t, t0) { // movie-style location slug, typed out in the top bar
   const k = seg(t, t0, t0 + .9); if (k <= 0) return; const str = s.toUpperCase(), n = Math.ceil(str.length * k), shown = str.slice(0, n);
   ctx.save(); ctx.globalAlpha = 1 - seg(t, t0 + 2.4, t0 + 2.8);
