@@ -154,6 +154,13 @@
         "031-doommcu-vs-ichigo"
       ],
       "version": "v12.1 re-cut replacing the earlier 031: team review (select 5s, first blow ~10s, poll end card at 56.75s, no ticking clock) + canon audit (Mugetsu form, Bankai coat, Doom mask/cape), 60.5s | audio fix: no dropouts (gap-fill + sustained pad, finisher hush softened)"
+    },
+    {
+      "date": "2026-12-24",
+      "videos": [
+        "037-doommcu-vs-flash"
+      ],
+      "version": "v13: fluid motion (bodies on ones at 60 fps, Catmull-Rom mocap, wider strike blends), gap-free audio, audited models (Doom 6/10)"
     }
   ]
 }
