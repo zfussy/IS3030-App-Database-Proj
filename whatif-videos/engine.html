@@ -256,24 +256,33 @@ function hitSpark(x, y, k, col = '#fff', s = 1) {
 }
 function smokePuff(x, y, k, s = 1, seed = 0) { if (k <= 0 || k >= 1) return; for (let i = 0; i < 7; i++) { const a = rnd(i + seed) * 6.28, d = 60 * s * eOut(k); ctx.fillStyle = `rgba(235,230,245,${.9 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .6, s * (40 + 30 * rnd(i + seed + 4)) * (.5 + k), 0, 7); ctx.fill(); } }
 // ---------- IMPACT SYSTEM: hitstop, impact frames, impact bursts (fight beat-units) ----------
+let ROUND = null;   // the set piece on screen, if any (rounds.js)
 let IMPACTS = null, IMPACTS_FOR = null;
 // choreography of this video (lib/script.js choreo): defaults reproduce the old fixed template for specs made before it existed
 const CHO_DEF = { op: [1.15, 1.5], ex: { style: 'air', t: [0, 1, 2, 3, 4, 5, 6].map(k => +(4.66 + k * .16).toFixed(3)), by: [0, 1, 2, 3, 4, 5, 6].map(k => k % 2 ? 'a' : 'b'), hit: [0, 1, 2, 3, 4, 5, 6].map(k => k % 3 === 1 ? 'hit' : 'block') },
   cl: { style: 'sky', t: [0, 1, 2, 3, 4, 5, 6].map(k => +(9.62 + k * .22).toFixed(3)), by: [0, 1, 2, 3, 4, 5, 6].map(k => k % 2 ? 'a' : 'b') }, last: { style: 'parry', t: 16.12 }, cam: { psi: 0, h: 1, d: 1, roll: 1 }, route: [1.15, .85] };
 const CHO = () => (SP && SP.fight && SP.fight.choreo) || CHO_DEF;
+// the meeting before the first attack (spec.tl.meet; fight time runs from -MEETU() to 0) and the director's camera per beat
+const MEETU = () => SP && SP.tl && SP.tl.meet ? (SP.tl.meet[1] - SP.tl.meet[0]) / SP.tl.fs : 0, MEETOF = () => (!ROUND && MEETU() && CHO().meet) || {};
+const meetDone = sd => -MEETU() * ({ drop: .5, run: .35, blink: .6, descend: .25, walk: .12 }[MEETOF()[sd]] ?? 1);
+const camOf = t => { const CC = CHO(), L = CC.cams; if (ROUND) return ROUND.cam; if (!L || t < 0) return CC.cam; let i = L.findIndex(c => t < c.t1); if (i < 0) i = L.length - 1; const c = L[i], pv = L[i - 1];
+  const psi = c.psi + c.sweep * eInOut(seg(t, c.t0, c.t1)); if (CUTS.includes(c.t0)) { const k = c.t0 === 0 ? eInOut(seg(t, 0, .5)) : 1, z = CC.cam; return { psi: lerp(z.psi, psi, k), h: lerp(z.h, c.h, k), d: lerp(z.d, c.d, k), roll: lerp(z.roll, c.roll, k) }; }
+  const k = eInOut(seg(t, c.t0, c.t0 + .4)); return { psi: lerp(pv.psi + pv.sweep, psi, k), h: lerp(pv.h, c.h, k), d: lerp(pv.d, c.d, k), roll: lerp(pv.roll, c.roll, k) }; };
+const ROUND_IMP = new Map(), mainImpacts = () => { const r = ROUND; ROUND = null; try { return impactsOf(); } finally { ROUND = r; } };
 function impactsOf() { // every hit that lands, with a power 0.5 (jab) … 3 (K.O.)
+  if (ROUND) { let I = ROUND_IMP.get(ROUND); if (!I) { I = RD.impacts(ROUND, { a: A, b: B }); I.forEach((x, i) => { x.h = x.p < 1 ? .02 : .03 + .045 * x.p; x.c = (x.p < 1 ? 2 : 2.5) * x.h; x.i = i + 60; }); ROUND_IMP.set(ROUND, I); } return I; }
   if (IMPACTS_FOR === SP) return IMPACTS; IMPACTS_FOR = SP;
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = s => s === 'a' ? 'b' : 'a', Fx = { a: A, b: B };
   const o = f.opener, oT = oth(o.by), c = f.counter, cT = oth(c.by), bg = f.big, bT = oth(bg.by), u = f.ult, CLOSE = f.style === 'close', clash = f.clash, I = [];
   I.push({ t: 2.0, p: ['dodge', 'phase'].includes(o.def.kind) ? .6 : o.def.kind === 'clones' ? 1.0 : 1.3, at: o.def.kind === 'dodge' ? 'ghost' : oT, col: o.move.color });
   const CH = CHO();
-  if (CLOSE) CH.ex.t.forEach((t, k) => { const by = CH.ex.by[k], hit = CH.ex.hit[k] === 'hit'; I.push({ t, p: hit ? .8 : .5, at: by === 'a' ? 'b' : 'a', col: Fx[by].color, cut: hit && hasBlade(Fx[by]) }); });
+  if (CLOSE) CH.ex.t.forEach((t, k) => { const by = CH.ex.by[k], hit = CH.ex.hit[k] === 'hit'; I.push({ t, p: hit ? .8 : .5, at: by === 'a' ? 'b' : 'a', col: Fx[by].color, cut: hit && hasBlade(Fx[by]), by, mv: CH.ex.mv && CH.ex.mv[k] }); });
   if (CLOSE) counterCombo(Fx[c.by]).slice(0, -1).forEach(x => I.push({ t: x.t, p: .8, at: cT, col: Fx[c.by].color, cut: hasBlade(Fx[c.by]) }));
   I.push({ t: 6.0, p: 2, at: cT, col: Fx[c.by].color, cut: hasBlade(Fx[c.by]) });
   I.push({ t: 6.95, p: 1.1, at: cT, col: '#fff1d0' });                                                       // crash-down in the next location
   if (CLOSE && clash) {
     if (clash.type === 'beam') { I.push({ t: 9.6, p: 1.6, at: 'mid', col: mcol(clash.move) }); I.push({ t: 11.5, p: 2.2, at: bg.by, col: mcol(clash.move) }); }
-    else { CH.cl.t.forEach((t, k) => I.push({ t, p: .7, at: 'mid', col: Fx[CH.cl.by[k]].color })); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color, cut: hasBlade(Fx[bT]) }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
+    else { CH.cl.t.forEach((t, k) => I.push({ t, p: .7, at: 'mid', col: Fx[CH.cl.by[k]].color, by: CH.cl.by[k], mv: CH.cl.mv && CH.cl.mv[k] })); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color, cut: hasBlade(Fx[bT]) }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
   } else I.push({ t: 9.7, p: ['dodge', 'phase'].includes(bg.def.kind) ? .5 : bg.def.kind === 'shield' ? 1.2 : 1.4, at: bT, col: mcol(bg.move) });
   if (CLOSE) I.push({ t: CH.last.t, p: CH.last.style === 'clash' ? 1.3 : CH.last.style === 'dodge' ? .5 : .9, at: 'mid', col: CH.last.style === 'clash' ? Fx[wS].color : '#ffffff' });   // the last swing: parried / dodged / blade-on-blade
   I.push({ t: u.move.kind === 'rush' || u.move.kind === 'slash' ? 17.6 : 17.45, p: 1.6, at: lS, col: mcol(u.move) });
@@ -668,7 +677,7 @@ let STM = new DOMMatrix(), STMI = new DOMMatrix(), WDRAW = null, WDEP = null;
 // and ramps speed: fast into a hit, slow-motion on contact.
 const CUTS = [0, 6.45, 12.35];
 const segOf = q => q >= CUTS[2] ? 2 : q >= CUTS[1] ? 1 : 0;
-function arenaOf(k) {   // a different battlefield per segment, deterministic per matchup
+function arenaOf(k) { if (ROUND) return ROUND.arena;   // a different battlefield per segment, deterministic per matchup
   const keys = Object.keys(ARENAS), a0 = (SP && SP.arena) || 'rift'; if (!k) return a0;
   const rest = keys.filter(x => x !== a0), h = hashS(SP.id); return rest[(h + (k - 1) * 2) % rest.length];
 }
@@ -698,29 +707,34 @@ function rampT(t) {
 }
 // where the fight is on the battlefield at fight-time t: travel (S), heading (phi), per-fighter lead / depth / altitude
 function fightPathRaw(t) {
+  if (ROUND) return RD.path(t);
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', c = f.counter, cT = oth(c.by), bg = f.big;
   const away = sd => sd === 'a' ? -1 : 1, Fx = { a: A, b: B };
-  const RT = CHO().route, phiAt = q => RT[0] * eInOut(seg(q, 7.3, 8.4)) + RT[1] * eInOut(seg(q, 12.3, 13.3));
+  const ORB = f.style === 'close' && f.clash && f.clash.type === 'melee' && CHO().cl.style === 'orbit';   // orbit clash: the pair circles each other (the whole line between them turns)
+  const RT = CHO().route, phiAt = q => RT[0] * eInOut(seg(q, 7.3, 8.4)) + RT[1] * eInOut(seg(q, 12.3, 13.3)) + (ORB && q < CUTS[2] ? 2.4 * eInOut(seg(q, 9.4, 11.2)) : 0);
   const S = [0, 0], lead = { a: 0, b: 0 }, depth = { a: 0, b: 0 }, fly = { a: 0, b: 0 };
   const travel = (q0, q1, dist, sign) => { const k = eInOut(seg(t, q0, q1)), ph = phiAt(q0); S[0] += Math.cos(ph) * dist * sign * k; S[1] += Math.sin(ph) * dist * sign * k; };
   lead[cT] += away(cT) * 11 * (eOut(seg(t, 6.0, 6.8)) - eInOut(seg(t, 6.5, 7.6))); travel(6.5, 7.6, 11, away(cT));
-  const bT = oth(bg.by), mClash = f.style === 'close' && f.clash && f.clash.type === 'melee'; if (!mClash) lead[bT] += away(bT) * 5 * (eOut(seg(t, 9.7, 10.4)) - eInOut(seg(t, 10.8, 12.2))); travel(10.8, 12.2, 5, away(mClash ? bg.by : bT));
+  const bT = oth(bg.by), mClash = f.style === 'close' && f.clash && f.clash.type === 'melee'; const bClash = f.style === 'close' && f.clash && f.clash.type === 'beam' && CHO().cams;
+  if (bClash) lead[bg.by] += away(bg.by) * 3 * (eOut(seg(t, 11.5, 11.85)) - eInOut(seg(t, 11.85, 12.3))); else if (!mClash) lead[bT] += away(bT) * 5 * (eOut(seg(t, 9.7, 10.4)) - eInOut(seg(t, 10.8, 12.2))); travel(10.8, 12.2, 5, away(mClash || bClash ? bg.by : bT));
   lead[lS] += away(lS) * 9 * eOut(seg(t, 18.0, 19.3));
+  if (t < 0) ['a', 'b'].forEach(sd => { const e = MEETOF()[sd], k = seg(t, -MEETU(), meetDone(sd)); lead[sd] += away(sd) * (e === 'walk' ? 3.4 * (1 - k) : e === 'run' ? 14 * (1 - eOut(k)) : 0); });
   ['a', 'b'].forEach((sd, i) => {
     depth[sd] = (Fx[sd].flies ? 1.6 : .45) * Math.sin(t * (Fx[sd].flies ? .9 : .7) + i * 2.4);
-    if (f.style === 'close' && f.clash && f.clash.type === 'melee' && CHO().cl.style === 'orbit') {   // orbit clash: they circle each other while trading
-      const ow = eInOut(seg(t, 9.3, 9.7)) * (1 - eInOut(seg(t, 11.0, 11.4))), ang = 2.6 * seg(t, 9.4, 11.2);
-      depth[sd] += ow * (i ? -1 : 1) * 1.4 * Math.sin(ang); lead[sd] += ow * (i ? -1 : 1) * 1.0 * (Math.cos(ang) - 1); }
     if (Fx[sd].flies) fly[sd] = 1.3 + .8 * Math.sin(t * .6 + i) + 1.5 * Math.sin(seg(t, 13, 17.5) * Math.PI) * (sd === wS ? 1 : 0);
   });
+  // hand-to-hand happens at one height: a flier comes down to (or both meet at) the same level, or the blows cut air
+  { const cw = f.style !== 'close' ? 0 : Math.max(eInOut(seg(t, 4.0, 4.5)) * (1 - eInOut(seg(t, 6.0, 6.6))), mClash ? eInOut(seg(t, 9.1, 9.55)) * (1 - eInOut(seg(t, 11.2, 11.7))) : 0, eInOut(seg(t, 15.5, 15.95)) * (1 - eInOut(seg(t, 16.4, 16.9)))), lv = Math.min(fly.a, fly.b);
+    ['a', 'b'].forEach(sd => { fly[sd] = lerp(fly[sd], lv, cw); if (MEETU()) { fly[sd] *= eInOut(seg(t, 0, .9)); if (t < .9) lead[sd] -= away(sd) * .8 * (1 - eInOut(seg(t, 0, .7))); } }); }   // the meeting: feet on the ground, close enough to talk
   // blink-teleports: each blow of an exchange lands somewhere new on the field
   const BD = CHO().ex.style === 'blink' ? 3.6 : 2.2; blinkTimes().forEach((tc, k) => { const a = rnd(k + hashS(SP.id)) * 6.28, d = BD * eInOut(seg(t, tc - .06, tc - .015)); S[0] += Math.cos(a) * d; S[1] += Math.sin(a) * d; });
   return { S, phi: phiAt(t), lead, depth, fly };
 }
-function airOf(t) {   // anime altitude (metres) on top of normal flight: super-jumps, aerial exchanges, crash-downs
+function airOf(t) { if (ROUND) return { a: 0, b: 0 };   // anime altitude (metres) on top of normal flight: super-jumps, aerial exchanges, crash-downs
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', o = f.opener, c = f.counter, cT = oth(c.by), bg = f.big;
   const Fx = { a: A, b: B }, air = { a: 0, b: 0 }, CLOSE = f.style === 'close', clash = f.clash, cap = sd => isSuper(Fx[sd]) || needsAnchors(Fx[sd]) ? 1 : .3, capX = Math.min(cap('a'), cap('b'));   // shared exchanges: both at the same height, or they swing at air
   const arc = (q0, q1, h) => h * Math.sin(seg(t, q0, q1) * Math.PI);
+  if (t < 0) { ['a', 'b'].forEach(sd => { const e = MEETOF()[sd], k = seg(t, -MEETU(), meetDone(sd)); air[sd] += e === 'drop' ? 13 * (1 - k * k) : e === 'descend' ? 3.6 * (1 - eInOut(k)) : 0; }); return air; }
   if (MELEE_KINDS.includes(o.move.kind) || (o.move.design || {}).leap) air[o.by] += arc(.3, .9, 1.6) * cap(o.by);
   if ((f.ult.move.design || {}).leap && !Fx[wS].flies) air[wS] += arc(17.1, 17.75, 2.4) * cap(wS);                                    // leaping dash
   if (CLOSE) {   // the exchange goes airborne: both launch, trade blows at height (a new altitude every teleport), counter sends one flying
@@ -786,7 +800,13 @@ let ANIME_TWOS = /[?&]twos=1/.test(location.search), TWOS_SLOT = {}; const TWOS 
 // the winner to their in-character victory beat (short blends). ?mocap=0 turns it off.
 let MOCAP_ON = !/[?&]mocap=0/.test(location.search);
 function mocapWeight(sd, t) {
+  if (ROUND) { let w = RD.mocapW(sd, t); for (const x of impactsOf()) if (x.mv && x.by === sd && WIND_OF.has(POSE[x.mv])) w = Math.min(w, 1 - .85 * bump(t, x.t, .1, .06, .12)); return w; }
   const tk = Math.max(...impactsOf().filter(x => x.p >= 2.5).map(x => x.t), 17.6);
+  let w = 1; if (t < .05 && ['walk', 'run', 'drop', 'descend'].includes(MEETOF()[sd])) w = seg(t, meetDone(sd), meetDone(sd) + .25);   // walking / falling in is keyed, not boxed
+  for (const x of impactsOf()) if (x.mv && x.by === sd && WIND_OF.has(POSE[x.mv])) w = Math.min(w, 1 - .85 * bump(t, x.t, .1, .06, .12));   // a planned sword cut shows as that cut
+  return w * mocapWeight0(sd, t, tk);
+}
+function mocapWeight0(sd, t, tk) {
   return sd === SP.winner ? 1 - seg(t, tk + .5, tk + .9) : 1 - seg(t, tk - .05, tk + .08);
 }
 function twosRate(F) {
@@ -1259,6 +1279,12 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   const projPose = m => MELEE_KINDS.includes(m.kind) ? POSE.punch : (m.kind === 'slash' ? POSE.slash : POSE.fire);
   let shake = 0, impact = false;
 
+  // the meeting: walk / run / drop / float / blink in, then stand off
+  if (t < .3) ['a', 'b'].forEach(s => { const e = MEETOF()[s], d = meetDone(s), T0 = -MEETU(); if (!e || e === 'stand') return; const inn = 1 - eInOut(seg(t, d - .08, d + .2));
+    if (e === 'walk') st[s].pose = blend(st[s].pose, walkPose(gt * 6.5, .9), inn); if (e === 'run') { st[s].pose = blend(st[s].pose, blend(POSE.run, walkPose(gt * 17, 1), .45), inn); }
+    if (e === 'drop') { st[s].pose = blend(st[s].pose, t < d ? POSE.air : POSE.kneel, t < d ? 1 : 1 - eInOut(seg(t, d + .15, d + .5))); if (inWin(t, d, d + .35)) shake = 34 * (1 - seg(t, d, d + .35)); }
+    if (e === 'descend') st[s].pose = blend(st[s].pose, POSE.hover, inn); if (e === 'blink') st[s].alpha = t < d ? 0 : seg(t, d, d + .06); });
+
   // Beat 1 (0–4): opener vs defense
   const o = f.opener, oT = other(o.by);
   if (t < 4) {
@@ -1289,10 +1315,10 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     const inK = eOut(seg(t, 4.2, 4.6)), back = eInOut(seg(t, 6.8, 7.7));
     ['a', 'b'].forEach(s => { const mx = WORLD_ON ? (s === 'a' ? 440 : 640) : (s === 'a' ? 330 : 750); st[s].x = lerp(base[s][0], mx, inK * (1 - back)); st[s].y = lerp(base[s][1], 1240, inK * (1 - back)); st[s].trail = inK > .04 && inK < .96 ? [base[s][0], base[s][1]] : null; });
     const EX = CHO().ex;
-    if (EX.style === 'rush' && t >= 4.3) { const dr = (cT === 'a' ? -1 : 1) * 190 * eInOut(seg(t, EX.t[0] - .1, EX.t[EX.t.length - 1] + .1)) * (1 - back); st.a.x += dr; st.b.x += dr; }   // pressure: one drives the other back across the field
+    if (EX.style === 'rush' && t >= 4.3) { const dr = ((EX.drive || c.by) === 'a' ? 1 : -1) * 190 * eInOut(seg(t, EX.t[0] - .1, EX.t[EX.t.length - 1] + .1)) * (1 - back); st.a.x += dr; st.b.x += dr; }   // pressure: one drives the other back across the field
     if (t >= 4.3 && t < 5.95) {                       // trading blows: every strike is thrown, blocked or eaten, with footwork
       const atk = { a: [], b: [] }, def = { a: [], b: [] };
-      EX.t.forEach((tc, k) => { const by = EX.by[k], tg = other(by); atk[by].push({ t: tc, p: pickStrike(F[by], k), w: EX.style === 'ground' ? .1 : .08 }); def[tg].push({ t: tc, kind: EX.hit[k], push: EX.style === 'rush' ? 44 : 30 }); });
+      EX.t.forEach((tc, k) => { const by = EX.by[k], tg = other(by); atk[by].push({ t: tc, p: EX.mv ? POSE[EX.mv[k]] : pickStrike(F[by], k), w: EX.style === 'ground' ? .1 : .08 }); def[tg].push({ t: tc, kind: EX.hit[k], push: EX.style === 'rush' ? 44 : 30 }); });
       ['a', 'b'].forEach(s => { const fw = s === 'a' ? 1 : -1, r = reactP(t, def[s], POSE.guard); st[s].pose = comboP(t, atk[s], r.p); st[s].x += fw * (lungeOf(t, atk[s], 30) - r.dx); });
     }
     const CB = counterCombo(F[c.by]), cfin = CB[CB.length - 1].p;
@@ -1323,7 +1349,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
       const inK = eOut(seg(t, 9.3, 9.6)), out = eInOut(seg(t, 11.4, 12.2));
       ['a', 'b'].forEach(s => { const mx = WORLD_ON ? (s === 'a' ? 425 : 655) : (s === 'a' ? 370 : 710); st[s].x = lerp(base[s][0], mx, inK * (1 - out)); st[s].y = lerp(base[s][1], 1250, inK * (1 - out)); st[s].trail = inK > .04 && inK < .96 ? [base[s][0], base[s][1]] : null; });
       if (t < 11.25) { const atk = { a: [], b: [] }, def = { a: [], b: [] };
-        const CL = CHO().cl; CL.t.forEach((tc, k) => { const by = CL.by[k], tg = other(by); atk[by].push({ t: tc, p: pickStrike(F[by], k + 2), w: .1 }); def[tg].push({ t: tc, kind: 'block' }); });
+        const CL = CHO().cl; CL.t.forEach((tc, k) => { const by = CL.by[k], tg = other(by); atk[by].push({ t: tc, p: CL.mv ? POSE[CL.mv[k]] : pickStrike(F[by], k + 2), w: .1 }); def[tg].push({ t: tc, kind: 'block' }); });
         ['a', 'b'].forEach(s => { const fw = s === 'a' ? 1 : -1, r = reactP(t, def[s], POSE.guard); st[s].pose = comboP(t, atk[s], r.p); st[s].x += fw * (lungeOf(t, atk[s], 34) - r.dx); }); }
       if (t >= 11.2) { st[bg.by].pose = POSE.hurt; st[bg.by].x += (bg.by === 'a' ? -1 : 1) * 200 * eOut(seg(t, 11.2, 11.6)) * (1 - out); }
     }
@@ -1409,6 +1435,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   });
   if (inWin(t, 6.95, 7.25)) st[cT].squash = 1 - .3 * Math.sin(seg(t, 6.95, 7.25) * Math.PI);
   if (CLOSE && clash && clash.type === 'melee' && inWin(t, 11.75, 12.05)) st[bg.by].squash = 1 - .3 * Math.sin(seg(t, 11.75, 12.05) * Math.PI);
+  if (ROUND) RD.state(st, t, gt, F);
   return { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU };
 }
 // Fluid motion: the choreography switches key poses instantly; sample it at nearby times and blend with a
@@ -1416,7 +1443,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
 function smoothFight(t, gt, cur) {
   const SIG = .075, N = 6, fs = (SP.tl && SP.tl.fs) || 1, acc = {}, wsum = {};
   for (let k = -N; k <= N; k++) {
-    const dt = k * SIG * .45, ts = clamp(t + dt, 0, 21.999), w = Math.exp(-(dt * dt) / (2 * SIG * SIG));
+    const dt = k * SIG * .45, ts = t < 0 ? Math.min(t + dt, ROUND ? 0 : 21) : clamp(t + dt, 0, 21.999), w = Math.exp(-(dt * dt) / (2 * SIG * SIG));
     const S = k === 0 ? cur : fightState(ts, gt + (ts - t) * fs).st;
     for (const sd of ['a', 'b']) {
       const q = S[sd], a = acc[sd] || (acc[sd] = { pose: {} }); wsum[sd] = (wsum[sd] || 0) + w;
@@ -1441,7 +1468,7 @@ function drawWounds(sd, R, tr, fsF, Fs) {
   const SC = R.scr, HD = SC ? SC.head : R.head, CH = SC ? SC.chest : R.chest;   // screen space: the stage transform degenerates in extreme close-ups
   const u = clamp(Math.hypot(HD[0] - CH[0], HD[1] - CH[1]) || 60, 8, 260), dry = NO_BLOOD.includes(Fs.id), redSuit = /^#(?:[c-f][0-9a-f]|b[0-9a-f])[0-4][0-9a-f][0-4][0-9a-f]$/i.test(Fs.color || ''),
     col = dry ? '#2a2420' : redSuit ? '#2a0006' : '#a3001c', hi = dry ? '#ffb347' : redSuit ? '#ffd6c8' : '#ff3048';   // a red costume gets a dark gash with a pale torn edge, or the cut vanishes into the suit
-  const marks = impactsOf().filter(x => x.at === sd && (x.cut || x.p >= 1.5) && x.t < 18).slice(-5);
+  const marks = (ROUND ? [...mainImpacts().filter(x => x.t < ROUND.at).map(x => ({ ...x, t: -30 })), ...impactsOf()] : impactsOf()).filter(x => x.at === sd && (x.cut || x.p >= 1.5) && x.t < 18).slice(-5);
   ctx.save(); if (SC) ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.lineCap = 'round';
   marks.forEach((x, i) => { const d = (tr - x.t) * fsF; if (d < 0) return;
     const sx = CH[0] + (rnd(x.i * 3) - .5) * u * .8, sy = CH[1] + (rnd(x.i * 3 + 1) - .35) * u * 1.1, a = -.75 + (rnd(x.i * 3 + 2) - .5) * .7, L = u * (x.cut ? .62 : .4) * Math.min(1, d / .05);
@@ -1456,13 +1483,13 @@ function drawWounds(sd, R, tr, fsF, Fs) {
   ctx.restore();
 }
 function sceneFight(t, gt) {
-  FORM_LT = t;
+  const RN = ROUND; FORM_LT = RN ? RN.form : t;
   const tr = t, fsF = (SP.tl && SP.tl.fs) || 1; t = hitstop(rampT(t)); gt -= (tr - t) * fsF; FIGHT_T = t;   // speed ramp (fast in, slow-mo on contact) + hitstop freeze
   let { f, wS, lS, F, base, st, other, dashTo, style, CLOSE, clash, projPose, shake, impact, o, oT, c, cT, bg, bT, u, TAU } = fightState(t, gt);
   st = smoothFight(t, gt, st);
   // lagged state (~80 ms behind) for follow-through: forearms, shins and head trail the body; velocity for leaning into motion
   const LAG = { a: { pose: {}, x: 0 }, b: { pose: {}, x: 0 } };
-  [.05, .08, .11].forEach(d => { const S = fightState(clamp(t - d, 0, 21.999), gt - d * fsF).st; ['a', 'b'].forEach(sd => { LAG[sd].x += S[sd].x / 3; for (const k in S[sd].pose) LAG[sd].pose[k] = (LAG[sd].pose[k] || 0) + S[sd].pose[k] / 3; }); });
+  [.05, .08, .11].forEach(d => { const S = fightState(clamp(t - d, -20, 21.999), gt - d * fsF).st; ['a', 'b'].forEach(sd => { LAG[sd].x += S[sd].x / 3; for (const k in S[sd].pose) LAG[sd].pose[k] = (LAG[sd].pose[k] || 0) + S[sd].pose[k] / 3; }); });
   // rubber body: a stretchy fighter trades from range and lets the arm cross the gap
   const STR = { a: 0, b: 0 };
   if (CANON_ON) ['a', 'b'].forEach(sd => { if (!(F[sd].canon || {}).stretch) return; const ot = sd === 'a' ? 'b' : 'a', away = Math.sign(st[sd].x - st[ot].x) || (sd === 'a' ? -1 : 1);
@@ -1475,9 +1502,9 @@ function sceneFight(t, gt) {
   if (useWorld) {
     // ================= 3D BATTLEFIELD =================
     const SEG = segOf(t), AN = arenaOf(SEG), T = ARENAS[AN] || ARENAS.rift; ARENA_FX = T.fx; ARENA_CUR = AN;
-    const MS = .0045, fpath = fightPath, PTH = []; for (let q = CUTS[SEG]; q < (CUTS[SEG + 1] || 22); q += .25) PTH.push(fpath(q).S);
+    const MS = .0045, fpath = fightPath, PTH = []; for (let q = RN ? -RN.D : CUTS[SEG]; q < (RN ? .01 : CUTS[SEG + 1] || 22); q += .25) PTH.push(fpath(q).S);
     const TA = needsAnchors(A) || needsAnchors(B) ? { ...T, anchors: true } : T;
-    WORLD3D.setup(SP.id + AN + SEG, TA, PTH);
+    WORLD3D.setup(SP.id + AN + SEG + (RN ? 'r' + RN.at + RN.type : ''), TA, PTH);
     const Pp = fpath(t), phi = Pp.phi, ex = Math.cos(phi), ez = Math.sin(phi), nx = -ez, nz = ex;
     const stageX0 = (st.a.x + st.b.x) / 2;
     // world position of a fighter (stage px → metres, plus travel lead, depth weaving and flight altitude)
@@ -1494,6 +1521,11 @@ function sceneFight(t, gt) {
       [17.3, .3, .9, .95, 0], [18.05, .25, .35, .78, -.06], [18.45, .35, .55, .8, -.04, lS, .62], [19.0, .45, .9, .85, 0, lS, .72, -.4],   // follow the thrown body through its flight and landing (subject >= 1/3 of the frame)
        [19.6, .55, .7, .8, 0, lS, .75, -.8], [20.3, .5, .7, .8, 0, lS, .75, -.8], ...(isStoic(wS === 'a' ? A : B) ? [[20.6, 1.25 * sgn(wS), .3, .8, 0, wS, .52, -.2], [22, 1.3 * sgn(wS), .32, .74, .01, wS, .55, -.2]]   // stoic: winner walks off with the loser down behind him
         : [[20.35, -.4 * sgn(wS), .35, .78, 0, wS, .7], [22, -.7 * sgn(wS), .5, .72, .02, wS, .75]])];
+    if (RN) KF.splice(0, KF.length, ...RD.keys());
+    else if (t < 0) { const m = MEETU(), MO = MEETOF(), ar = ['drop', 'descend', 'blink', 'run', 'walk'].map(e => MO.a === e ? 'a' : MO.b === e ? 'b' : null).find(Boolean) || 'a', E = [0, -.6, .35, 1.25, 0];   // the director's shot of the meeting
+      const K = { faces: [[-m, .75, .3, .72, 0, 'a', .8], [-m * .68, .6, .3, .68, 0, 'a', .8], [-m * .68 + .001, -.75, .3, .72, 0, 'b', .8], [-m * .36, -.6, .3, .68, 0, 'b', .8], [-m * .36 + .001, -.3, .5, 1.1, 0]],
+        arrive: [[-m, .5 * sgn(ar), .3, 1.25, .03, ar, .75], [-m * .42, .35 * sgn(ar), .3, .85, 0, ar, .75], [-m * .42 + .001, -.2, .6, 1.1, 0]], wide: [[-m, -1.1, 2.6, 2.2, 0]], low: [[-m, .5, .08, 1.5, .05]] }[MO.shot || 'wide'];
+      KF.splice(0, KF.length, ...K, E); }
     let psi = 0, camH = 1.6, dm = 1, fside = null, fw = 0, lookOff = 0;
     for (let i = 1; i < KF.length; i++) if (t <= KF[i][0] || i === KF.length - 1) { const A0 = KF[i - 1], A1 = KF[i], u = clamp((t - A0[0]) / (A1[0] - A0[0])), k = eInOut(u);
       // camera glides through keys on a cubic Hermite spline (velocity carries across keys instead of stopping at each);
@@ -1503,7 +1535,7 @@ function sceneFight(t, gt) {
       const herm = j => { const m0 = cut(Ap, A0) ? 0 : tan(Ap, A1, j) * h, m1 = cut(A1, An) ? 0 : tan(A0, An, j) * h, u2 = u * u, u3 = u2 * u;
         return (2 * u3 - 3 * u2 + 1) * A0[j] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * A1[j] + (u3 - u2) * m1; };
       if (h < .01) { psi = A1[1]; camH = A1[2]; dm = A1[3]; cr = A1[4]; } else { psi = herm(1); camH = herm(2); dm = Math.max(.5, herm(3)); cr = herm(4); }
-      { const CC = CHO().cam; psi += CC.psi; camH *= CC.h; dm *= CC.d; cr *= CC.roll; }   // this video's camera tendencies (angle, height, distance, dutch)
+      { const CC = camOf(t); psi += CC.psi; camH *= CC.h; dm *= CC.d; cr *= CC.roll; }   // this video's camera tendencies (angle, height, distance, dutch)
       const f0 = A0[5] ? A0[6] : 0, f1 = A1[5] ? A1[6] : 0; fw = lerp(f0, f1, k); lookOff = lerp(A0[7] || 0, A1[7] || 0, k); fside = (k < .5 ? A0[5] : A1[5]) || A0[5] || A1[5] || null; break; }
     psi += .06 * Math.sin(gt * .23) + .02 * Math.sin(gt * 1.7); camH += .12 * Math.sin(gt * .31); cr += .008 * Math.sin(gt * 2.3);   // handheld drift
     dm *= 1 - Math.min(.35, punch * 1.6);
@@ -1514,14 +1546,14 @@ function sceneFight(t, gt) {
     const cdx = nx * Math.cos(psi) + ex * Math.sin(psi), cdz = nz * Math.cos(psi) + ez * Math.sin(psi), rx = -cdz, rz = cdx;   // camera direction + right
     const fov = 46, fpx = 960 / Math.tan(fov * Math.PI / 360);
     const lat = solo ? 0 : Math.abs((Pb[0] - Pa[0]) * rx + (Pb[2] - Pa[2]) * rz), top = Math.max(Pa[1], Pb[1]) - Math.min(Pa[1], Pb[1]) + 2.1;
-    const lookY = Math.max(Mg + .9, altMid + .95) + lookOff;   // optional 8th key value: aim lower (a body lying on the ground) or higher
+    const lookY = Math.max(Mg + .9, (t < 0 && !RN && ['drop', 'descend'].includes(MEETOF()[fside]) ? Mg + Math.min(3.2, (altMid - Mg) * (MEETOF()[fside] === 'descend' ? .7 : .35)) : altMid) + .95) + lookOff;   // an entrance from above: the camera waits near the ground and they come down into the shot   // optional 8th key value: aim lower (a body lying on the ground) or higher
     const D = Math.max((lat / 2 + 1.3) * fpx / (540 * .92), (solo ? 2.3 : top + .3) * fpx / (960 * 1.3), 3.0) * dm;
     let Df = D;
     const placeCam = () => { const cy = Math.max(lookY - .9 + camH * Df / D, WORLD3D.groundH(Mx + cdx * Df, Mz + cdz * Df) + .45); WORLD3D.setCam([Mx + cdx * Df, cy, Mz + cdz * Df], [Mx, lookY, Mz], cr, fov); };
     placeCam();
     // perspective check: back off until the bodies in shot fit the frame (a close-up only has to fit its subject)
     for (let it = 0; it < 4; it++) { let over = 0;
-      for (const Q of solo ? [Pf] : [Pa, Pb]) for (const hy of [0, 2]) { const [qx, qy, qd] = WORLD3D.project(Q[0], Q[1] + hy, Q[2]); if (qd <= .5) { over = Math.max(over, 1.6); continue; } over = Math.max(over, Math.abs(qx - 540) / 410, (qy < 960 ? 960 - qy : 0) / 600, (qy > 960 ? qy - 960 : 0) / 560); }
+      for (const Q of solo ? [Pf] : [Pa, Pb]) for (const hy of [0, 2]) { const [qx, qy, qd] = WORLD3D.project(Q[0], Q[1] + hy, Q[2]); if (qd <= .5) { over = Math.max(over, 1.6); continue; } if (t < 0 && !RN && Q[1] - WORLD3D.groundH(Q[0], Q[2]) > 2.5) continue; over = Math.max(over, Math.abs(qx - 540) / 410, (qy < 960 ? 960 - qy : 0) / 600, (qy > 960 ? qy - 960 : 0) / 560); }
       if (over <= 1) break; Df *= Math.min(1.8, over * 1.08); placeCam(); }
     // sky backdrop (2D, turns with the camera), then the 3D world
     const camYaw = Math.atan2(cdx, cdz), hz = WORLD3D.project(Mx - cdx * 3000, Mg, Mz - cdz * 3000)[1];
@@ -1553,7 +1585,7 @@ function sceneFight(t, gt) {
     // fighters in world space: true perspective size, facing and depth; markers come back in stage px
     WDRAW = (sd, Fs, x, y, pose, opt = {}, dz = 0) => {
       const P0 = WP(sd, x, y), P = [P0[0] + nx * dz, P0[1], P0[2] + nz * dz], [qx, qy, dep] = WORLD3D.project(...P); if (dep < .5) return null;
-      const dir = sd === 'a' ? 1 : -1, Q = WORLD3D.project(P[0] + ex * dir, P[1], P[2] + ez * dir), fsc = Q[0] >= qx ? 1 : -1;
+      const dir = RN ? RD.dir(sd, Pp, st[sd]) : sd === 'a' ? 1 : -1, Q = WORLD3D.project(P[0] + ex * dir, P[1], P[2] + ez * dir), fsc = Q[0] >= qx ? 1 : -1;
       const vx = (ex * dir) * rx + (ez * dir) * rz, vz = (ex * dir) * cdx + (ez * dir) * cdz, trueYaw = Math.atan2(vz, Math.abs(vx));
       const yaw = clamp(trueYaw + (opt.yaw ?? .62) * .85, -1.5, 1.5), sc = fpx * WORLD3D.RIG_M / dep;
       ctx.save(); ctx.setTransform(1, 0, 0, 1, sx0, sy0); const r = drawFighter(Fs, qx, qy, sc, fsc, pose, gt, Object.assign({}, opt, { yaw })); ctx.restore();
@@ -1619,7 +1651,11 @@ function sceneFight(t, gt) {
     if (F[s].look.orbs) orbs(st[s].x, st[s].y - 330 * (F[s].look.small || 1), 140, gt, 9, st[s].alpha, 14);
     if (F[s].flies && t < 18 && (!CANON_ON || (F[s].canon || {}).flight === 'jets')) [-14, 14].forEach(dx => glow(st[s].x + dx * 1.7, st[s].y + 10, 40 + 10 * Math.sin(gt * 50), '#fff8e0', '#ff8a1f', .7 * st[s].alpha));
   });
-  if (CANON_ON) ['a', 'b'].forEach(sd => { const mv = curMove(sd); if (mv && mv.held && R[sd] && st[sd].alpha > 0) heldFX(mv.held, R[sd].hand, mv.color, gt, WDRAW ? .8 : 1); });
+  const HT = RN ? RN.at : t;   // health bars hold while a round plays
+  window.__PROBE = { t, a: R.a && R.a.scr, b: R.b && R.b.scr, alpha: [st.a.alpha, st.b.alpha] };   // where the bodies are on screen (tools/dailies.js)
+  if (t < .3) ['a', 'b'].forEach(sd => { const e = MEETOF()[sd], d = meetDone(sd); if (e === 'drop' && t >= d) { smokePuff(st[sd].x, st[sd].y - 20, seg(t, d, d + .7), 2.2, 31); if (t < d + .4) impactBurst(st[sd].x, st[sd].y - 10, seg(t, d, d + .4), F[sd].color, 1.1); }
+    if (e === 'blink' && t >= d - .05) smokePuff(st[sd].x, st[sd].y - 200, seg(t, d - .05, d + .5), 1.6, 12); });
+  if (CANON_ON && t < 18.3 && !RN) ['a', 'b'].forEach(sd => { const mv = curMove(sd); if (mv && mv.held && R[sd] && st[sd].alpha > 0) heldFX(mv.held, R[sd].hand, mv.color, gt, WDRAW ? .8 : 1); });
   const P = s => R[s] ? R[s].hand : [st[s].x, st[s].y - 280];
   const C = s => R[s] && WDRAW ? R[s].chest : [st[s].x, st[s].y - 220];
   // canon origin of a move: heat vision from the eyes, freeze breath from the mouth, Unibeam from the chest, ...
@@ -1721,6 +1757,7 @@ function sceneFight(t, gt) {
   explosion(C(lS)[0] + (lS === 'a' ? 140 : -140), C(lS)[1] + 120, seg(t, 18.2, 18.9), .8, 31);
   if (t >= 18.3 && t < 22) for (let i = 0; i < 14; i++) { const k = seg(t, 18.5 + i * .1, 21.5); ctx.fillStyle = hexA(F[lS].color, 1 - k); ctx.fillRect(base[lS][0] + (rnd(i) - .5) * 300, 950 + k * 350 + rnd(i + 2) * 100, 14, 6); }
   const hitAt = x => x.at === 'ghost' ? (GHOST ? GHOST.chest : C(oT)) : x.at === 'mid' ? [(C('a')[0] + C('b')[0]) / 2, (C('a')[1] + C('b')[1]) / 2] : C(x.at);
+  if (RN) RD.fx(st, P, C, t, gt, fsF, F);
   for (const x of IMP) { const du = x.p < 1 ? .28 : .7, d = (tr - x.t) * fsF; if (d >= 0 && d < du) { const [hx, hy] = hitAt(x); impactBurst(hx, hy, d / du, x.col, x.p < 1 ? x.p * .45 : x.p); } }   // jabs: a quick small pop, heavy hits: the full ring
   ctx.restore();
 
@@ -1750,7 +1787,7 @@ function sceneFight(t, gt) {
     if (CLOSE) { hp[wS] -= .12 * seg(tt, 4.6, 5.7) + .1 * seg(tt, 9.5, 11.0) + .12 * seg(tt, 15.5, 17.3); hp[lS] -= .12 * seg(tt, 4.6, 5.7) + .2 * seg(tt, 11.5, 12.0); }
     else { hp[lS] -= .1 * seg(tt, 2.0, 2.6) * (o.by === wS ? 1 : 0) + .12 * seg(tt, 13.5, 15.5); }
     return { a: clamp(hp.a), b: clamp(hp.b) }; };
-  const hp = hpAt(t), lag = hpAt(Math.max(0, t - .7));
+  const hp = hpAt(HT), lag = hpAt(Math.max(0, HT - .7));
   (NOCAP ? () => 0 : fn => OVERLAY.push(fn))(() => {   // HUD, callouts and captions draw after the glow pass so text stays crisp (hidden in the cold open)
   ctx.save(); ctx.translate(0, 70);   // HUD sits below TikTok's top tabs (Following | For You)
   ctx.save(); const hg = ctx.createLinearGradient(0, 100, 0, 300); hg.addColorStop(0, 'rgba(7,6,15,.92)'); hg.addColorStop(1, 'rgba(7,6,15,0)'); ctx.fillStyle = hg; ctx.fillRect(0, 100, W, 200); ctx.restore();
@@ -1781,9 +1818,10 @@ function sceneFight(t, gt) {
   txt('VS', W / 2, 254, 52, '#ffe14a', { stroke: 8, skew: -.12 });
   ctx.restore();
   // big round callouts + FIGHT! + K.O.
-  if (t < 1.0) txt('FIGHT!', W / 2, 660, 210, '#ff3b3b', { stroke: 24, scale: lerp(1.6, 1, eOut(seg(t, 0, .25))), alpha: 1 - seg(t, .8, 1.0), glow: '#ffb000', rot: -.05, chroma: 5 * (1 - seg(t, 0, .3)) });
+  const FT = RN ? (RN.at === 0 ? t + RN.D : 9) : (SP.tl.pu || []).some(x => x.round && x.at === 0) ? 9 : t;   // called once, on the first real action
+  if (FT >= 0 && FT < 1.0) txt('FIGHT!', W / 2, 660, 210, '#ff3b3b', { stroke: 24, scale: lerp(1.6, 1, eOut(seg(FT, 0, .25))), alpha: 1 - seg(FT, .8, 1.0), glow: '#ffb000', rot: -.05, chroma: 5 * (1 - seg(FT, 0, .3)) });
   if (inWin(t, 18.25, 19.6)) { const kk = seg(t, 18.25, 18.5); txt('K.O.', W / 2, 700, 280, '#ff2b2b', { stroke: 28, scale: lerp(3, 1, eOut(kk)), alpha: 1 - seg(t, 19.3, 19.6), glow: '#ffffff', glowBlur: 60, chroma: 8 * (1 - kk) }); }
-  f.captions.forEach(cp => caption(cp.text, cp.t0, cp.t1, t, 1330, cp.who ? F[cp.who] : null));
+  if (RN) caption(RN.line, -RN.D, -.03, t, 1330); else f.captions.forEach(cp => caption(cp.text, cp.t0, cp.t1, t, 1330, cp.who ? F[cp.who] : null));
   });
 }
 
@@ -1910,7 +1948,8 @@ function fightClock(t) {
 }
 function buildTL(tl) { // spec.tl → scene table; the fight plays its 22 beat-units at tl.fs seconds each
   if (tl.v9) { TL = [[...tl.hook, sceneColdOpen9], [...tl.select, (t, gt) => sceneSelect(t, gt)], [...tl.vs, (t, gt) => sceneVS(t, gt)],
-    [...tl.fight, (t, gt) => { const c = fightClock(t); if (c.pu) scenePowerUp(c.pu, c.k, gt); else sceneFight(c.lt, gt); }], [...tl.verdict, t => sceneVerdict(t, true)]]; return; }
+    ...(tl.meet ? [[...tl.meet, (t, gt) => sceneFight((t - (tl.meet[1] - tl.meet[0])) / tl.fs, gt)]] : []),
+    [...tl.fight, (t, gt) => { const c = fightClock(t); if (c.pu && c.pu.round) sceneRound(c.pu, c.k, gt); else if (c.pu) scenePowerUp(c.pu, c.k, gt); else sceneFight(c.lt, gt); }], [...tl.verdict, t => sceneVerdict(t, true)]]; return; }
   TL = [[...tl.hook, sceneColdOpen], [...tl.versions, tl.story && SP.story ? sceneArriveA : sceneVersions], [...tl.stats, tl.story && SP.story ? sceneArriveB : sceneStats], [...tl.faceoff, sceneFaceoff],
     [...tl.fight, (t, gt) => sceneFight(t / tl.fs, gt)], [...tl.verdict, t => sceneVerdict(tl.verdictShort ? pw(t, [[0, 0], [2.3, 2.6], [4.4, 6.0], [5.6, 7.2], [6.6, 9]]) : t)]];
 }
@@ -2003,5 +2042,6 @@ if (!/render=1/.test(location.search)) window.ready.then(() => {
 <script src="assets/mocap/lib.js"></script>
 <script src="assets/ragdoll/lib.js"></script>
 <script src="mocap.js"></script>
+<script src="rounds.js"></script>
 </body>
 </html>

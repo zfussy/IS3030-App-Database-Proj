@@ -314,3 +314,18 @@ The user's reference video lists 7 repos for motion graphics made in code. What 
 | ElevenLabs connector (voice, music, SFX) | blocked | The account's free 10,000 credits are used up until 2026-12-30. `lib/narrate.py --take` already accepts an ElevenLabs narration take. |
 | Blender MCP | no | Needs a Blender instance with a GPU, which this headless container lacks. |
 | Manim, pixelfx | no | Maths explainers and pixel art: not this genre. |
+
+## The fight director (v14, 12-24)
+
+Every fight is planned step by step before a frame is drawn: how they meet, every blow (who, which strike, blocked or clean), where
+each part happens and what the camera does. Method: "direct, don't describe" (concept → beats → rules → avoid → review).
+
+- `data/directions.js`: hand-written shot lists, one per matchup. `lib/director.js` compiles and checks them, and writes an automatic
+  plan for a matchup without one (types, order and places drawn fresh, avoiding what the previous video used).
+- **The meeting** (2.4 s after the VS card): walk, run, drop, float or blink in, then a stand-off.
+- **Rounds** (`rounds.js`): 2-4 whole set pieces per fight, each with its own arena, blows, camera and spoken line: brawl, sky, chase,
+  cross (dash-throughs), juggle, ambush (teleports), throw, siege. Slots: start, mid, late, peak.
+- The planned strikes drive the motion capture too, so a planned kick is a real recorded kick.
+- `node whatif.js plan <a> <b>` prints the shot list and saves it to `plans/`. `node tools/dailies.js <a>-vs-<b> out.jpg` renders one still
+  per step with the plan under it, and flags anyone out of frame, too small, or striking from out of reach. Fix, then render.
+- The team's director is `.claude/agents/fight-director.md` (repo root).

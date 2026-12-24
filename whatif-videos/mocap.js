@@ -34,16 +34,18 @@ const MC = (() => {
   for (const id of PUNCH) { const ev = C[id].strikes.filter(e => e.limb.startsWith('fist')); let run = [ev[0]];
     for (let i = 1; i <= ev.length; i++) { const e = ev[i]; if (e && e.t - run[run.length - 1].t <= .6) run.push(e); else { if (run.length >= 3) RUNS.push({ id, ev: run }); run = e ? [e] : []; } } }
 
-  let TL = null, TLFOR = null;
+  let TL = null, TLFOR = null; const CACHE = new Map();
   function build() {   // per side: base stance segments + strike segments + recoil list, from the fight's impacts
     const imp = impactsOf(), out = {};
     for (const sd of ['a', 'b']) {
       const oth = sd === 'a' ? 'b' : 'a', seed = (SP.id || '') + sd;
       // base: chain quiet windows from -1 s to 26 s
       const base = []; let t = -1, k = 0;
+      if (SP.tl && SP.tl.meet) t = -4;   // the meeting plays before beat 0
       while (t < 26) { const q = QUIET[Math.floor(h(seed + k) * QUIET.length)], len = Math.min(q.b - q.a, 2.2 + 1.6 * h(seed + 'L' + k)); base.push({ t0: t, t1: t + len, id: q.id, a: q.a }); t += len - .3; k++; }
       // attacks this side throws: impacts landing on the other side, clashes, and the opener's dodge ghost
-      const atk = imp.filter(x => x.at === oth || x.at === 'mid' || (x.at === 'ghost' && SP.fight.opener.by === sd)).map(x => x.t).sort((p, q) => p - q);
+      const plan = imp.filter(x => x.mv && x.by === sd);   // the director's blows: this side throws only its own, each with the planned limb
+      const atk = imp.filter(x => !x.mv && !x.land).filter(x => x.at === oth || x.at === 'mid' || (x.at === 'ghost' && SP.fight.opener.by === sd)).map(x => x.t).sort((p, q) => p - q);
       const segs = []; let i = 0;
       while (i < atk.length) { let j = i; while (j + 1 < atk.length && atk[j + 1] - atk[j] < .5) j++;
         const hits = atk.slice(i, j + 1), r = h(seed + 'S' + i);
@@ -57,7 +59,10 @@ const MC = (() => {
           segs.push({ id: e.id, t0: ti - .5, t1: ti + .42, src: tt => e.t + (tt - ti) });
         });
         i = j + 1; }
-      const hitsOn = imp.filter(x => x.at === sd || x.at === 'mid').map(x => ({ t: x.t, p: x.at === 'mid' ? x.p * .5 : x.p }));
+      plan.forEach((x, n) => { const P = /kick/.test(x.mv) && FEET.length ? FEET : FISTS, e = P[Math.floor(h(seed + x.mv + n) * P.length)], pv = plan[n - 1], nx = plan[n + 1];
+        const t0 = Math.max(x.t - .5, pv ? pv.t + .3 * (x.t - pv.t) : -9), t1 = Math.min(x.t + .42, nx ? nx.t : 99);   // hand over to the next blow only after this one has landed
+        segs.push({ id: e.id, t0, t1, src: tt => e.t + (tt - x.t), wi: Math.min(.2, .7 * (x.t - t0)), wo: Math.min(.24, .6 * (t1 - x.t)) }); });
+      const hitsOn = imp.filter(x => x.at === sd || (x.at === 'mid' && !(x.mv && x.by === sd))).map(x => ({ t: x.t, p: x.at === 'mid' ? x.p * .5 : x.p }));
       out[sd] = { base, segs, hitsOn };
     }
     return out;
@@ -75,10 +80,10 @@ const MC = (() => {
     return o;
   }
   function at(sd, t) {
-    if (TLFOR !== SP) { TL = build(); TLFOR = SP; }
+    const key = typeof ROUND !== 'undefined' && ROUND || SP; if (TLFOR !== key) { TL = CACHE.get(key); if (!TL) CACHE.set(key, TL = build()); TLFOR = key; }
     const T = TL[sd]; let J = baseAt(T.base, t);
     for (const g of T.segs) { if (t <= g.t0 || t >= g.t1) continue;
-      const w = sm((t - g.t0) / .2) * sm((g.t1 - t) / .24); J = mix(J, raw(g.id, g.src(t)), w); }   // wider ease in/out: the body flows into and out of each strike
+      const w = sm((t - g.t0) / (g.wi || .2)) * sm((g.t1 - t) / (g.wo || .24)); J = mix(J, raw(g.id, g.src(t)), w); }   // wider ease in/out: the body flows into and out of each strike
     J = recoil(J, T.hitsOn, t);
     const o = {}; JN.forEach((k, j) => { o[k] = [J[j * 3], J[j * 3 + 1], J[j * 3 + 2]]; }); return o;
   }

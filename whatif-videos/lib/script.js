@@ -13,6 +13,7 @@
 //  Narration can stretch any beat (lib/narrate.py), so every line is written to fit its window.
 // =====================================================================
 const S = require('./scaling');
+const DIRECTOR = require('./director');
 const STORY = require('./story');
 const SCENARIOS = require('./scenarios');
 const STORIES = require('../data/stories');   // hand-written stories per matchup (override the template lines)
@@ -24,20 +25,26 @@ function rng(seedStr) { // deterministic per matchup
 const FS = 1.42;                       // fight pacing: 1 beat-unit = 1.42 s
 // v9 timeline (TikTok Creator Rewards only pays on videos of 1 minute+; our data: 57% leave by second 3):
 // cold open = the biggest attack (0–3s) → character select → VS → fight with 4 power-up interludes → short verdict
-const PU_DUR = 3.5;
+const PU_DUR = 3.5, MEET = 2.4;   // MEET: the fighters come face to face on the battlefield before the first attack (lib/director.js)
 function tl9(W, L, wSide) {
   const lSide = wSide === 'a' ? 'b' : 'a', pw = (F, i) => ((F.anim || {}).powerups || ['POWERING UP', 'FULL POWER'])[i];
   const pu = [ { at: 2.2, side: lSide, level: 1, name: pw(L, 0), dur: PU_DUR }, { at: 3.9, side: wSide, level: 1, name: pw(W, 0), dur: PU_DUR },
     { at: 7.9, side: lSide, level: 2, name: pw(L, 1), dur: PU_DUR }, { at: 12.9, side: wSide, level: 2, name: pw(W, 1), dur: PU_DUR } ];
   // v12 pacing (team review + retention data: the curve falls hardest from 3 to 10 s): select 5.0 s, VS 2.3 s, and the first
   // interlude waits until after the opening exchange, so the first blow lands ~10 s in instead of ~15.5 s; a 4.4 s end card
-  const SEL = 5.0, VSD = 2.3, F0 = 3 + SEL + VSD, FE = F0 + 22 * FS + pu.length * PU_DUR, V = 5.0;   // total ≥ 60.5 s: TikTok Creator Rewards pays only on 1 min+
-  return { v9: true, hook: [0, 3], select: [3, 3 + SEL], vs: [3 + SEL, F0], versions: [3, 3 + SEL / 2], stats: [3 + SEL / 2, 3 + SEL], faceoff: [3 + SEL, F0],
+  const SEL = 5.0, VSD = 2.3, M0 = 3 + SEL + VSD, F0 = M0 + MEET, FE = F0 + 22 * FS + pu.length * PU_DUR, V = 5.0;   // total ≥ 60.5 s: TikTok Creator Rewards pays only on 1 min+
+  return { v9: true, hook: [0, 3], select: [3, 3 + SEL], vs: [3 + SEL, M0], meet: [M0, F0], versions: [3, 3 + SEL / 2], stats: [3 + SEL / 2, 3 + SEL], faceoff: [3 + SEL, M0],
     fight: [F0, FE], verdict: [FE, FE + V], fs: FS, pu, end: FE + V, verdictShort: true, story: true };
 }
 // fight beat-unit → timeline seconds on a v9 timeline (interludes that start at or before x shift it).
 // The interlude at beat p plays over [FT9(tl, p) - dur, FT9(tl, p)).
-const FT9 = (tl, x) => tl.fight[0] + x * tl.fs + tl.pu.filter(p => p.at <= x + 1e-9).length * PU_DUR;
+const FT9 = (tl, x) => tl.fight[0] + x * tl.fs + tl.pu.filter(p => p.at <= x + 1e-9).reduce((s, p) => s + p.dur, 0);
+// splice the director's rounds into the clock (tl.pu holds everything that pauses the fight, in play order) and stamp each start time
+function addRounds(tl, rounds) {
+  for (const R of rounds) { const i = R.before ? tl.pu.findIndex(p => p.at >= R.at) : tl.pu.findIndex(p => p.at > R.at); tl.pu.splice(i < 0 ? tl.pu.length : i, 0, R); }
+  const add = rounds.reduce((s, R) => s + R.dur, 0); tl.fight[1] += add; tl.verdict = tl.verdict.map(x => x + add); tl.end += add;
+  let off = 0; for (const p of tl.pu) { p.t0 = +(tl.fight[0] + p.at * tl.fs + off).toFixed(3); off += p.dur; }
+}
 const pick = (r, arr) => arr[Math.floor(r() * arr.length)];
 // spoken-length estimate for the narrator voice (Kokoro @1.18 ≈ 15 spoken chars/s, measured) → pick only variants that fit the window
 const est = s => speakNames(say(s)).length / 15;
@@ -48,33 +55,7 @@ const nice = s => s.toLowerCase().replace(/(^|[^a-z'])([a-z])/g, (m, p, c) => p 
 const DEFAULT_STORY = c => ({ title: c.name.toLowerCase(), home: 'another world', who: `${nice(c.short)}. Nobody has ever stopped them.`,
   pu: [`${nice(c.short)} starts to glow. *${nice((c.anim && c.anim.powerups || ['Powering up'])[0])}.*`, `Everything at once. *${nice((c.anim && c.anim.powerups || ['', 'Full power'])[1])}.*`], call: nice(c.moves.ult.name) + '!' });
 
-// ---------- choreography variants (user: "every video should have different battle sequences") ----------
-// The story beats keep their anchor hits (opener 2.0, counter 6.0, clash end, ult 17.5, K.O. 18.0) because the narration sits on
-// them; what happens INSIDE each beat changes per video. The style of each section rotates with the episode number, so two
-// videos in a row never share one; counts, rhythm, camera and route come from the matchup. Engine + SFX both read spec.fight.choreo.
-const EX_STYLES = ['air', 'ground', 'blink', 'rush'], CL_STYLES = ['sky', 'ground', 'orbit'], LAST_STYLES = ['parry', 'dodge', 'clash'];
-function choreo(id, episode, f) {
-  const r = rng(id + '#choreo'), n = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)), oth = s => s === 'a' ? 'b' : 'a';
-  const rhythm = (t0, t1, k, swing) => { const dt = (t1 - t0) / (k - 1), sw = Math.min(swing, Math.max(0, (dt - .1) / (2 * dt))); return Array.from({ length: k }, (_, i) => +(t0 + i * dt + (i && i < k - 1 ? (i % 2 ? 1 : -1) * sw * dt : 0)).toFixed(3)); };   // uneven, never closer than 0.1 s
-  // opener (melee openers only): 1-3 blocked blows before the heavy one at 2.0
-  const ok = n(1, 3), op = rhythm(.95 + r() * .15, 1.6 + r() * .15, Math.max(2, ok), r() * .2).slice(0, ok);
-  // exchange (beat 2, close fights): 4.5 → 5.5, then the counter combo at 5.62
-  const exStyle = EX_STYLES[episode % EX_STYLES.length], exN = exStyle === 'rush' ? n(5, 7) : n(5, 9);
-  const exT = rhythm(4.48 + r() * .18, 5.42 + r() * .08, exN, r() * .28), cBy = f.counter.by;
-  let side = r() < .5 ? 'a' : 'b'; const exBy = exT.map((_, i) => { if (exStyle === 'rush') return cBy; if (i && r() < .25) return side; side = i ? oth(side) : side; return side; });
-  const exHit = exT.map((_, i) => (exStyle === 'rush' ? i % 2 === 1 : r() < .34) ? 'hit' : 'block');
-  if (!exHit.includes('hit')) exHit[n(1, exHit.length - 1)] = 'hit';   // somebody always gets through
-  // melee clash (beat 3): 9.55 → 11.0, the loser is thrown at 11.2
-  const clStyle = CL_STYLES[(episode + n(0, 2)) % CL_STYLES.length], clN = n(5, 9), clT = rhythm(9.52 + r() * .14, 10.85 + r() * .15, clN, r() * .25);
-  let cs = r() < .5 ? 'a' : 'b'; const clBy = clT.map((_, i) => { if (i) cs = r() < .2 ? cs : oth(cs); return cs; });
-  const last = { style: LAST_STYLES[(episode + 1) % LAST_STYLES.length], t: +(16.0 + r() * .25).toFixed(3) };
-  // camera tendencies and the route across the battlefield
-  const cam = { psi: +((r() - .5) * .5).toFixed(3), h: +(.7 + r() * .7).toFixed(3), d: +(.9 + r() * .22).toFixed(3), roll: +(.5 + r() * 1.3).toFixed(3) };
-  const route = [+((r() < .5 ? -1 : 1) * (.8 + r() * .6)).toFixed(3), +((r() < .5 ? -1 : 1) * (.6 + r() * .5)).toFixed(3)];
-  return { op, ex: { style: exStyle, t: exT, by: exBy, hit: exHit }, cl: { style: clStyle, t: clT, by: clBy }, last, cam, route };
-}
-
-function buildSpec(a, b, episode = 1) {
+function buildSpec(a, b, episode = 1, prevChoreo = null) {
   const v = S.decide(a, b);
   const W = v.winner === a.id ? a : b, L = v.winner === a.id ? b : a;
   const r = rng(a.id + '|' + b.id);
@@ -230,7 +211,9 @@ function buildSpec(a, b, episode = 1) {
     tl, roster, select, stats, winsW, paper: null, faceoff: vsLine, faceoffLines, fight, story, arena: SC.arena, epilogue,
     verdict: { odds: v.odds, reasons: reasons.slice(0, 3), flip: ['REMATCH?', `${nL.toUpperCase()} FANS, SPEAK UP`], cta: cta.cta, ctaSay: cta.say, winLine },
   };
-  spec.fight.choreo = choreo(spec.id, episode, spec.fight);
+  spec.fight.choreo = DIRECTOR.direct(spec, rng(spec.id + '#direct'), prevChoreo);   // the director's step-by-step plan
+  addRounds(tl, spec.fight.choreo.rounds);
+  spec.fight.captions.unshift({ t0: +(-MEET / FS).toFixed(3), t1: -.05, text: spec.fight.choreo.meet.line });
   spec.cues = cues(spec);
   spec.post = post(spec, W, L, v);
   spec.narration = narration(spec, a, b, W, L, v);
@@ -265,10 +248,10 @@ function narration(spec, a, b, W, L, v) {
   add(0.1, s0 + .15, spec.hook, '[excited]');                                   // "What if A fought B?" over the cold open
   add(s0 + .2, P2, spec.story.a.line, '[serious]');                            // P1 picked
   add(P2, VS, spec.story.b.line, '[serious]');                                  // P2 picked
-  add(VS, T.fight[0], spec.faceoffLines[0].text, '[whispers]');                // VS splash
+  add(VS, T.meet[0], spec.faceoffLines[0].text, '[whispers]');                // VS splash
   // fight + power-up interludes, merged in time order
   const ev = [];
-  T.pu.forEach(p => { const e = FT9(T, p.at); ev.push({ t: e - p.dur + .05, text: p.line, tag: p.level === 2 ? '[shouting]' : '[excited]' }); });
+  T.pu.forEach(p => { ev.push({ t: p.t0 + .05, text: p.line, tag: p.round ? '' : p.level === 2 ? '[shouting]' : '[excited]' }); });
   spec.fight.captions.forEach(c => ev.push({ t: FT9(T, c.t0) + .05, text: c.text, tag: '' }));
   ev.sort((x, y) => x.t - y.t).forEach((e, i, arr) => add(e.t, arr[i + 1] ? arr[i + 1].t : V + .3, e.text, e.tag));
   add(V + .2, V + 1.2, spec.verdict.winLine, '[shouting]');
@@ -299,7 +282,12 @@ function cues(spec) {
   add(sx(8.55), 'slam'); add(sx(9.1), 'whoosh');
   add(T.vs[0] + .05, 'whoosh'); add(T.vs[0] + .52, 'slam'); add(T.vs[0] + .52, 'boom'); add(T.vs[0] + 2.1, 'whoosh');
   // power-up interludes: a riser into the burst
-  T.pu.forEach(p => { const st = FT9(T, p.at) - p.dur; add(st + .4, 'riser', { dur: 2.0 }); add(st + 2.45, 'boom'); add(st + 2.45, 'charge', { dur: .9 }); add(st + 2.47, 'impact'); });
+  T.pu.forEach(p => { const st = p.t0;
+    if (p.round) { const at = x => st + (x + p.D) * T.fs;   // a round's own blows, shots and landings
+      add(st, 'whoosh'); p.blows.t.forEach((x, i) => { if (['cross', 'ambush', 'chase'].includes(p.type)) add(at(x) - .16, 'whoosh'); add(at(x), p.blows.hit[i] === 'hit' ? 'hit' : i % 2 ? 'slash' : 'hit', { dur: .3 }); });
+      (p.shots || []).forEach(x => add(at(x), kindSnd[spec[p.by].moves.open.kind] || 'whoosh', { dur: .4 })); if (p.land != null) { add(at(p.land), 'impact'); add(at(p.land), 'debris', { dur: .7 }); } else add(at(p.blows.t[p.blows.t.length - 1]), 'boom'); return; } add(st + .4, 'riser', { dur: 2.0 }); add(st + 2.45, 'boom'); add(st + 2.45, 'charge', { dur: .9 }); add(st + 2.47, 'impact'); });
+  { const X = -MEET / FS; ['a', 'b'].forEach(s => { const e = f.choreo.meet[s];   // the meeting: landings, dashes, blinks
+    if (e === 'drop') { addF(X * .75, 'whoosh'); addF(X * .5, 'impact'); addF(X * .5, 'debris', { dur: .6 }); } else if (e === 'run' || e === 'blink') addF(X * .7, 'whoosh'); else if (e === 'descend') addF(X * .95, 'whoosh', { dur: .9 }); }); }
   // fight: generic per-kind sounds, on the beat clock
   addF(.3, kindSnd[f.opener.move.kind] || 'whoosh', { dur: 1.6 });
   addF(2.0, 'explosion'); addF(2.5, f.opener.def.kind === 'clones' ? 'poof' : 'hit');

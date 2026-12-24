@@ -17,7 +17,7 @@ const ATTACKS = require('./data/attacks.js');
 const CHARS = ATTACKS.attach(CANON.apply([...require('./data/characters.js'), ...require('./data/characters-2026.js')]));
 const S = require('./lib/scaling.js');
 S.setRoster(CHARS);
-const { buildSpec } = require('./lib/script.js');
+const { buildSpec, FT9 } = require('./lib/script.js'), DIRECTOR = require('./lib/director.js');
 const ROOT = __dirname, OUT = path.join(ROOT, 'out'), SPECS = path.join(ROOT, 'specs'), HIST = path.join(OUT, 'history.json');
 fs.mkdirSync(OUT, { recursive: true }); fs.mkdirSync(SPECS, { recursive: true });
 
@@ -31,7 +31,9 @@ function makeSpec(a, b, record = true) {
   const h = history(); const prev = h.find(x => x.key === key(a.id, b.id));
   let ep = prev ? prev.episode : 1;                 // new matchups take the lowest free episode number
   if (!prev) { const used = new Set(h.map(x => x.episode)); while (used.has(ep)) ep++; }
-  const spec = buildSpec(a, b, ep);
+  // the director avoids the styles of the video before this one
+  const pv = h.find(x => x.episode === ep - 1), pf = pv && path.join(SPECS, `${pv.id}.json`), prevChoreo = pf && fs.existsSync(pf) ? JSON.parse(fs.readFileSync(pf, 'utf8')).fight.choreo : null;
+  const spec = buildSpec(a, b, ep, prevChoreo);
   fs.writeFileSync(path.join(SPECS, `${spec.id}.json`), JSON.stringify(spec, null, 2));
   fs.writeFileSync(path.join(SPECS, `${spec.id}.js`), `window.SPEC=${JSON.stringify(spec)};`);
   fs.writeFileSync(path.join(SPECS, `latest.js`), `window.SPEC=${JSON.stringify(spec)};`);
@@ -121,7 +123,7 @@ async function render(spec, opts = {}) {
 function renderHash(spec, take) {
   const h = require('crypto').createHash('sha1');
   const { timing, post, ...rest } = spec; h.update(JSON.stringify(rest));   // caption text doesn't change the video
-  for (const f of ['engine.html', 'rig3d.js', 'fx-attacks.js', 'scenes-intro.js', 'data/attacks.js', 'lib/sfx.py', 'lib/narrate.py']) h.update(fs.readFileSync(path.join(ROOT, f)));
+  for (const f of ['engine.html', 'rig3d.js', 'mocap.js', 'rounds.js', 'fx-attacks.js', 'scenes-intro.js', 'data/attacks.js', 'lib/sfx.py', 'lib/narrate.py']) h.update(fs.readFileSync(path.join(ROOT, f)));
   if (take) h.update(fs.readFileSync(take));
   return h.digest('hex');
 }
@@ -173,6 +175,10 @@ function check() {
     spec.narration.forEach(l => { const need = l.text.length / 15, win = l.end - l.t; if (need > win + .15) { console.log(`story ${id}: "${l.text}" needs ${need.toFixed(1)}s, beat is ${win.toFixed(1)}s`); sp++; } });
   }
   console.log(`stories: ${Object.keys(STORIES).length} hand-written · ${sp} problems`);
+  // the director's plans: compile() throws on a move a fighter can't do, a line that doesn't fit, a one-sided or repetitive exchange
+  let dp = 0; for (const id of Object.keys(DIRECTOR.DIRECTIONS)) { const [x, y] = id.split('-vs-').map(i => CHARS.find(c => c.id === i)); if (!x || !y) { console.log(`direction ${id}: unknown fighter`); dp++; } else try { buildSpec(x, y, 1); } catch (e) { console.log(e.message); dp++; } }
+  let au = 0; CHARS.forEach((x, i) => { const y = CHARS[(i * 7 + 11) % CHARS.length]; if (x === y || sameUniverse(x, y)) return; au++; try { buildSpec(x, y, i); } catch (e) { console.log(e.message); dp++; } });
+  console.log(`directions: ${Object.keys(DIRECTOR.DIRECTIONS).length} hand-written, ${au} automatic plans tried · ${dp} problems`); sp += dp;
   return cycles === 0 && asym === 0 && canon.length === 0 && atk.length === 0 && sp === 0;
 }
 
@@ -182,7 +188,7 @@ function check() {
   if (pos[0] === 'list') { for (const c of CHARS) console.log(`${c.id.padEnd(14)} ${c.short.padEnd(16)} ${c.franchise.padEnd(18)} ${c.version.join(', ')}`); return; }
   if (pos[0] === 'rank') { CHARS.map(c => [S.baseScore(c), c]).sort((x, y) => y[0] - x[0]).forEach(([s, c], i) => console.log(`${String(i + 1).padStart(2)}. ${c.short.padEnd(16)} ${s.toFixed(1).padStart(5)}  AP ${S.apLabel(c.ap).padEnd(16)} SPD ${S.speedLabel(c.spd).padEnd(22)} (${c.version[0]})`)); return; }
   if (pos[0] === 'check') {   // also syntax-check every browser script: one bad edit silently drops the 3D rig to the 2D fallback
-    let ok = true; for (const f of ['rig3d.js', 'fx-gpu.js', 'fx-kinetic.js', 'fx-attacks.js', 'scenes-intro.js', 'data/acts.js']) { try { execFileSync(process.execPath, ['--check', path.join(__dirname, f)], { stdio: 'pipe' }); } catch (e) { ok = false; console.log('SYNTAX ERROR in ' + f + ':\n' + e.stderr.toString().split('\n').slice(0, 5).join('\n')); } }
+    let ok = true; for (const f of ['rig3d.js', 'mocap.js', 'rounds.js', 'fx-gpu.js', 'fx-kinetic.js', 'fx-attacks.js', 'scenes-intro.js', 'data/acts.js']) { try { execFileSync(process.execPath, ['--check', path.join(__dirname, f)], { stdio: 'pipe' }); } catch (e) { ok = false; console.log('SYNTAX ERROR in ' + f + ':\n' + e.stderr.toString().split('\n').slice(0, 5).join('\n')); } }
     const html = fs.readFileSync(path.join(__dirname, 'engine.html'), 'utf8'), inl = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).join('\n;\n');
     try { new Function(inl); } catch (e) { ok = false; console.log('SYNTAX ERROR in engine.html inline script: ' + e.message); }
     console.log(ok ? 'scripts: syntax ok' : 'scripts: FAILED'); process.exit(check() && ok ? 0 : 1); }
@@ -195,6 +201,9 @@ function check() {
     }
     return;
   }
+  if (pos[0] === 'plan') {   // the director's shot list, printed and saved to plans/
+    const spec = makeSpec(byId(pos[1]), byId(pos[2]), false), md = DIRECTOR.planText(spec, FT9), dir = path.join(ROOT, 'plans');
+    fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(path.join(dir, `${spec.id}.md`), md); console.log(md); return; }
   const pairs = pos[0] === 'random' ? randomPairs(parseInt(pos[1] || '1', 10))
     : pos[0] === 'batch' ? fs.readFileSync(pos[1], 'utf8').split('\n').map(l => l.replace(/#.*/, '').trim()).filter(Boolean).map(l => l.split(/\s+/).map(byId))
     : [[byId(pos[0]), byId(pos[1])]];
