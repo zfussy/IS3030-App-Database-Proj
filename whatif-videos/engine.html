@@ -765,7 +765,9 @@ function autoFace0(F, t) {
 // ANIMATION ON TWOS (the Spider-Verse / Arcane technique that makes 3D read as hand-drawn anime): a fighter's drawing
 // (pose, limbs, hair, breathing) is held for 5 frames (12 drawings/s) and switches to 2-frame holds (30/s, "on ones")
 // around hits and fast moves; screen position, camera and effects stay smooth at 60 fps
-let ANIME_TWOS = true, TWOS_SLOT = {}; const TWOS = {};
+// v13 (user: "create fluidity and real movement"): 12-drawings/s holds read as choppy on 3D models in a 60 fps video, so bodies now
+// move on ONES (every frame). ?twos=1 brings the old stepped look back for comparison.
+let ANIME_TWOS = /[?&]twos=1/.test(location.search), TWOS_SLOT = {}; const TWOS = {};
 // real motion capture drives the fighters through the fight; at the K.O. the loser hands back to the knockback animation and
 // the winner to their in-character victory beat (short blends). ?mocap=0 turns it off.
 let MOCAP_ON = !/[?&]mocap=0/.test(location.search);

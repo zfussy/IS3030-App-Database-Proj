@@ -27,7 +27,7 @@ const ACTS = {
   superman:    [{ pose: 'still', keep: true }, { face: { tint: '#ff2020' } }],
   batman:      [{ pose: 'still', keep: true }, { pose: 'still', keep: true, face: { tint: '#ffffff' } }],
   wonderwoman: [{ pose: 'flex' }, { pose: 'bladeUp', ignite: true }],
-  flash:       [{ face: { tint: '#ffe14a' } }, { fx: [['sense', '#ffe14a']] }],
+  flash:       [{ face: { tint: '#ffe14a' } }, { fx: [['bolt', '#ffe14a']] }],
   darkseid:    [{ pose: 'still', keep: true, face: { tint: '#ff2020' } }, { face: { tint: '#ff2020' }, grow: 1.1 }],
   greenlantern:[{ pose: 'armUp' }, { pose: 'armUp' }],
   joker:       [{ pose: 'still', keep: true, fx: [['laugh', '#2cff6a']] }, { fx: [['laugh', '#2cff6a', 2]] }],

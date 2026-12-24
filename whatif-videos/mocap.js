@@ -14,9 +14,11 @@ const MC = (() => {
   const h = s => { let x = 2166136261; for (const c of String(s)) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return (x >>> 0) / 4294967296; };
   const sm = k => k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k);
 
-  function raw(id, time) {   // joints of a clip at a time (s), linear between 30 fps frames
-    const c = C[id], x = Math.max(0, Math.min(c.n - 1.001, time * FPS)), i = Math.floor(x), k = x - i, a = c.f[i], b = c.f[i + 1], o = new Float32Array(NJ * 3);
-    for (let j = 0; j < NJ * 3; j++) o[j] = a[j] + (b[j] - a[j]) * k;
+  function raw(id, time) {   // joints of a clip at a time (s): centripetal-free Catmull-Rom through the 30 fps frames, so at 60 fps the
+    // velocity is continuous (linear interpolation kinks the speed at every capture frame, which reads as a faint shimmer/stutter)
+    const c = C[id], x = Math.max(0, Math.min(c.n - 1.001, time * FPS)), i = Math.floor(x), k = x - i, o = new Float32Array(NJ * 3);
+    const p0 = c.f[Math.max(0, i - 1)], p1 = c.f[i], p2 = c.f[i + 1], p3 = c.f[Math.min(c.n - 1, i + 2)], k2 = k * k, k3 = k2 * k;
+    for (let j = 0; j < NJ * 3; j++) o[j] = .5 * ((2 * p1[j]) + (-p0[j] + p2[j]) * k + (2 * p0[j] - 5 * p1[j] + 4 * p2[j] - p3[j]) * k2 + (-p0[j] + 3 * p1[j] - 3 * p2[j] + p3[j]) * k3);
     return o;
   }
   const mix = (a, b, k) => { if (k <= 0) return a; if (k >= 1) return b; const o = new Float32Array(a.length); for (let j = 0; j < a.length; j++) o[j] = a[j] + (b[j] - a[j]) * k; return o; };
@@ -52,7 +54,7 @@ const MC = (() => {
         } else hits.forEach((ti, n) => {   // single strikes: a heavy blow sometimes lands as a real kick
           const big = SP.fight && imp.find(x => Math.abs(x.t - ti) < 1e-6 && x.p >= 1.6), useKick = big && FEET.length && h(seed + 'K' + i + n) < .45;
           const P = useKick ? FEET : FISTS, e = P[Math.floor(h(seed + 'E' + i + n) * P.length)];
-          segs.push({ id: e.id, t0: ti - .42, t1: ti + .33, src: tt => e.t + (tt - ti) });
+          segs.push({ id: e.id, t0: ti - .5, t1: ti + .42, src: tt => e.t + (tt - ti) });
         });
         i = j + 1; }
       const hitsOn = imp.filter(x => x.at === sd || x.at === 'mid').map(x => ({ t: x.t, p: x.at === 'mid' ? x.p * .5 : x.p }));
@@ -76,7 +78,7 @@ const MC = (() => {
     if (TLFOR !== SP) { TL = build(); TLFOR = SP; }
     const T = TL[sd]; let J = baseAt(T.base, t);
     for (const g of T.segs) { if (t <= g.t0 || t >= g.t1) continue;
-      const w = sm((t - g.t0) / .14) * sm((g.t1 - t) / .16); J = mix(J, raw(g.id, g.src(t)), w); }
+      const w = sm((t - g.t0) / .2) * sm((g.t1 - t) / .24); J = mix(J, raw(g.id, g.src(t)), w); }   // wider ease in/out: the body flows into and out of each strike
     J = recoil(J, T.hitsOn, t);
     const o = {}; JN.forEach((k, j) => { o[k] = [J[j * 3], J[j * 3 + 1], J[j * 3 + 2]]; }); return o;
   }

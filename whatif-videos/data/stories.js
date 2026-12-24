@@ -93,4 +93,18 @@ module.exports = {
     win: 'Doom wins.',
     epilogue: 'It wasn\'t enough.',
   },
+  // Barry runs to save everyone; Doom never has to chase. Flash out-speeds him all fight, and it still isn't enough.
+  'doommcu-vs-flash': {
+    a: 'Doom. He wants a world that *kneels.*',
+    b: 'Barry Allen. The fastest man *alive.*',
+    vs: 'Speed. Sorcery. One falls.',
+    pu: ['Barry taps the *Speed* *Force.*', 'Runes burn. *Sorcery* *and* *science.*',
+      'He runs near light speed. *Infinite* *Mass.*', 'Doom takes a god\'s power. *God* *Emperor.*'],
+    fight: ['Flash strikes first. *Lightning* *throw!*', 'A green shield. *Not* *a* *scratch.*', 'Doom steps in. *Gauntlet* *crush.*',
+      'Too slow. *Light-speed* *jab.*', 'A million punches in *one* *second.*', 'Doom\'s armor *holds.*',
+      'The Speed Force is *running* *dry.*', 'One more *lap.*', null,
+      'The lightning dies. *Flash* *is* *down.*', 'Doom never had to *chase* *him.*'],
+    win: 'Doom wins.',
+    epilogue: 'Nobody outruns Doom.',
+  },
 };
