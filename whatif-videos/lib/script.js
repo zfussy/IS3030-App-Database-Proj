@@ -48,6 +48,32 @@ const nice = s => s.toLowerCase().replace(/(^|[^a-z'])([a-z])/g, (m, p, c) => p 
 const DEFAULT_STORY = c => ({ title: c.name.toLowerCase(), home: 'another world', who: `${nice(c.short)}. Nobody has ever stopped them.`,
   pu: [`${nice(c.short)} starts to glow. *${nice((c.anim && c.anim.powerups || ['Powering up'])[0])}.*`, `Everything at once. *${nice((c.anim && c.anim.powerups || ['', 'Full power'])[1])}.*`], call: nice(c.moves.ult.name) + '!' });
 
+// ---------- choreography variants (user: "every video should have different battle sequences") ----------
+// The story beats keep their anchor hits (opener 2.0, counter 6.0, clash end, ult 17.5, K.O. 18.0) because the narration sits on
+// them; what happens INSIDE each beat changes per video. The style of each section rotates with the episode number, so two
+// videos in a row never share one; counts, rhythm, camera and route come from the matchup. Engine + SFX both read spec.fight.choreo.
+const EX_STYLES = ['air', 'ground', 'blink', 'rush'], CL_STYLES = ['sky', 'ground', 'orbit'], LAST_STYLES = ['parry', 'dodge', 'clash'];
+function choreo(id, episode, f) {
+  const r = rng(id + '#choreo'), n = (lo, hi) => lo + Math.floor(r() * (hi - lo + 1)), oth = s => s === 'a' ? 'b' : 'a';
+  const rhythm = (t0, t1, k, swing) => { const dt = (t1 - t0) / (k - 1), sw = Math.min(swing, Math.max(0, (dt - .1) / (2 * dt))); return Array.from({ length: k }, (_, i) => +(t0 + i * dt + (i && i < k - 1 ? (i % 2 ? 1 : -1) * sw * dt : 0)).toFixed(3)); };   // uneven, never closer than 0.1 s
+  // opener (melee openers only): 1-3 blocked blows before the heavy one at 2.0
+  const ok = n(1, 3), op = rhythm(.95 + r() * .15, 1.6 + r() * .15, Math.max(2, ok), r() * .2).slice(0, ok);
+  // exchange (beat 2, close fights): 4.5 → 5.5, then the counter combo at 5.62
+  const exStyle = EX_STYLES[episode % EX_STYLES.length], exN = exStyle === 'rush' ? n(5, 7) : n(5, 9);
+  const exT = rhythm(4.48 + r() * .18, 5.42 + r() * .08, exN, r() * .28), cBy = f.counter.by;
+  let side = r() < .5 ? 'a' : 'b'; const exBy = exT.map((_, i) => { if (exStyle === 'rush') return cBy; if (i && r() < .25) return side; side = i ? oth(side) : side; return side; });
+  const exHit = exT.map((_, i) => (exStyle === 'rush' ? i % 2 === 1 : r() < .34) ? 'hit' : 'block');
+  if (!exHit.includes('hit')) exHit[n(1, exHit.length - 1)] = 'hit';   // somebody always gets through
+  // melee clash (beat 3): 9.55 → 11.0, the loser is thrown at 11.2
+  const clStyle = CL_STYLES[(episode + n(0, 2)) % CL_STYLES.length], clN = n(5, 9), clT = rhythm(9.52 + r() * .14, 10.85 + r() * .15, clN, r() * .25);
+  let cs = r() < .5 ? 'a' : 'b'; const clBy = clT.map((_, i) => { if (i) cs = r() < .2 ? cs : oth(cs); return cs; });
+  const last = { style: LAST_STYLES[(episode + 1) % LAST_STYLES.length], t: +(16.0 + r() * .25).toFixed(3) };
+  // camera tendencies and the route across the battlefield
+  const cam = { psi: +((r() - .5) * .5).toFixed(3), h: +(.7 + r() * .7).toFixed(3), d: +(.9 + r() * .22).toFixed(3), roll: +(.5 + r() * 1.3).toFixed(3) };
+  const route = [+((r() < .5 ? -1 : 1) * (.8 + r() * .6)).toFixed(3), +((r() < .5 ? -1 : 1) * (.6 + r() * .5)).toFixed(3)];
+  return { op, ex: { style: exStyle, t: exT, by: exBy, hit: exHit }, cl: { style: clStyle, t: clT, by: clBy }, last, cam, route };
+}
+
 function buildSpec(a, b, episode = 1) {
   const v = S.decide(a, b);
   const W = v.winner === a.id ? a : b, L = v.winner === a.id ? b : a;
@@ -204,6 +230,7 @@ function buildSpec(a, b, episode = 1) {
     tl, roster, select, stats, winsW, paper: null, faceoff: vsLine, faceoffLines, fight, story, arena: SC.arena, epilogue,
     verdict: { odds: v.odds, reasons: reasons.slice(0, 3), flip: ['REMATCH?', `${nL.toUpperCase()} FANS, SPEAK UP`], cta: cta.cta, ctaSay: cta.say, winLine },
   };
+  spec.fight.choreo = choreo(spec.id, episode, spec.fight);
   spec.cues = cues(spec);
   spec.post = post(spec, W, L, v);
   spec.narration = narration(spec, a, b, W, L, v);
@@ -276,15 +303,21 @@ function cues(spec) {
   // fight: generic per-kind sounds, on the beat clock
   addF(.3, kindSnd[f.opener.move.kind] || 'whoosh', { dur: 1.6 });
   addF(2.0, 'explosion'); addF(2.5, f.opener.def.kind === 'clones' ? 'poof' : 'hit');
-  if (f.style === 'close') { addF(4.2, 'whoosh'); addF(4.6, 'punches', { dur: 1.1 }); addF(5.7, 'charge', { dur: .3 }); }
+  const CH = f.choreo;
+  if (CH && f.opener && f.opener.move.kind === 'rush') CH.op.forEach(t => addF(t, 'hit'));
+  if (f.style === 'close') { addF(4.2, 'whoosh');
+    if (CH) CH.ex.t.forEach((t, i) => { if (CH.ex.style === 'blink') addF(t - .05, 'whoosh'); addF(t, CH.ex.hit[i] === 'hit' ? 'hit' : (i % 2 ? 'slash' : 'hit'), { dur: .25 }); });
+    else addF(4.6, 'punches', { dur: 1.1 });
+    addF(5.7, 'charge', { dur: .3 }); }
   else { addF(4.3, 'scan', { dur: 1.3 }); addF(5.7, 'whoosh'); }
   addF(6.0, 'impact'); addF(6.05, 'hit');
   addF(8.3, 'charge', { dur: 1.2 }); addF(9.5, kindSnd[f.big.move.kind] || 'beam', { dur: 2.1 }); addF(9.6, 'hit');
   if (f.clash) {
     addF(9.55, f.clash.type === 'beam' ? (kindSnd[f.clash.move.kind] || 'beam') : 'slash', { dur: 2.0 }); addF(9.6, 'boom');
-    if (f.clash.type === 'melee') for (let i = 0; i < 7; i++) addF(9.6 + i * .22, i % 2 ? 'hit' : 'slash', { dur: .3 });
+    if (f.clash.type === 'melee') (CH ? CH.cl.t : [0, 1, 2, 3, 4, 5, 6].map(i => 9.6 + i * .22)).forEach((t, i) => addF(t, i % 2 ? 'hit' : 'slash', { dur: .3 }));
     addF(11.5, 'explosion');
   } else addF(11.6, 'whoosh');
+  if (CH && f.style === 'close') addF(CH.last.t, CH.last.style === 'dodge' ? 'whoosh' : CH.last.style === 'clash' ? 'slash' : 'hit');
   addF(13.2, 'charge', { dur: 4.0 }); addF(17.3, ultSnd, { dur: .7 });
   addF(18, 'impact'); addF(18.05, 'explosion', { big: true }); addF(19.6, 'debris', { dur: 2 });
   // verdict

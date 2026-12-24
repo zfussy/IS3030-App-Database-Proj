@@ -257,20 +257,25 @@ function hitSpark(x, y, k, col = '#fff', s = 1) {
 function smokePuff(x, y, k, s = 1, seed = 0) { if (k <= 0 || k >= 1) return; for (let i = 0; i < 7; i++) { const a = rnd(i + seed) * 6.28, d = 60 * s * eOut(k); ctx.fillStyle = `rgba(235,230,245,${.9 * (1 - k)})`; ctx.beginPath(); ctx.arc(x + Math.cos(a) * d, y + Math.sin(a) * d * .6, s * (40 + 30 * rnd(i + seed + 4)) * (.5 + k), 0, 7); ctx.fill(); } }
 // ---------- IMPACT SYSTEM: hitstop, impact frames, impact bursts (fight beat-units) ----------
 let IMPACTS = null, IMPACTS_FOR = null;
+// choreography of this video (lib/script.js choreo): defaults reproduce the old fixed template for specs made before it existed
+const CHO_DEF = { op: [1.15, 1.5], ex: { style: 'air', t: [0, 1, 2, 3, 4, 5, 6].map(k => +(4.66 + k * .16).toFixed(3)), by: [0, 1, 2, 3, 4, 5, 6].map(k => k % 2 ? 'a' : 'b'), hit: [0, 1, 2, 3, 4, 5, 6].map(k => k % 3 === 1 ? 'hit' : 'block') },
+  cl: { style: 'sky', t: [0, 1, 2, 3, 4, 5, 6].map(k => +(9.62 + k * .22).toFixed(3)), by: [0, 1, 2, 3, 4, 5, 6].map(k => k % 2 ? 'a' : 'b') }, last: { style: 'parry', t: 16.12 }, cam: { psi: 0, h: 1, d: 1, roll: 1 }, route: [1.15, .85] };
+const CHO = () => (SP && SP.fight && SP.fight.choreo) || CHO_DEF;
 function impactsOf() { // every hit that lands, with a power 0.5 (jab) … 3 (K.O.)
   if (IMPACTS_FOR === SP) return IMPACTS; IMPACTS_FOR = SP;
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = s => s === 'a' ? 'b' : 'a', Fx = { a: A, b: B };
   const o = f.opener, oT = oth(o.by), c = f.counter, cT = oth(c.by), bg = f.big, bT = oth(bg.by), u = f.ult, CLOSE = f.style === 'close', clash = f.clash, I = [];
   I.push({ t: 2.0, p: ['dodge', 'phase'].includes(o.def.kind) ? .6 : o.def.kind === 'clones' ? 1.0 : 1.3, at: o.def.kind === 'dodge' ? 'ghost' : oT, col: o.move.color });
-  if (CLOSE) for (let k = 0; k < 7; k++) I.push({ t: 4.66 + k * .16, p: .5, at: k % 2 ? 'b' : 'a', col: Fx[k % 2 ? 'a' : 'b'].color });
+  const CH = CHO();
+  if (CLOSE) CH.ex.t.forEach((t, k) => { const by = CH.ex.by[k], hit = CH.ex.hit[k] === 'hit'; I.push({ t, p: hit ? .8 : .5, at: by === 'a' ? 'b' : 'a', col: Fx[by].color, cut: hit && hasBlade(Fx[by]) }); });
   if (CLOSE) counterCombo(Fx[c.by]).slice(0, -1).forEach(x => I.push({ t: x.t, p: .8, at: cT, col: Fx[c.by].color, cut: hasBlade(Fx[c.by]) }));
   I.push({ t: 6.0, p: 2, at: cT, col: Fx[c.by].color, cut: hasBlade(Fx[c.by]) });
   I.push({ t: 6.95, p: 1.1, at: cT, col: '#fff1d0' });                                                       // crash-down in the next location
   if (CLOSE && clash) {
     if (clash.type === 'beam') { I.push({ t: 9.6, p: 1.6, at: 'mid', col: mcol(clash.move) }); I.push({ t: 11.5, p: 2.2, at: bg.by, col: mcol(clash.move) }); }
-    else { for (let k = 0; k < 7; k++) I.push({ t: 9.62 + k * .22, p: .7, at: 'mid', col: Fx[k % 2 ? 'a' : 'b'].color }); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color, cut: hasBlade(Fx[bT]) }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
+    else { CH.cl.t.forEach((t, k) => I.push({ t, p: .7, at: 'mid', col: Fx[CH.cl.by[k]].color })); I.push({ t: 11.2, p: 1.8, at: bg.by, col: Fx[bT].color, cut: hasBlade(Fx[bT]) }); I.push({ t: 11.75, p: 1, at: bg.by, col: '#fff1d0' }); }
   } else I.push({ t: 9.7, p: ['dodge', 'phase'].includes(bg.def.kind) ? .5 : bg.def.kind === 'shield' ? 1.2 : 1.4, at: bT, col: mcol(bg.move) });
-  if (CLOSE) I.push({ t: 16.12, p: .9, at: 'mid', col: '#ffffff' });                                                // the last swing, parried
+  if (CLOSE) I.push({ t: CH.last.t, p: CH.last.style === 'clash' ? 1.3 : CH.last.style === 'dodge' ? .5 : .9, at: 'mid', col: CH.last.style === 'clash' ? Fx[wS].color : '#ffffff' });   // the last swing: parried / dodged / blade-on-blade
   I.push({ t: u.move.kind === 'rush' || u.move.kind === 'slash' ? 17.6 : 17.45, p: 1.6, at: lS, col: mcol(u.move) });
   I.push({ t: 18.0, p: 3, at: lS, col: mcol(u.move) });
   I.forEach((x, i) => { x.h = x.p < 1 ? .012 : .03 + .045 * x.p; x.c = (x.p < 1 ? 2 : 2.5) * x.h; x.i = i; });   // barrage jabs: ~1-frame stop so exchanges flow; heavy hits keep the full freeze
@@ -676,8 +681,9 @@ const WARM = ['naruto', 'luffy', 'goku', 'tanjiro', 'cap', 'spiderman', 'allmigh
 const isWarm = F => CANON_ON && F && WARM.includes(F.id);
 const isSuper = F => !(CANON_ON && F.canon && F.canon.powers === false);    // no powers (Batman, Joker...) → human-height jumps
 function blinkTimes() {   // every blow of an exchange happens after a teleport
-  const f = SP.fight, T = []; if (f.style === 'close') for (let k = 0; k < 7; k++) T.push(4.66 + k * .16);
-  if (f.style === 'close' && f.clash && f.clash.type === 'melee') for (let k = 0; k < 7; k++) T.push(9.62 + k * .22);
+  const f = SP.fight, CH = CHO(), T = [];   // ground brawls and pressure rushes stay put; airborne / blink exchanges teleport every blow
+  if (f.style === 'close' && ['air', 'blink'].includes(CH.ex.style)) T.push(...CH.ex.t);
+  if (f.style === 'close' && f.clash && f.clash.type === 'melee' && CH.cl.style !== 'ground') T.push(...CH.cl.t);
   return T;
 }
 // speed ramp: windows centred on the big hits; f(u) = u + k/2π·sin(2πu)·sin²(πu) keeps the hit on time,
@@ -694,7 +700,7 @@ function rampT(t) {
 function fightPathRaw(t) {
   const f = SP.fight, wS = SP.winner, lS = wS === 'a' ? 'b' : 'a', oth = x => x === 'a' ? 'b' : 'a', c = f.counter, cT = oth(c.by), bg = f.big;
   const away = sd => sd === 'a' ? -1 : 1, Fx = { a: A, b: B };
-  const phiAt = q => 1.15 * eInOut(seg(q, 7.3, 8.4)) + .85 * eInOut(seg(q, 12.3, 13.3));
+  const RT = CHO().route, phiAt = q => RT[0] * eInOut(seg(q, 7.3, 8.4)) + RT[1] * eInOut(seg(q, 12.3, 13.3));
   const S = [0, 0], lead = { a: 0, b: 0 }, depth = { a: 0, b: 0 }, fly = { a: 0, b: 0 };
   const travel = (q0, q1, dist, sign) => { const k = eInOut(seg(t, q0, q1)), ph = phiAt(q0); S[0] += Math.cos(ph) * dist * sign * k; S[1] += Math.sin(ph) * dist * sign * k; };
   lead[cT] += away(cT) * 11 * (eOut(seg(t, 6.0, 6.8)) - eInOut(seg(t, 6.5, 7.6))); travel(6.5, 7.6, 11, away(cT));
@@ -702,10 +708,13 @@ function fightPathRaw(t) {
   lead[lS] += away(lS) * 9 * eOut(seg(t, 18.0, 19.3));
   ['a', 'b'].forEach((sd, i) => {
     depth[sd] = (Fx[sd].flies ? 1.6 : .45) * Math.sin(t * (Fx[sd].flies ? .9 : .7) + i * 2.4);
+    if (f.style === 'close' && f.clash && f.clash.type === 'melee' && CHO().cl.style === 'orbit') {   // orbit clash: they circle each other while trading
+      const ow = eInOut(seg(t, 9.3, 9.7)) * (1 - eInOut(seg(t, 11.0, 11.4))), ang = 2.6 * seg(t, 9.4, 11.2);
+      depth[sd] += ow * (i ? -1 : 1) * 1.4 * Math.sin(ang); lead[sd] += ow * (i ? -1 : 1) * 1.0 * (Math.cos(ang) - 1); }
     if (Fx[sd].flies) fly[sd] = 1.3 + .8 * Math.sin(t * .6 + i) + 1.5 * Math.sin(seg(t, 13, 17.5) * Math.PI) * (sd === wS ? 1 : 0);
   });
   // blink-teleports: each blow of an exchange lands somewhere new on the field
-  blinkTimes().forEach((tc, k) => { const a = rnd(k + hashS(SP.id)) * 6.28, d = 2.2 * eInOut(seg(t, tc - .06, tc - .015)); S[0] += Math.cos(a) * d; S[1] += Math.sin(a) * d; });
+  const BD = CHO().ex.style === 'blink' ? 3.6 : 2.2; blinkTimes().forEach((tc, k) => { const a = rnd(k + hashS(SP.id)) * 6.28, d = BD * eInOut(seg(t, tc - .06, tc - .015)); S[0] += Math.cos(a) * d; S[1] += Math.sin(a) * d; });
   return { S, phi: phiAt(t), lead, depth, fly };
 }
 function airOf(t) {   // anime altitude (metres) on top of normal flight: super-jumps, aerial exchanges, crash-downs
@@ -715,16 +724,21 @@ function airOf(t) {   // anime altitude (metres) on top of normal flight: super-
   if (MELEE_KINDS.includes(o.move.kind) || (o.move.design || {}).leap) air[o.by] += arc(.3, .9, 1.6) * cap(o.by);
   if ((f.ult.move.design || {}).leap && !Fx[wS].flies) air[wS] += arc(17.1, 17.75, 2.4) * cap(wS);                                    // leaping dash
   if (CLOSE) {   // the exchange goes airborne: both launch, trade blows at height (a new altitude every teleport), counter sends one flying
-    const up = eOut(seg(t, 4.12, 4.6));
-    ['a', 'b'].forEach(sd => { let h = 5.2 * up; blinkTimes().slice(0, 7).forEach((tc, k) => { h += (rnd(k * 3 + 1) - .45) * 1.6 * eInOut(seg(t, tc - .06, tc - .015)); }); if (t < CUTS[1]) air[sd] += h * capX; });
-    if (t >= CUTS[1]) { air[cT] += 5.6 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95))); air[c.by] += 5.2 * cap(c.by) * (1 - eInOut(seg(t, CUTS[1], 7.45))); }
+    const EX = CHO().ex, H0 = { air: 5.2, blink: 5.2, rush: 1.1, ground: 0 }[EX.style] ?? 5.2, J = EX.style === 'blink' ? 2.6 : 1.6, up = eOut(seg(t, 4.12, 4.6));
+    ['a', 'b'].forEach(sd => { let h = H0 * up; if (H0 > 2) EX.t.forEach((tc, k) => { h += (rnd(k * 3 + 1) - .45) * J * eInOut(seg(t, tc - .06, tc - .015)); });
+      if (EX.style === 'rush') EX.t.forEach(tc => { h += .5 * Math.sin(Math.PI * clamp(seg(t, tc - .12, tc + .06))); });   // short hops into each blow
+      if (t < CUTS[1]) air[sd] += h * capX; });
+    const L0 = H0 > 2 ? 1 : .6;   // from the ground the counter launches less high
+    if (t < CUTS[1] && H0 <= 2) air[cT] += 3.2 * cap(cT) * eOut(seg(t, 6.0, 6.45));
+    if (t >= CUTS[1]) { air[cT] += 5.6 * L0 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95))); air[c.by] += 5.2 * L0 * cap(c.by) * (1 - eInOut(seg(t, CUTS[1], 7.45))); }
   } else {
     air[cT] += t < CUTS[1] ? 3.2 * cap(cT) * eOut(seg(t, 6.0, 6.45)) : 3.2 * cap(cT) * (1 - eIn(seg(t, CUTS[1], 6.95)));    // launched by the counter, crashes in the next scene
     air[c.by] += arc(5.5, 6.2, 1.4) * cap(c.by);
   }
   if (CLOSE && clash && clash.type === 'melee') {   // sky clash: rise, zig-zag teleports, the loser is spiked down
-    const up = eOut(seg(t, 9.25, 9.6)), dn = eIn(seg(t, 11.2, 11.75));
-    ['a', 'b'].forEach(sd => { let h = 4.5 * up; blinkTimes().slice(7).forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * capX; });
+    const CL = CHO().cl, H1 = { sky: 4.5, orbit: 1.6, ground: 0 }[CL.style] ?? 4.5, up = eOut(seg(t, 9.25, 9.6)), dn = eIn(seg(t, 11.2, 11.75));
+    ['a', 'b'].forEach(sd => { let h = H1 * up; if (CL.style === 'sky') CL.t.forEach((tc, k) => { h += (rnd(k * 5 + 2) - .45) * 2 * eInOut(seg(t, tc - .06, tc - .015)); });
+      if (CL.style === 'ground') CL.t.forEach(tc => { h += .35 * Math.sin(Math.PI * clamp(seg(t, tc - .1, tc + .05))); }); h *= sd === bg.by ? 1 - dn : 1 - eInOut(seg(t, 11.3, 12.1)); air[sd] += h * capX; });
   } else if (!(CLOSE && clash)) { const bd = bg.move.design; air[bg.by] += (Fx[bg.by].flies ? 1.5 : (!bd || bd.leap) ? arc(9.3, 10.3, 2.2) : 0) * cap(bg.by) * (t < 11.6 ? 1 : 0); }   // leaps to fire down
   ['a', 'b'].forEach(sd => { if (!needsAnchors(Fx[sd]) || t >= 18) return;   // swing arcs between the anchor structures on every scene change
     air[sd] += arc(7.85, 8.5, 5.5) + arc(12.3, 13.25, 7) + arc(2.55, 3.75, 4.5) + (sd === wS ? arc(16.9, 17.6, 4) : 0); });
@@ -1251,11 +1265,11 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     const fo = o.by === 'a' ? 1 : -1;
     if (MELEE_KINDS.includes(o.move.kind)) {          // sprint in, two blocked blows, then the heavy one lands at 2.0
       dashTo(o.by, oT, eOut(seg(t, .3, .8)) * (1 - eInOut(seg(t, 2.4, 3.2))));
-      const L = [{ t: 1.15, p: pickStrike(F[o.by], 0) }, { t: 1.5, p: pickStrike(F[o.by], 1) }, { t: 2.0, p: pickStrike(F[o.by], 3), w: .16, big: true }];
+      const L = [...CHO().op.map((tt, i) => ({ t: tt, p: pickStrike(F[o.by], i) })), { t: 2.0, p: pickStrike(F[o.by], 3), w: .16, big: true }];
       const run = blend(POSE.run, walkPose(gt * 16, 1), .35);
       st[o.by].pose = t < .9 ? blend(POSE.guard, run, Math.sin(seg(t, .2, .9) * Math.PI)) : comboP(t, L, POSE.guard); st[o.by].palm = 1;
       st[o.by].x += fo * lungeOf(t, L);
-      const H = [{ t: 1.15, kind: 'block' }, { t: 1.5, kind: 'block' }]; if (['tank', 'shield', 'regen'].includes(o.def.kind)) H.push({ t: 2.0, kind: o.def.kind === 'shield' ? 'block' : 'hit', push: o.def.kind === 'tank' ? 14 : 48 });
+      const H = CHO().op.map(tt => ({ t: tt, kind: 'block' })); if (['tank', 'shield', 'regen'].includes(o.def.kind)) H.push({ t: 2.0, kind: o.def.kind === 'shield' ? 'block' : 'hit', push: o.def.kind === 'tank' ? 14 : 48 });
       const r = reactP(t, H, st[oT].pose); if (!F[oT].flies) st[oT].pose = r.p; st[oT].x += fo * r.dx;
     } else {                                          // ranged: load up, release with recoil
       const k = seg(t, .1, .55); const oW = designPose(o.move, 'wind', POSE.windup); st[o.by].pose = t < .55 ? blend(POSE.guard, oW, eInOut(k)) : blend(designPose(o.move, 'rel', projPose(o.move)), oW, .35 * bump(t, .7, .05, .05, .4)); st[o.by].palm = 1;
@@ -1274,9 +1288,11 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
     // exchange: both rush the middle and trade blows, then the underdog lands the clean hit
     const inK = eOut(seg(t, 4.2, 4.6)), back = eInOut(seg(t, 6.8, 7.7));
     ['a', 'b'].forEach(s => { const mx = WORLD_ON ? (s === 'a' ? 440 : 640) : (s === 'a' ? 330 : 750); st[s].x = lerp(base[s][0], mx, inK * (1 - back)); st[s].y = lerp(base[s][1], 1240, inK * (1 - back)); st[s].trail = inK > .04 && inK < .96 ? [base[s][0], base[s][1]] : null; });
+    const EX = CHO().ex;
+    if (EX.style === 'rush' && t >= 4.3) { const dr = (cT === 'a' ? -1 : 1) * 190 * eInOut(seg(t, EX.t[0] - .1, EX.t[EX.t.length - 1] + .1)) * (1 - back); st.a.x += dr; st.b.x += dr; }   // pressure: one drives the other back across the field
     if (t >= 4.3 && t < 5.95) {                       // trading blows: every strike is thrown, blocked or eaten, with footwork
       const atk = { a: [], b: [] }, def = { a: [], b: [] };
-      for (let k = 0; k < 7; k++) { const tg = k % 2 ? 'b' : 'a', by = other(tg), tc = 4.66 + k * .16; atk[by].push({ t: tc, p: pickStrike(F[by], k), w: .08 }); def[tg].push({ t: tc, kind: k % 3 === 1 ? 'hit' : 'block', push: 30 }); }
+      EX.t.forEach((tc, k) => { const by = EX.by[k], tg = other(by); atk[by].push({ t: tc, p: pickStrike(F[by], k), w: EX.style === 'ground' ? .1 : .08 }); def[tg].push({ t: tc, kind: EX.hit[k], push: EX.style === 'rush' ? 44 : 30 }); });
       ['a', 'b'].forEach(s => { const fw = s === 'a' ? 1 : -1, r = reactP(t, def[s], POSE.guard); st[s].pose = comboP(t, atk[s], r.p); st[s].x += fw * (lungeOf(t, atk[s], 30) - r.dx); });
     }
     const CB = counterCombo(F[c.by]), cfin = CB[CB.length - 1].p;
@@ -1307,7 +1323,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
       const inK = eOut(seg(t, 9.3, 9.6)), out = eInOut(seg(t, 11.4, 12.2));
       ['a', 'b'].forEach(s => { const mx = WORLD_ON ? (s === 'a' ? 425 : 655) : (s === 'a' ? 370 : 710); st[s].x = lerp(base[s][0], mx, inK * (1 - out)); st[s].y = lerp(base[s][1], 1250, inK * (1 - out)); st[s].trail = inK > .04 && inK < .96 ? [base[s][0], base[s][1]] : null; });
       if (t < 11.25) { const atk = { a: [], b: [] }, def = { a: [], b: [] };
-        for (let k = 0; k < 7; k++) { const by = k % 2 ? 'a' : 'b', tg = other(by), tc = 9.62 + k * .22; atk[by].push({ t: tc, p: pickStrike(F[by], k + 2), w: .1 }); def[tg].push({ t: tc, kind: 'block' }); }
+        const CL = CHO().cl; CL.t.forEach((tc, k) => { const by = CL.by[k], tg = other(by); atk[by].push({ t: tc, p: pickStrike(F[by], k + 2), w: .1 }); def[tg].push({ t: tc, kind: 'block' }); });
         ['a', 'b'].forEach(s => { const fw = s === 'a' ? 1 : -1, r = reactP(t, def[s], POSE.guard); st[s].pose = comboP(t, atk[s], r.p); st[s].x += fw * (lungeOf(t, atk[s], 34) - r.dx); }); }
       if (t >= 11.2) { st[bg.by].pose = POSE.hurt; st[bg.by].x += (bg.by === 'a' ? -1 : 1) * 200 * eOut(seg(t, 11.2, 11.6)) * (1 - out); }
     }
@@ -1325,9 +1341,14 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   if (t >= 13 && t < 18) {
     st[wS].pose = blend(POSE.cast, designPose(u.move, 'wind', u.move.kind === 'rush' || u.move.kind === 'slash' ? POSE.guard : POSE.raise), eOut(seg(t, 13, 13.5))); st[wS].aura = 1; st[wS].palm = 1;
     if (t > 15.5 && !CLOSE) { st[lS].pose = designPose(F[lS].moves.open, 'rel', POSE.fire); st[lS].palm = 1; }
-    if (CLOSE && t > 15.55 && t < 17.1) { const ls = [{ t: 16.12, p: pickStrike(F[lS], 2), w: .16, big: true }], fw = lS === 'a' ? 1 : -1;
-      dashTo(lS, wS, eOut(seg(t, 15.6, 15.95)) * (1 - eInOut(seg(t, 16.45, 16.95)))); st[lS].pose = comboP(t, ls, POSE.guard); st[lS].x += fw * lungeOf(t, ls, 30);
-      const pr = eOut(seg(t, 15.95, 16.08)) * (1 - eInOut(seg(t, 16.3, 16.6))); st[wS].pose = blend(st[wS].pose, POSE.block, pr); }
+    if (CLOSE && t > 15.55 && t < 17.1) { const LS = CHO().last, lt = LS.t, d0 = lt - 16.12, ls = [{ t: lt, p: pickStrike(F[lS], 2), w: .16, big: true }], fw = lS === 'a' ? 1 : -1;
+      dashTo(lS, wS, eOut(seg(t, 15.6 + d0, 15.95 + d0)) * (1 - eInOut(seg(t, 16.45 + d0, 16.95)))); st[lS].pose = comboP(t, ls, POSE.guard); st[lS].x += fw * lungeOf(t, ls, 30);
+      if (LS.style === 'dodge') {   // the winner slips it: a sidestep back out of range, the swing cuts air
+        const sl = eOut(seg(t, lt - .12, lt + .04)) * (1 - eInOut(seg(t, lt + .35, lt + .8))); st[wS].x += fw * 95 * sl; st[wS].y -= 40 * Math.sin(Math.PI * clamp(seg(t, lt - .12, lt + .3))); st[wS].pose = blend(st[wS].pose, POSE.kneel, .35 * sl);
+      } else if (LS.style === 'clash') {   // both swing: blade meets blade (fist meets fist), then they spring apart
+        const ws = [{ t: lt, p: pickStrike(F[wS], 4), w: .16, big: true }]; st[wS].pose = comboP(t, ws, st[wS].pose); st[wS].x -= fw * lungeOf(t, ws, 30);
+        const sp = eOut(seg(t, lt + .02, lt + .3)) * (1 - eInOut(seg(t, lt + .4, lt + .85))); st[wS].x += fw * 60 * sp; st[lS].x -= fw * 60 * sp;
+      } else { const pr = eOut(seg(t, lt - .17, lt - .04)) * (1 - eInOut(seg(t, lt + .18, lt + .48))); st[wS].pose = blend(st[wS].pose, POSE.block, pr); } }
     const uD = u.move.design || {};
     if ((u.move.kind === 'rush' || u.move.kind === 'slash' || uD.lunge) && t >= 17.3) { st[wS].pose = designPose(u.move, 'rel', u.move.kind === 'slash' ? POSE.slash : POSE.punch); dashTo(wS, lS, eIn(seg(t, 17.3, 17.7))); }
     else if (t >= 17.3) st[wS].pose = designPose(u.move, 'rel', u.move.kind === 'megabeam' ? POSE.fire : st[wS].pose);
@@ -1349,7 +1370,7 @@ function fightState(t, gt) { // pure: where everyone is and how they stand at fi
   if ((bg.move.design || {}).spin && inWin(t, 9.45, 10.1)) st[bg.by].spin = TAU * eInOut(seg(t, 9.45, 10.1));                                       // designed spin attacks
   if ((o.move.design || {}).spin && inWin(t, .5, 1.1)) st[o.by].spin = TAU * eInOut(seg(t, .5, 1.1));                                                       // charging tremble
   if (CLOSE && clash && clash.type === 'melee' && inWin(t, 11.2, 12.0)) st[bg.by].roll = -.8 * Math.sin(seg(t, 11.2, 12.0) * Math.PI);
-  if (inWin(t, 13.2, 17.2)) { const k = eInOut(seg(t, 13.2, 13.9)) * (1 - eInOut(seg(t, 16.7, 17.2))) * (CLOSE ? 1 - bump(t, 16.1, .25, .3, .3) : 1); st[wS].yaw = lerp(.62, 1.4, k); st[wS].squash = 1 + k * (.05 + .03 * Math.sin(gt * 22)); }   // power-up facing the camera
+  if (inWin(t, 13.2, 17.2)) { const k = eInOut(seg(t, 13.2, 13.9)) * (1 - eInOut(seg(t, 16.7, 17.2))) * (CLOSE ? 1 - bump(t, CHO().last.t - .02, .25, .3, .3) : 1); st[wS].yaw = lerp(.62, 1.4, k); st[wS].squash = 1 + k * (.05 + .03 * Math.sin(gt * 22)); }   // power-up facing the camera
   if ((u.move.kind === 'rush' || u.move.kind === 'slash') && inWin(t, 17.3, 17.75)) st[wS].spin = TAU * 2 * eIn(seg(t, 17.3, 17.75));                // tornado rush
   if (t >= 18) {                                                                                                                                      // K.O.: launched, tumbles, lands flat
     const away = lS === 'a' ? -1 : 1, kt = seg(t, 18.0, 19.3);
@@ -1482,6 +1503,7 @@ function sceneFight(t, gt) {
       const herm = j => { const m0 = cut(Ap, A0) ? 0 : tan(Ap, A1, j) * h, m1 = cut(A1, An) ? 0 : tan(A0, An, j) * h, u2 = u * u, u3 = u2 * u;
         return (2 * u3 - 3 * u2 + 1) * A0[j] + (u3 - 2 * u2 + u) * m0 + (-2 * u3 + 3 * u2) * A1[j] + (u3 - u2) * m1; };
       if (h < .01) { psi = A1[1]; camH = A1[2]; dm = A1[3]; cr = A1[4]; } else { psi = herm(1); camH = herm(2); dm = Math.max(.5, herm(3)); cr = herm(4); }
+      { const CC = CHO().cam; psi += CC.psi; camH *= CC.h; dm *= CC.d; cr *= CC.roll; }   // this video's camera tendencies (angle, height, distance, dutch)
       const f0 = A0[5] ? A0[6] : 0, f1 = A1[5] ? A1[6] : 0; fw = lerp(f0, f1, k); lookOff = lerp(A0[7] || 0, A1[7] || 0, k); fside = (k < .5 ? A0[5] : A1[5]) || A0[5] || A1[5] || null; break; }
     psi += .06 * Math.sin(gt * .23) + .02 * Math.sin(gt * 1.7); camH += .12 * Math.sin(gt * .31); cr += .008 * Math.sin(gt * 2.3);   // handheld drift
     dm *= 1 - Math.min(.35, punch * 1.6);
