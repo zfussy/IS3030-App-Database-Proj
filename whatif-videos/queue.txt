@@ -31,3 +31,6 @@
 014-loki-vs-maul
 010-joker-vs-cap
 018-batman-vs-grogu
+038-kakashi-vs-vader
+039-naruto-vs-thor
+037-doommcu-vs-flash

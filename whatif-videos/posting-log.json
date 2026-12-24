@@ -161,6 +161,14 @@
         "037-doommcu-vs-flash"
       ],
       "version": "v13: fluid motion (bodies on ones at 60 fps, Catmull-Rom mocap, wider strike blends), gap-free audio, audited models (Doom 6/10)"
+    },
+    {
+      "date": "2026-12-24",
+      "videos": [
+        "038-kakashi-vs-vader",
+        "039-naruto-vs-thor"
+      ],
+      "version": "v13 daily run: fluid motion, hand-written stories, both 7/10"
     }
   ]
 }
