@@ -20,6 +20,8 @@ Fight section holds (8%→7% from 20–44s); viewers leave after the K.O. → ve
 - 2026-12-21 · v6/v7 (user request): 3D blocky models, cinematic story intro, narrator only, impact frames; then real combat, a 3D battlefield and canon details (data/canon.js). The queue is re-rendered in this style.
 - 2026-12-22 · v9–v10 (user requests): living faces, voice-first mix at -14 LUFS, word-synced captions, anime look (on twos, cel shading), hand-written stories (data/stories.js).
 - 2026-12-23 · v11 (user request): real motion capture drives the fighters (CMU database). Data: Doom vs Madara hit 844 views / 95 likes, so the Doom series goes next, starting with Doom vs Jin-Woo.
+- 2026-12-23 · v12–v12.1 (user requests): physics ragdoll K.O., team review (5s select, first blow ~10s, poll end card, no ticking clock), canon audit of all 60 fighters, gap-free audio mix. Data 12-24: Doom vs Ichigo, the first v12.1 video, has the best retention yet (87/60/49% at 1/3/5s, 15.0s avg watch).
+- 2026-12-24 · v13 (user request): fluid motion: bodies on ones at 60 fps instead of 12 drawings/s, Catmull-Rom mocap, wider strike blends. No data-driven change today (one v12.1 video, 150 views).
 
 ## 2026-12-19 (daily run)
 
@@ -90,3 +92,27 @@ Decision (one change): make the Doom series the next videos. Today's video is Do
 also trending), re-made on the current engine (real motion capture, hand-written story) rather than sending the older Doom renders.
 Retention still halves by 3s on every video, so the first 3 seconds stay the main thing to improve once v9+ videos have data.
 Delivered: 024-doommcu-vs-jinwoo (v11: real motion capture + hand-written story).
+
+## 2026-12-24 (daily run)
+
+Account: 0 followers reported (Windsor's follower series still reads 0) · 4 public videos.
+**Doom vs Ichigo (v12.1, team-review cut) posted ~00:10 UTC: 150 views and 10 likes in about 12 hours, with the best retention of any video so far.**
+Doom vs Madara slowed down (844 → 855).
+
+| Video | Views | Δ vs 12-23 | Likes | Comments | Shares | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man (v1) | 105 | +1 | 2 | 0 | 0 | 8.7s | 1.6% | 68% | 46% | 31% | 17% | 10% | 8% | 4% |
+| Zoro vs Itachi (v1) | 97 | +1 | 1 | 1 | 0 | 9.1s | 2.8% | 69% | 46% | 32% | 19% | 12% | 8% | 6% |
+| Doom vs Madara (v4, cold open) | 855 | +11 | 95 | 1 | 0 | 11.1s | 1.9% | 75% | 51% | 34% | 22% | 12% | 9% | 6% |
+| Doom vs Ichigo (v12.1) | 150 | new | 10 | 1 | 0 | **15.0s** | **4.7%** | **87%** | **60%** | **49%** | **31%** | **20%** | **16%** | **11%** |
+
+Read: Doom vs Ichigo beats Doom vs Madara at every point on the curve: 87/60/49/31% at 1/3/5/10s against 75/51/34/22%.
+Average watch is up 35% (15.0s vs 11.1s) and the full-watch rate is 2.4x. This is the first video with the team-review changes:
+a 5s character select, the first exchange at about 10s, a big poll end card and no ticking clock.
+The like rate (6.7%) is below Madara's 11%, but Madara's came after it was pushed to 8x more people, so it isn't comparable yet.
+Decision: the evidence points the same way as yesterday's changes, but it's one video at 150 views, so no new pacing change today.
+Today's engine change was the user's request instead (fluid motion: bodies on ones at 60 fps, smooth mocap). Check whether
+Doom vs Flash (the first v13 video) holds the Ichigo curve. The biggest remaining drop is still 0–3s (100 → 60%).
+The Doom series is out of close matchups (the remaining Doom fights all score 9/10 or 10/10), so the next two videos are the
+hand-written Kakashi vs Vader and Naruto vs Thor (both 7/10).
+Delivered: 037-doommcu-vs-flash (v13, user request), plus 038-kakashi-vs-vader and 039-naruto-vs-thor (v13).
