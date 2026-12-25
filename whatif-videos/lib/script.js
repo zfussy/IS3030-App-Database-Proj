@@ -231,7 +231,7 @@ const PRON = [['Luffy', 'Loofy'], ['Itachi', 'Itahchi'], ['Madara', 'Mahdahrah']
   ['Giri', 'Geary'], ['Jin-Woo', 'Jin Woo'], ['Bagua', 'Bah gwah'], ['Mangekyo', 'Mahngehkyoh'], ['Rinnegan', 'Rinnehgahn'], ['Getsuga', 'Getsoogah'],
   ['Mugetsu', 'Moogetsoo'], ['Bajrang', 'Bahjrahng'], ['Sukuna', 'Sookoonah'], ['Kurama', 'Koorahmah'], ['Baryon', 'Bareeon'], ['Gojo', 'Gohjoh'],
   ['Zoltraak', 'Zoltrahk'], ['Kaido', 'Kyedoh'], ['Agamotto', 'Agahmotto'], ['Vaapad', 'Vahpad'], ['Soresu', 'Sorehsoo'], ['Ataru', 'Ahtahroo'],
-  ['Apokolips', 'Apockoleeps'], ['Totsuka', 'Totsookah'], ['Raikiri', 'Rye keeree'], ['Snikt', 'Snickt']];
+  ['Apokolips', 'Apockoleeps'], ['Totsuka', 'Totsookah'], ['Raikiri', 'Rye keeree'], ['Snikt', 'Snickt'], ['Kuina', 'Kooeenah']];
 function speakNames(s) { s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, ''); for (const [w, r] of PRON) s = s.replace(new RegExp(`\\b${w}\\b`, 'gi'), r); return s; }
 function say(s) { // make on-screen text speakable
   return s.replace(/\*/g, '')

@@ -135,3 +135,6 @@ Watch when v14 is posted: the meeting scene moves the first hit about 2 s later,
 Matchups: Ichigo against a Marvel villain is the best holder so far, so today's lead video is Thanos vs Ichigo (6/10).
 Canon fixes found on the stills: Gear 5 now has white hair and clothes, and Gojo's blindfold stays off after Six Eyes.
 Made: 040-thanos-vs-ichigo, 041-luffy-vs-thor, 005-zoro-vs-gojo (v14, hand-written stories and directions).
+Delivered: all three, 73.4-74.4 s. The voice check found hits covering words, so the sound was re-mixed (not re-rendered): hits drop up to
+3.7 dB under the narrator, "He swings anyway" is 3 dB louder, and Kuina is now pronounced "koo-ee-nah" (it sounded like "Q&A"). The check no
+longer flags phonetic spellings such as "Loofy". Its one remaining flag is "rains", heard as "reigns" (same sound).

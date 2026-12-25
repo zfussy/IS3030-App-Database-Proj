@@ -178,6 +178,15 @@
         "039-naruto-vs-thor"
       ],
       "version": "v14 re-cut replacing the earlier 037-039: fight director (meeting scene, planned blows, 2-4 unique rounds per fight), 70-73.5s"
+    },
+    {
+      "date": "2026-12-25",
+      "videos": [
+        "040-thanos-vs-ichigo",
+        "041-luffy-vs-thor",
+        "005-zoro-vs-gojo"
+      ],
+      "version": "v14.1: v14 plus per-line narration delivery, no black bars, Gear 5 and unmasked Gojo looks, sound re-mixed so hits step back under the narrator"
     }
   ]
 }

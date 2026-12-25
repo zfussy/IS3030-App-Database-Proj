@@ -353,7 +353,7 @@ def main():
         envv = follow(lvl, a, r); envv = np.clip(envv / (np.percentile(envv[envv > 1e-4], 90) if (envv > 1e-4).any() else 1), 0, 1)
         g = (1 - .65 * envv) * np.minimum(ride, 1)   # under a quiet line the music drops too, so the words stay on top
         mL = mL * g; mR = mR * g; v = v * ride
-        hush = np.minimum(ride, 1) ** 2; fxL = fxL * hush; fxR = fxR * hush   # hits step back twice as far, or they bury a whisper
+        hush = np.minimum(ride, 1) ** 2 * (1 - .35 * envv); fxL = fxL * hush; fxR = fxR * hush   # hits step back under any spoken word (up to -3.7 dB), and twice as far under a whisper
     else:
         v = np.zeros(n)
     # gap fill: wherever narrator + hits + ducked music leave the mix more than ~14 dB under its running level (a line

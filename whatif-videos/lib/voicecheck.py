@@ -11,6 +11,16 @@ NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 100'.split(), 'zero one two three four fi
 def words(s): return [NUM.get(w, w) for w in re.sub(r"[^a-z0-9 ]", '', re.sub(r'[-–—/]', ' ', s.lower().replace('’', "'"))).split()]
 
 
+def respelled():
+    """names the narrator reads from a phonetic spelling (PRON in script.js): {phonetic word: real words}"""
+    src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'script.js')).read(); src = src[src.index('const PRON'):]; src = src[:src.index(']];') + 3]
+    return {w: words(real) for real, ph in re.findall(r"\['([^']+)', '([^']+)'\]", src) for w in words(ph)}
+
+
+RESPELLED = respelled()
+def is_respelled(w): return w in RESPELLED or (w.endswith('s') and w[:-1] in RESPELLED)
+
+
 def names(s):
     """capitalised words that do not start a sentence"""
     return {w for m in re.finditer(r"(?<![.!?:])\s([A-Z][\w'-]*)", s) for w in words(m.group(1))} - {'i', 'im', 'ill', 'ive', 'id'}
@@ -23,6 +33,8 @@ def lost(script, heard):
         if tag in ('equal', 'insert'): continue
         near = heard[max(0, b0 - 1):b1 + 1]
         for w in script[a0:a1]:
+            real = RESPELLED.get(w) or RESPELLED.get(w[:-1], [])   # "Loofy" is heard as "Luffy"
+            if any(difflib.SequenceMatcher(a=r, b=h).ratio() >= .75 for r in real for h in near): continue
             if not any(difflib.SequenceMatcher(a=w, b=h).ratio() >= .75 for h in near) and not (len(w) > 3 and w in joined): miss.append(w)
     return miss
 
@@ -52,7 +64,7 @@ def main():
         if miss:
             clear = lost(script, hear(dry, l))
             for w in dict.fromkeys(miss):
-                fail = w not in nm; bad += fail
+                fail = w not in nm and not is_respelled(w); bad += fail
                 print(f"  {'✘' if fail else '·'} {l['T']:.1f}s \"{w}\" {'unclear in the voice itself' if w in clear else 'buried in the mix'}{'' if fail else ' (a name, not counted)'}: {l['text']}")
     g = [l.get('gain_db', 0) for l in lines]
     print(f"  voice check: {len(lines)} lines, {bad} lost words, fastest {max([l.get('wpm', 0) for l in lines if len(l['text'].split()) > 2] or [0])} words/min, volume range {max(g) - min(g):.0f} dB {'✘' if bad else '✔'}")
