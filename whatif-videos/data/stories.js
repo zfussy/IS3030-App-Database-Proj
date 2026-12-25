@@ -63,6 +63,7 @@ module.exports = {
       'The smile\'s gone. *Gojo* *is* *down.*', 'Zoro doesn\'t even look *back.*'],
     win: 'Zoro wins.',
     epilogue: 'Kuina would be proud.',
+    delivery: { epilogue: { tag: '[sad]' } },
   },
   // Two kings who made themselves. Jin-Woo rose with an army of the dead; Doom stands alone, and that's the point.
   'doommcu-vs-jinwoo': {
@@ -120,6 +121,7 @@ module.exports = {
       'The sky stops falling. *Ichigo* *is* *down.*', 'Thanos doesn\'t *smile.*'],
     win: 'Thanos wins.',
     epilogue: 'He called it mercy.',
+    delivery: { epilogue: { tag: '[sad]' } },
   },
   // Two gods, and only one of them knows it. Lightning can't hurt a rubber man; the axe can.
   'luffy-vs-thor': {
