@@ -1781,7 +1781,6 @@ function sceneFight(t, gt) {
   if (inWin(t, 6.18, 6.35)) flash(.6 * (1 - seg(t, 6.18, 6.35)));
 
   // letterbox for the finisher
-  { const lb = 110 * eOut(seg(t, 13, 13.4)) * (1 - seg(t, 19.5, 20.2)); if (lb > 0) { ctx.fillStyle = '#000'; ctx.fillRect(0, H - lb, W, lb); } }
   // HUD: fighting-game health bars with a lagging damage chunk, portraits and a timer
   const hpAt = tt => { const hp = { a: 1, b: 1 };
     hp[oT] -= o.def.kind === 'tank' ? .03 : .0;
