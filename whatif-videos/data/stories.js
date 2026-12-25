@@ -107,4 +107,32 @@ module.exports = {
     win: 'Doom wins.',
     epilogue: 'Nobody outruns Doom.',
   },
+  // Certainty against love: Thanos already knows how it ends; Ichigo pays everything he has to prove him wrong.
+  'thanos-vs-ichigo': {
+    a: 'Thanos. He thinks he\'s *saving* you.',
+    b: 'Ichigo. He protects *everyone.*',
+    vs: 'One would kill half to save half.',
+    pu: ['Ichigo\'s done talking. *Bankai.*', 'Thanos lifts the gauntlet. *Four* *stones.*',
+      'He trades his powers for one shot. *Final* *Getsuga.*', 'The gauntlet is full. *All* *six* *stones.*'],
+    fight: ['No warning. *Getsuga* *Tensho!*', 'Thanos opens a *portal.* Gone.', 'So Ichigo gets *close.*',
+      '*Zangetsu* cuts him. *One* *drop* of blood.', 'Everything in one swing. *Getsuga!*', 'Thanos turns back *time.* It never *happened.*',
+      'Ichigo gave up everything. It\'s *fading.*', 'He swings *anyway.*', null,
+      'The sky stops falling. *Ichigo* *is* *down.*', 'Thanos doesn\'t *smile.*'],
+    win: 'Thanos wins.',
+    epilogue: 'He called it mercy.',
+  },
+  // Two gods, and only one of them knows it. Lightning can't hurt a rubber man; the axe can.
+  'luffy-vs-thor': {
+    a: 'Luffy. Just a boy in a *straw* *hat.*',
+    b: 'Thor. An actual *god.*',
+    vs: 'A god against a kid from the sea.',
+    pu: ['The sky goes black. *God* *of* *Thunder.*', 'Luffy bites his arm and blows. *Gear* *Fourth.*',
+      'Thor stops holding back. *Bifrost* *power.*', 'His heart beats like drums. The sun god. *Gear* *Fifth.*'],
+    fight: ['Thor doesn\'t wait. *Stormbreaker* *Throw!*', 'It bends him. He\'s *rubber.*', 'Now Luffy\'s having *fun.*',
+      'But rubber can be *cut.* *Stormbreaker* *Chop!*', 'Thor calls down the *whole* *storm.*', 'Rubber doesn\'t feel *lightning.* *Red* *Roc!*',
+      'Thor looks up. That\'s not a boy. That\'s a *god.*', 'Thor swings *laughing.*', null,
+      'The storm clears. *Thor* *is* *down.*', 'Luffy just wants *lunch.*'],
+    win: 'Luffy wins.',
+    epilogue: 'Two gods. One hat.',
+  },
 };

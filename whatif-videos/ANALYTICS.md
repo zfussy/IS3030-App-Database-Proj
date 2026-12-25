@@ -116,3 +116,22 @@ Doom vs Flash (the first v13 video) holds the Ichigo curve. The biggest remainin
 The Doom series is out of close matchups (the remaining Doom fights all score 9/10 or 10/10), so the next two videos are the
 hand-written Kakashi vs Vader and Naruto vs Thor (both 7/10).
 Delivered: 037-doommcu-vs-flash (v13, user request), plus 038-kakashi-vs-vader and 039-naruto-vs-thor (v13).
+
+## 2026-12-25 (daily run)
+
+Account: 0 followers reported (Windsor's follower series still reads 0) · 4 public videos · nothing new posted since Doom vs Ichigo.
+
+| Video | Views | Δ vs 12-24 | Likes | Comments | Shares | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man (v1) | 105 | +0 | 2 | 0 | 0 | 8.7s | 1.6% | 68% | 46% | 31% | 17% | 10% | 8% | 4% |
+| Zoro vs Itachi (v1) | 97 | +0 | 1 | 1 | 0 | 9.1s | 2.8% | 69% | 46% | 32% | 19% | 12% | 8% | 6% |
+| Doom vs Madara (v4, cold open) | 880 | +25 | 97 | 1 | 0 | 11.0s | 1.9% | 75% | 50% | 34% | 22% | 12% | 9% | 6% |
+| Doom vs Ichigo (v12.1) | 214 | +64 | 16 | 1 | 0 | **14.2s** | **4.2%** | **86%** | **59%** | **48%** | **30%** | **20%** | **15%** | **10%** |
+
+Read: Doom vs Ichigo kept its lead as it grew from 150 to 214 views (14.2s average watch against 11.0s for Doom vs Madara), so the
+early result was not a fluke of the first viewers. Its like rate is 7.5% against 11.0%. The two v1 videos have stopped getting views.
+Decision: no pacing or hook change. Nothing made after v12.1 has been posted, so v13 and v14 have no data yet.
+Watch when v14 is posted: the meeting scene moves the first hit about 2 s later, so compare retention at 10-15 s with Doom vs Ichigo.
+Matchups: Ichigo against a Marvel villain is the best holder so far, so today's lead video is Thanos vs Ichigo (6/10).
+Canon fixes found on the stills: Gear 5 now has white hair and clothes, and Gojo's blindfold stays off after Six Eyes.
+Made: 040-thanos-vs-ichigo, 041-luffy-vs-thor, 005-zoro-vs-gojo (v14, hand-written stories and directions).

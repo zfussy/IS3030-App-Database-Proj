@@ -548,7 +548,7 @@ function scenePowerUp(pu, k, gt) {
   const cn = F0.canon || {}, ST = _puStyle(F0, L2, pu.name), KD = ST.kind, noPow = KD === 'nopow', auraOK = KD === 'ki', darkA = KD === 'dark';
   const F = (CANON_ON && cn.aura === 'ult' && L2) ? Object.assign({}, F0, { _ult: true }) : F0;
   const col = ST.col, f = pu.side === 'a' ? 1 : -1, t = gt, small = (F0.look && F0.look.small) || 1;
-  if (L2 && tau >= 2.45) FORM_FORCE = pu.side;   // canon transformation from the burst on (engine FORM2)
+  if (L2 && (tau >= 2.45 || (FORM2[SP[pu.side].id] || {})._lv === 1)) FORM_FORCE = pu.side;   // canon transformation from the burst on (engine FORM2)
   const BT = 2.45, bk = tau - BT, ch = seg(tau, .35, 2.35), che = eInOut(ch), FX = 480, GY = 1640, S = 2.25 / Math.pow(small, .8);   // tiny fighters (Grogu, Yoda) are framed closer but stay small
   // camera: low-angle close-up that creeps in during the charge and is blown back by the burst
   const zoom = bk < 0 ? lerp(1.22, 1.34, che) : lerp(1.34, .98, eOut(seg(bk, 0, .3))) - .03 * seg(bk, .3, 1.05);

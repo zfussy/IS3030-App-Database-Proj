@@ -817,12 +817,14 @@ function twosRate(F) {
 }
 // Canon transformations that stay on after a power-up (team review: Ichigo's Final Getsuga looked identical to his Bankai).
 // Mugetsu form: long black hair to the waist, black bandaged body, a black aura. Applied from the level-2 interlude's burst on.
-const FORM2 = { ichigo: { hair: { style: 'long', color: '#0d0c10' }, torso: '#0b0a0d', torso2: '#2a2622', arm: '#2a2622', collar: '#2a2622', aura: '#1c0508' } };
+const FORM2 = { ichigo: { hair: { style: 'long', color: '#0d0c10' }, torso: '#0b0a0d', torso2: '#2a2622', arm: '#2a2622', collar: '#2a2622', aura: '#1c0508' },
+  luffy: { _keep: true, hair: { style: 'spiky', color: '#f7f7fb' }, torso: '#f4f4f8', torso2: '#f4f4f8', leg: '#f4f4f8', shorts: '#f4f4f8', belt: '#b79be0', eyeColor: '#e0392b' },   // Gear 5: white hair, white clothes, red eyes
+  gojo: { _lv: 1, _keep: true, blindfold: null } };   // the blindfold stays off after Six Eyes
 let FORM_LT = null, FORM_FORCE = null; const _formCache = {};
 function formed(F) {
   const fm = CANON_ON !== false && FORM2[F.id]; if (!fm || !SP.tl || !SP.tl.pu) return F;
-  const side = F.id === A.id ? 'a' : 'b', p = SP.tl.pu.find(q => q.side === side && q.level === 2);
-  if (!(FORM_FORCE === side || (p && FORM_LT != null && FORM_LT >= p.at && FORM_LT < 18.2))) return F;   // the black fades with the K.O. hit
+  const side = F.id === A.id ? 'a' : 'b', p = SP.tl.pu.find(q => q.side === side && q.level === (fm._lv || 2));
+  if (!(FORM_FORCE === side || (p && FORM_LT != null && FORM_LT >= p.at && (fm._keep || FORM_LT < 18.2)))) return F;   // the black fades with the K.O. hit
   const v = _formCache[F.id] || (_formCache[F.id] = Object.assign({}, F, { id: F.id + '-f2', look: Object.assign({}, F.look, fm) }));
   return F._ult ? Object.assign({}, v, { _ult: true }) : v;
 }

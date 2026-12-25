@@ -18,4 +18,7 @@ module.exports = {
   'loki-vs-maul': 'Loki vs Darth Maul. Illusions and daggers vs a double-bladed lightsaber 😳',
   'joker-vs-cap': 'The Joker vs Captain America. Joy buzzers and acid flowers vs a vibranium shield 👀',
   'batman-vs-grogu': "Batman vs Grogu. The world's greatest detective vs the smallest Force user in the galaxy 😳",
+  'thanos-vs-ichigo': 'All six Infinity Stones vs Final Getsuga Ichigo. One of them can turn back time. Can the other one swing fast enough? 😳',
+  'luffy-vs-thor': 'Gear 5 Luffy vs Stormbreaker Thor. Lightning against a man made of rubber... but the axe still cuts 😳',
+  'zoro-vs-gojo': "Gojo's Infinity vs King of Hell Zoro. Can three swords cut what nothing can touch? 👀",
 };
