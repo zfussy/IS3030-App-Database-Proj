@@ -242,7 +242,7 @@ function say(s) { // make on-screen text speakable
     .replace(/\bvs\b\.?/gi, 'versus').replace(/\s+/g, ' ').trim();
 }
 // Delivery: each line has a tag that lib/narrate.py turns into speed, volume and a pause (its DELIVERY table). A hand-written
-// story can direct single lines: delivery: { epilogue: { tag: '[sad]', pause_after: .8 }, pu1: { speed: .9 }, fight4: { gain_db: -4 } }
+// story can direct single lines: delivery: { epilogue: { tag: '[sad]', pause_after: .8 }, pu1: { speed: .9 }, fight4: { gain_db: -4 } }   (fight0 is the meeting line, when the fight has one)
 // Keys: hook, a, b, vs, pu0-3, fight0.. (order of the fight captions), win, epilogue, cta.
 function narration(spec, a, b, W, L, v) {
   const DV = (STORIES[`${a.id}-vs-${b.id}`] || {}).delivery || {}, used = new Set();

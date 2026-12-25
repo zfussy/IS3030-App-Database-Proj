@@ -121,7 +121,7 @@ module.exports = {
       'The sky stops falling. *Ichigo* *is* *down.*', 'Thanos doesn\'t *smile.*'],
     win: 'Thanos wins.',
     epilogue: 'He called it mercy.',
-    delivery: { epilogue: { tag: '[sad]' }, fight7: { gain_db: 3 } },
+    delivery: { epilogue: { tag: '[sad]' }, fight8: { gain_db: 3 } },
   },
   // Two gods, and only one of them knows it. Lightning can't hurt a rubber man; the axe can.
   'luffy-vs-thor': {
