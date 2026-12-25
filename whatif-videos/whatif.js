@@ -106,6 +106,9 @@ async function render(spec, opts = {}) {
   await Promise.all(Array.from({ length: workers }, (_, w) => worker(w)));
   await browser.close();
   await sfxDone;
+  // every spoken word must survive the mix; the video is still written, but the run ends with an error so it gets a listen first
+  const vc = require('child_process').spawnSync('python3', [path.join(ROOT, 'lib/voicecheck.py'), ndir, audio], { stdio: 'inherit' }).status;
+  if (vc !== 0) { process.exitCode = 1; console.log(`  ⚠ ${spec.id}: ${vc === 1 ? 'some words are lost, listen before posting' : 'the voice check did not run, listen before posting'}`); }
   // 4) join segments (no re-encode) and add the audio
   const list = base + '.parts.txt';
   fs.writeFileSync(list, segFiles.filter(Boolean).map(f => `file '${f.replace(/'/g, "'\\''")}'`).join('\n'));

@@ -347,11 +347,13 @@ def main():
             mL *= gate; mR *= gate; fxL = fxL * gate; fxR = fxR * gate
     if ndir:
         v = np.zeros(n); vc = voice_chain(ndir + '/narration.wav'); vc = at_rms(vc, VOICE_DB, active=True); Lv = min(n, len(vc)); v[:Lv] = vc[:Lv]
+        ride = line_gain(tm['lines'], n)   # loud and quiet lines; goes on after the compressor, which would flatten it
         # sidechain duck: fast attack (10 ms), slow release (350 ms), ~-9 dB under the voice
         lvl = np.abs(v); a, r = np.exp(-1 / (.01 * SR)), np.exp(-1 / (.35 * SR))
         envv = follow(lvl, a, r); envv = np.clip(envv / (np.percentile(envv[envv > 1e-4], 90) if (envv > 1e-4).any() else 1), 0, 1)
-        g = 1 - .65 * envv
-        mL = mL * g; mR = mR * g
+        g = (1 - .65 * envv) * np.minimum(ride, 1)   # under a quiet line the music drops too, so the words stay on top
+        mL = mL * g; mR = mR * g; v = v * ride
+        hush = np.minimum(ride, 1) ** 2; fxL = fxL * hush; fxR = fxR * hush   # hits step back twice as far, or they bury a whisper
     else:
         v = np.zeros(n)
     # gap fill: wherever narrator + hits + ducked music leave the mix more than ~14 dB under its running level (a line
@@ -398,6 +400,16 @@ def follow(x, a, r):   # attack/release envelope follower, block-processed for s
     for i, v in enumerate(y):
         s = ab * s + (1 - ab) * v if v > s else rb * s + (1 - rb) * v; e[i] = s
     out = np.repeat(e, blk); return np.pad(out, (0, len(x) - len(out)), mode='edge')
+
+def line_gain(lines, n):
+    """per-line gain_db from timing.json as a smooth curve (40 ms ramps placed in the gaps around each line)"""
+    g = np.ones(n); r = int(.04 * SR)
+    for l in lines:
+        k = 10 ** (l.get('gain_db', 0.0) / 20)
+        if k == 1: continue
+        a, b = int(l['T'] * SR), int((l['T'] + l['dur']) * SR); a0, b0 = max(0, a - r), min(n, b + r)
+        x = np.interp(np.arange(a0, b0), [a - r, a, b, b + r], [0, 1, 1, 0]); g[a0:b0] *= 1 + (k - 1) * x
+    return g
 
 def voice_chain(path):
     """broadcast narration chain: rumble cut, de-mud, presence, compression, de-ess"""

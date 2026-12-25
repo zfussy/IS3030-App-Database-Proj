@@ -241,22 +241,27 @@ function say(s) { // make on-screen text speakable
     .replace(/\b[A-Z][A-Z'.-]+\b/g, w => ['KO', 'K.O.', 'O', 'D', 'M'].includes(w) ? w : w.charAt(0) + w.slice(1).toLowerCase())
     .replace(/\bvs\b\.?/gi, 'versus').replace(/\s+/g, ' ').trim();
 }
+// Delivery: each line has a tag that lib/narrate.py turns into speed, volume and a pause (its DELIVERY table). A hand-written
+// story can direct single lines: delivery: { epilogue: { tag: '[sad]', pause_after: .8 }, pu1: { speed: .9 }, fight4: { gain_db: -4 } }
+// Keys: hook, a, b, vs, pu0-3, fight0.. (order of the fight captions), win, epilogue, cta.
 function narration(spec, a, b, W, L, v) {
-  const N = [], add = (t, end, text, tag = '') => N.push({ t: +t.toFixed(3), end: +end.toFixed(3), text: speakNames(say(text)), tag });
+  const DV = (STORIES[`${a.id}-vs-${b.id}`] || {}).delivery || {}, used = new Set();
+  const N = [], add = (t, end, text, tag = '', id = '') => { used.add(id); N.push({ t: +t.toFixed(3), end: +end.toFixed(3), text: speakNames(say(text)), tag, ...DV[id] }); };
   const T = spec.tl, V = T.verdict[0], s0 = T.select[0];
   const P2 = T.stats[0], VS = T.vs[0] + .1;           // captions: story.a.line over tl.versions, story.b.line over tl.stats
-  add(0.1, s0 + .15, spec.hook, '[excited]');                                   // "What if A fought B?" over the cold open
-  add(s0 + .2, P2, spec.story.a.line, '[serious]');                            // P1 picked
-  add(P2, VS, spec.story.b.line, '[serious]');                                  // P2 picked
-  add(VS, T.meet[0], spec.faceoffLines[0].text, '[whispers]');                // VS splash
+  add(0.1, s0 + .15, spec.hook, '[excited]', 'hook');                                   // "What if A fought B?" over the cold open
+  add(s0 + .2, P2, spec.story.a.line, '[serious]', 'a');                            // P1 picked
+  add(P2, VS, spec.story.b.line, '[serious]', 'b');                                  // P2 picked
+  add(VS, T.meet[0], spec.faceoffLines[0].text, '[whispers]', 'vs');                // VS splash
   // fight + power-up interludes, merged in time order
   const ev = [];
-  T.pu.forEach(p => { ev.push({ t: p.t0 + .05, text: p.line, tag: p.round ? '' : p.level === 2 ? '[shouting]' : '[excited]' }); });
-  spec.fight.captions.forEach(c => ev.push({ t: FT9(T, c.t0) + .05, text: c.text, tag: '' }));
-  ev.sort((x, y) => x.t - y.t).forEach((e, i, arr) => add(e.t, arr[i + 1] ? arr[i + 1].t : V + .3, e.text, e.tag));
-  add(V + .2, V + 1.2, spec.verdict.winLine, '[shouting]');
-  add(V + 1.2, V + 2.8, spec.epilogue);
-  add(V + 2.8, T.end, 'Who really wins? Comment.');   // matches the on-screen poll (sceneVerdictPoll)
+  T.pu.forEach((p, i) => { ev.push({ id: 'pu' + i, t: p.t0 + .05, text: p.line, tag: p.round ? '' : p.level === 2 ? '[shouting]' : '[excited]' }); });
+  spec.fight.captions.forEach((c, i) => ev.push({ id: 'fight' + i, t: FT9(T, c.t0) + .05, text: c.text, tag: '' }));
+  ev.sort((x, y) => x.t - y.t).forEach((e, i, arr) => add(e.t, arr[i + 1] ? arr[i + 1].t : V + .3, e.text, e.tag, e.id));
+  add(V + .2, V + 1.2, spec.verdict.winLine, '[shouting]', 'win');
+  add(V + 1.2, V + 2.8, spec.epilogue, '[serious]', 'epilogue');
+  add(V + 2.8, T.end, 'Who really wins? Comment.', '', 'cta');   // matches the on-screen poll (sceneVerdictPoll)
+  const lost = Object.keys(DV).filter(k => !used.has(k)); if (lost.length) throw new Error(`story ${a.id}-vs-${b.id}: delivery for unknown lines: ${lost.join(', ')}`);
   return N;
 }
 
