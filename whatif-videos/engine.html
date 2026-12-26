@@ -1898,8 +1898,8 @@ function sceneVerdictPoll(t, Wn) {
   epilogueFX(t, true);
   drawFighter(Wn, W / 2, fy, 1.45, 1, isStoic(Wn) ? POSE.calm : blend(POSE.idle, POSE.raise, eOut(seg(t, .35, .9))), t + 43, { aura: .55, palm: 1, yaw: 1.45, spin: isStoic(Wn) ? 0 : Math.PI * 2 * eOut(seg(t, 0, .6)) });
   epilogueFX(t, false); ctx.restore();
-  txt('WINNER', W / 2, 260, 120, '#ffe14a', { stroke: 16, scale: eBack(seg(t, .15, .4)) + .01 });
-  txt(Wn.short, W / 2, 400, fit(Wn.short, 170, 900), Wn.color, { stroke: 22, scale: eBack(seg(t, .45, .7)) + .01, glow: Wn.color, glowBlur: 40, skew: -.12 });
+  txt('WINNER', W / 2, 238, 120, '#ffe14a', { stroke: 16, scale: eBack(seg(t, .15, .4)) + .01 });
+  txt(Wn.short, W / 2, 412, fit(Wn.short, 170, 900), '#fff8ec', { stroke: 26, scale: eBack(seg(t, .45, .7)) + .01, skew: -.12 });   // white on black: a glowing red name on a red card was unreadable
   const pk = seg(t, 1.1, 1.35); if (pk > 0) {   // the poll
     ctx.save(); ctx.globalAlpha = clamp(pk * 2);
     txt('WHO REALLY WINS?', W / 2, 1150, fit('WHO REALLY WINS?', 96, 960), '#ffffff', { stroke: 16, scale: lerp(1.8, 1, eOut(pk)), skew: -.1 });
