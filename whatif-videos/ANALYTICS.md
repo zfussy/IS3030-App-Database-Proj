@@ -138,3 +138,22 @@ Made: 040-thanos-vs-ichigo, 041-luffy-vs-thor, 005-zoro-vs-gojo (v14, hand-writt
 Delivered: all three, 73.4-74.4 s. The voice check found hits covering words, so the sound was re-mixed (not re-rendered): hits drop up to
 3.7 dB under the narrator, "He swings anyway" is 3 dB louder, and Kuina is now pronounced "koo-ee-nah" (it sounded like "Q&A"). The check no
 longer flags phonetic spellings such as "Loofy". Its one remaining flag is "rains", heard as "reigns" (same sound).
+
+## 2026-12-26 (daily run)
+
+Account: 0 followers reported · 4 public videos · nothing new posted since Doom vs Ichigo (12-24).
+
+| Video | Views | Δ vs 12-25 | Likes | Comments | Shares | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man (v1) | 105 | +0 | 2 | 0 | 0 | 8.7s | 1.6% | 68% | 46% | 31% | 17% | 10% | 8% | 4% |
+| Zoro vs Itachi (v1) | 97 | +0 | 1 | 1 | 0 | 9.1s | 2.8% | 69% | 46% | 32% | 19% | 12% | 8% | 6% |
+| Doom vs Madara (v4, cold open) | 899 | +19 | 101 | 1 | 0 | 10.9s | 1.8% | 75% | 50% | 34% | 21% | 12% | 9% | 6% |
+| Doom vs Ichigo (v12.1) | 241 | +27 | 20 | 1 | 0 | **14.3s** | **4.1%** | **86%** | **59%** | **48%** | **30%** | **20%** | **16%** | **10%** |
+
+Read: cold-open videos (Madara, Ichigo) keep beating the two v1 videos at every second; Doom vs Ichigo is still the best holder.
+Decision: no hook or pacing change. Six finished videos (037-041, 005) are not posted, so v13 and v14 still have no data.
+Matchups: Ichigo again for the lead video (Flash vs Ichigo, 6/10), then Tanjiro vs Spider-Man and Gojo vs Magneto (both 6/10).
+Bug fixed (every fighter): after a motion-captured move the rig kept the captured twist, so quiet poses (power-ups, close-ups, the winner)
+could show the torso slid off the hips. Every pose now starts from rest. Videos up to 041 were rendered with the bug.
+Canon fixes: Tanjiro (checkered haori, hanafuda earrings, swept hair, scar and Mark on his left, orange Sun Breathing), Magneto (pointed helmet
+brow, a mouth, no red patches when he blinks, no lightning from his invisible magnetism).

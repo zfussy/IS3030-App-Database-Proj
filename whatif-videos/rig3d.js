@@ -88,7 +88,7 @@
   function faceTextures(L) {
     const S = 512, U = S / 64, X = u => S / 2 + u * U, Y = v => S / 2 + v * U;
     const base = L.head === 'face' || L.head === 'alien' ? L.skin : L.head === 'hood' ? '#05040a' : L.headColor;
-    const isFace = L.head === 'face' || L.head === 'alien';
+    const isFace = L.head === 'face' || L.head === 'alien', openHelm = L.head === 'helmet' && L.eyes === 'dot' && L.plate === L.skin;   // open helmet with the face showing (Magneto)
     const eyeCol = L.eyeColor || '#16121c';
     const browCol = (L.hair && L.hair.style !== 'bald' && L.hair.color) || shade(base, -.5);
     const ink = '#07060f', es = L.eyeSize || 1;
@@ -145,7 +145,7 @@
       else if (st === 'saw') { g.fillStyle = ink; [-11, 11].forEach(u => g.fillRect(...R(u - 4, -10, 8, 8))); g.fillStyle = '#fff'; for (let i = 0; i < 8; i++) { g.beginPath(); g.moveTo(X(-22 + i * 5.5), Y(10)); g.lineTo(X(-16.5 + i * 5.5), Y(10)); g.lineTo(X(-19.25 + i * 5.5), Y(20)); g.fill(); } g.fillStyle = ink; g.fillRect(...R(-24, 9, 48, 2)); }
     };
     const markPath = gg => { const n = Math.max(1, Math.round((L._markK ?? 1) * 5));   // flame-shaped mark licking up the left temple and brow; grows tongue by tongue as it spreads
-      [[-24, 9, 13], [-27.5, 5, 16], [-21, 4, 18], [-25, -1, 15], [-19.5, -2, 14]].slice(0, n).forEach(([u, v, hgt]) => { gg.beginPath(); gg.moveTo(X(u - 3.4), Y(v)); gg.quadraticCurveTo(X(u - 3.6), Y(v - hgt * .6), X(u + 1.5), Y(v - hgt)); gg.quadraticCurveTo(X(u + .6), Y(v - hgt * .45), X(u + 3.4), Y(v)); gg.closePath(); gg.fill(); gg.stroke(); }); };
+      [[24, 1, 13], [27.5, -3, 16], [20.5, -10, 12], [25, -9, 14], [15.5, -14, 10]].slice(0, n).forEach(([u, v, hgt]) => { gg.beginPath(); gg.moveTo(X(u - 3.4), Y(v)); gg.quadraticCurveTo(X(u - 3.6), Y(v - hgt * .6), X(u + 1.5), Y(v - hgt)); gg.quadraticCurveTo(X(u + .6), Y(v - hgt * .45), X(u + 3.4), Y(v)); gg.closePath(); gg.fill(); gg.stroke(); }); };
     const map = canvasTex(S, g => {
       g.fillStyle = col(base); g.fillRect(0, 0, S, S);
       const gr = g.createLinearGradient(0, 0, 0, S); gr.addColorStop(0, 'rgba(255,255,255,.14)'); gr.addColorStop(.6, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(0,0,0,.2)'); g.fillStyle = gr; g.fillRect(0, 0, S, S);
@@ -159,6 +159,9 @@
         } else { g.fillStyle = pl; g.fillRect(...R(-22, -18, 44, 46)); g.strokeStyle = ink; g.lineWidth = 2 * U; g.strokeRect(...R(-22, -18, 44, 46)); }
         if (L.helmetLetter) { g.fillStyle = '#ffffff'; g.strokeStyle = ink; g.lineWidth = .8 * U; g.font = `${11 * U}px Anton, Impact, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(L.helmetLetter, X(0), Y(-24)); g.strokeText(L.helmetLetter, X(0), Y(-24)); }
       }
+      if (L.helmTrim) {   // Magneto: the helmet's brow dips to a point between the eyes, a trim runs round the opening
+        g.fillStyle = col(L.headColor); g.beginPath(); [[-23, -19], [23, -19], [23, -16], [2.4, -14], [0, -5], [-2.4, -14], [-23, -16]].forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.closePath(); g.fill();
+        g.lineJoin = 'round'; [[3.8, ink], [2.2, col(L.helmTrim)]].forEach(([w, c]) => { g.strokeStyle = c; g.lineWidth = w * U; g.beginPath(); [[-22, 28], [-22, -17], [-2.4, -14.5], [0, -5], [2.4, -14.5], [22, -17], [22, 28]].forEach(([u, v], i) => i ? g.lineTo(X(u), Y(v)) : g.moveTo(X(u), Y(v))); g.stroke(); }); }
       if (L.head === 'hood') {
         if (L.hoodMask) { // Doom: riveted iron mask filling the hood
           const mg = g.createLinearGradient(X(-20), 0, X(20), 0); mg.addColorStop(0, shade(L.skin, -.35)); mg.addColorStop(.45, shade(L.skin, .25)); mg.addColorStop(1, shade(L.skin, -.25));
@@ -186,7 +189,7 @@
       paintEyes(g, false);
       // acting variants (power-up lines): eye centres per eye style, so a lid or tint lands on the eye that is drawn
       const EC = st === 'lens' ? [[-12, -5, 24, 15]] : st === 'big' ? [[-12, -4, 20, 18]] : [[-11, -6.5, 17, 14]], eyes = u0 => [[-Math.abs(u0[0]), u0[1], u0[2], u0[3]], [Math.abs(u0[0]), u0[1], u0[2], u0[3]]];
-      const lidCol = L.head === 'cowl' && L.skin ? L.skin : base, lid = ([u, v, w, h]) => { g.fillStyle = col(lidCol); g.fillRect(...R(u - w / 2, v - h / 2 - 1, w, h + 2)); g.strokeStyle = st === 'lens' ? '#ffffff' : ink; g.lineWidth = 1.9 * U; g.lineCap = 'round';
+      const lidCol = (L.head === 'cowl' || openHelm) && L.skin ? L.skin : base, lid = ([u, v, w, h]) => { g.fillStyle = col(lidCol); g.fillRect(...R(u - w / 2, v - h / 2 - 1, w, h + 2)); g.strokeStyle = st === 'lens' ? '#ffffff' : ink; g.lineWidth = 1.9 * U; g.lineCap = 'round';
         g.beginPath(); g.arc(X(u), Y(v - 4), (w * .36) * U, .2 * Math.PI, .8 * Math.PI); g.stroke(); };
       if (L._closed || L._wink) eyes(EC[0]).forEach((e, i) => { if (L._closed || i === 1) lid(e); });
       if (L._pain && !L._closed) eyes(EC[0]).forEach(([u, v, w, h]) => {   // anime pain face: eyes squeezed shut as > <
@@ -194,6 +197,7 @@
         const d = u < 0 ? 1 : -1; g.beginPath(); g.moveTo(X(u - d * w * .32), Y(v - h * .3)); g.lineTo(X(u + d * w * .3), Y(v)); g.lineTo(X(u - d * w * .32), Y(v + h * .3)); g.stroke(); });
       if (L._tint && !L._closed && (st === 'dot' || st === 'sharingan' || st === 'ripple')) eyes(EC[0]).forEach(([u, v]) => { if ((L._wink || L._one) && u > 0) return;
         g.fillStyle = L._tint; g.beginPath(); g.ellipse(X(u), Y(v), 3.8 * U * 1.12, 4.6 * U * 1.32, 0, 0, 7); g.fill(); g.fillStyle = '#ffffff'; g.fillRect(...R(u - 3, v - 3.3, 2.2, 2.2)); });
+      if (L.scarBrow && !L._mark) { g.fillStyle = L.scarBrow; g.strokeStyle = shade(L.scarBrow, -.3); g.lineWidth = .5 * U; g.beginPath(); g.ellipse(X(20), Y(-20), 5 * U, 4 * U, .4, 0, 7); g.fill(); g.stroke(); }   // Tanjiro's burn scar, before the Mark
       if (L._mark) { g.fillStyle = L._mark; g.strokeStyle = shade(L._mark, -.45); g.lineWidth = .7 * U; markPath(g); }
       if (isFace && !L.blindfold && !L.maskEyes && st !== 'big') { // angled brows: inner ends low = determined
         g.fillStyle = col(browCol); [-11, 11].forEach(u => { g.save(); g.translate(X(u), Y(-16)); const br = L._brow === 'angry' ? .42 : L._brow === 'pain' ? -.32 : .2; g.translate(0, (L._brow === 'pain' ? -2.5 : L._brow === 'angry' ? 1.2 : 0) * U); g.rotate(u < 0 ? br : -br); g.fillRect(-7.5 * U, -1.7 * U, 15 * U, 3.4 * U); g.restore(); });
@@ -223,7 +227,7 @@
       else if ((isFace || L.head === 'cowl') && !L.maskLower && L._mouth === 'grit') {   // clenched teeth (pain / strain)
         g.fillStyle = '#ffffff'; g.fillRect(...R(-8, 12, 16, 5)); g.strokeStyle = '#3a0c12'; g.lineWidth = 1.2 * U; g.strokeRect(...R(-8, 12, 16, 5));
         g.lineWidth = .7 * U; g.beginPath(); g.moveTo(X(-8), Y(14.5)); g.lineTo(X(8), Y(14.5)); for (let i = -1; i <= 1; i++) { g.moveTo(X(i * 4), Y(12)); g.lineTo(X(i * 4), Y(17)); } g.stroke(); }
-      else if (isFace && !L.maskLower && !L.beard) { g.fillStyle = 'rgba(70,20,26,.9)'; g.fillRect(...R(-6, 13.5, 12, 2.2)); g.fillRect(...R(-7.5, 14.6, 2, 1.6)); g.fillRect(...R(5.5, 14.6, 2, 1.6)); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(...R(-4, 17, 8, 1.4)); }
+      else if ((isFace || openHelm) && !L.maskLower && !L.beard) { g.fillStyle = 'rgba(70,20,26,.9)'; g.fillRect(...R(-6, 13.5, 12, 2.2)); g.fillRect(...R(-7.5, 14.6, 2, 1.6)); g.fillRect(...R(5.5, 14.6, 2, 1.6)); g.fillStyle = 'rgba(0,0,0,.12)'; g.fillRect(...R(-4, 17, 8, 1.4)); }
       bevel(g, S, .5);
     });
     const glows = st !== 'none' && ['glow', 'visor', 'tvisor', 'sharingan', 'ripple'].includes(st);
@@ -279,6 +283,7 @@
     });
   }
   function cloud(g, x, y, k, c) { g.fillStyle = c; g.strokeStyle = '#fff'; g.lineWidth = k * .8; g.beginPath(); g.arc(x - 2 * k, y, 2.2 * k, 0, 7); g.arc(x + 1 * k, y - 1.4 * k, 2.6 * k, 0, 7); g.arc(x + 3.6 * k, y + .3 * k, 2 * k, 0, 7); g.fill(); g.stroke(); }
+  const checkTex = (a, b, nx, ny) => canvasTex(256, g => { for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { g.fillStyle = col((i + j) % 2 ? a : b); g.fillRect(i * 256 / nx, j * 256 / ny, 256 / nx + 1, 256 / ny + 1); } });   // ichimatsu checks (Tanjiro's haori)
   const cloudTex = (base, c) => canvasTex(128, g => { g.fillStyle = col(base); g.fillRect(0, 0, 128, 128); cloud(g, 40, 40, 5, c); cloud(g, 92, 96, 5, c); });
 
   // ---------- build a fighter ----------
@@ -304,7 +309,7 @@
       if (L.pouches) [-1, 1].forEach(sz => [0, 1, 2].forEach(i => torso.add(at(box(8, 12, 9, toon(shade(L.belt, -.15)), 1.6), td / 2 + 4, -th + 8, sz * (14 + i * 10))))); }
     if (L.collar) torso.add(at(box(td + 10, 12, tw * .8, toon(L.collar), 2), 0, -4, 0));
     if (L.cloak) { // open long coat: back + side panels and tails
-      const cm = L.clouds ? toon('#ffffff', { map: cloudTex(L.cloak, L.clouds) }) : toon(L.cloak);
+      const cm = L.clouds ? toon('#ffffff', { map: cloudTex(L.cloak, L.clouds) }) : L.check ? toon('#ffffff', { map: checkTex(L.cloak, L.check, 4, 4) }) : toon(L.cloak);
       torso.add(at(box(6, th + 6, tw + 10, cm, 2.5), -td / 2 - 3, -th / 2, 0));
       [-1, 1].forEach(sz => torso.add(at(box(td + 6, th + 6, 6, cm, 2.5), 0, -th / 2, sz * (tw / 2 + 4))));
       R.tails = [];
@@ -330,7 +335,7 @@
     };
     R.legs = [1, -1].map(sz => { const l = limb(l1, l2, lw, toon(C('leg')), null, 0); l.p1.position.set(0, R.hip, sz * (lw / 2 + 2)); body.add(l.p1);
       l.end.add(at(box(44, 17, lw * .92, toon(C('foot')), 3, .45, 0, .1), 9, -3, 0)); if (L.knee) l.p2.add(at(box(8, 14, lw * .7, toon(L.knee), 2), lw / 2 + 3, 0, 0)); return l; });
-    R.arms = [1, -1].map(sz => { const a = limb(58, 60, aw, toon(C('arm')), toon(C('hand')), 23 * bulk); a.p1.position.set(0, -10, sz * (tw / 2 + aw / 2 + 2)); torso.add(a.p1); return a; });
+    R.arms = [1, -1].map(sz => { const a = limb(58, 60, aw, L.check ? toon('#ffffff', { map: checkTex(L.cloak, L.check, 2, 3) }) : toon(C('arm')), toon(C('hand')), 23 * bulk); a.p1.position.set(0, -10, sz * (tw / 2 + aw / 2 + 2)); torso.add(a.p1); return a; });
     R.wpn = [];
     if (L.weapon) buildWeapon(R, R.arms[0].end, L.weapon, 0);
     if (L.weapon2) buildWeapon(R, R.arms[1].end, L.weapon2, 1);
@@ -390,6 +395,10 @@
         if (hairStyle !== 'slick' && hairStyle !== 'curl' && hairStyle !== 'undercut') head.add(at(box(10, 12, hz + 6, hc), hx / 2 - 2, topY - 6, 0)); // fringe
         if (hairStyle === 'undercut') [-1, 1].forEach(sz => head.add(at(box(12, 16, hz * .46, hc, 2), hx / 2 - 1, topY - 9, sz * hz * .25)));   // Levi: centre-parted fringe over a shaved undercut
       }
+      if (hairStyle === 'swept') {   // Tanjiro: combed back off the forehead, rough spikes at the crown and nape, brighter tips
+        const tip = toon(L.hair.tip || L.hair.color), lock = (x, y, z, rx, rz, r, h) => { const s = spike(r, h, hc); s.position.set(x, y, z); s.rotation.set(rx, 0, rz); head.add(s); const k = spike(r * .5, h * .5, tip, 0); k.position.y = h * .52; s.add(k); };
+        head.add(at(box(hx * .84, 20, hz + 6, hc, 3.2, .5), -8, topY - 1, 0)); head.add(at(box(18, hy * .7, hz + 6, hc, 3.2, .5, 0, .1), -hx / 2 + 1, topY - hy * .3, 0));
+        for (let i = 0; i < 5; i++) { const z = -26 + i * 13; lock(16, topY + 1, z, z * .02, .42 + .22 * (i % 2), 13, 44 + 8 * (i % 2)); lock(-10, topY + 7, z * .9, z * .022, .95 + .12 * (i % 2), 14, 50); lock(-hx / 2 - 2, topY - 14 - 6 * (i % 2), z * .85, z * .01, 1.75, 11, 34); } }
       if (hairStyle === 'long') { const g = new T3.Group(); g.position.set(-hx / 2 - 4, topY - 6, 0); head.add(g); g.add(at(box(14, 96, hz + 4, hc), 0, -48, 0)); R.longHair = g; }
       if (hairStyle === 'slick') head.add(at(box(8, 8, hz * .6, hc), hx / 2 - 4, topY + 6, 6));
       if (hairStyle === 'curl') { head.add(at(box(8, 8, hz * .6, hc), hx / 2 - 4, topY + 6, 0)); const c = spike(6, 18, hc); c.position.set(hx / 2 + 3, topY - 4, 4); c.rotation.z = -2.6; head.add(c); }   // Superman's spit curl
@@ -402,6 +411,7 @@
       if (hairStyle === 'tilted') for (let i = 0; i < 5; i++) { const s = spike(18, 62, hc); s.position.set(-4, topY + 4, -22 + i * 11); s.rotation.z = 1.0 + i * .05; head.add(s); }
       if (hairStyle === 'antenna') [-10, 12].forEach((z, i) => { const s = spike(5, 70, hc); s.position.set(2, topY + 8, z); s.rotation.x = (i ? -1 : 1) * .25; head.add(s); });
       if (L.ears === 'long') [-1, 1].forEach(sz => { const s = spike(9, 50, toon(L.skin)); s.position.set(-4, 2, sz * hz / 2); s.rotation.x = sz * 1.35; head.add(s); });
+      if (L.earrings) [-1, 1].forEach(sz => { const e = new T3.Group(); e.position.set(4, -13, sz * (hz / 2 + 3)); head.add(e); e.add(at(box(9, 19, 2.5, toon('#f7f3e8'), 1.4, .1), 0, -10, 0)); e.add(at(box(6, 6, 3.4, toon(L.earrings), 0, .5), 0, -7, 0)); e.add(at(box(7, 1.6, 3.4, toon(L.earrings), 0, 0), 0, -15, 0)); });   // hanafuda cards: a red sun over the hills
       if (L.smallHorns) [-1, 1].forEach(sz => { const k = spike(7, 26, toon(L.smallHorns)); k.position.set(4, topY + 2, sz * 14); k.rotation.set(sz * .25, 0, -.3); head.add(k); });
       if (L.beard) head.add(at(box(12, 22, hz * .9, toon(L.beard)), hx / 2 + 2, -hy / 2 + 6, 0));
       if (L.headband) { head.add(at(box(hx + 6, 10, hz + 6, toon(L.headband), 2), 0, 20, 0)); head.add(at(box(4, 14, 26, toon("#c7ccd6"), 2), hx / 2 + 4, 20, 0)); }   // forehead, above the brows (was over the eyes)
@@ -556,13 +566,17 @@
       R.wpn.forEach(Wp => { if (Wp) Wp.wrist.visible = !want || want === 'mjolnir'; }); if (R.mouthSword) R.mouthSword.visible = !want || want === 'grenade'; }
     { // acting (power-up lines): face variant, hair tint, blade ignite
       const fc = opt.face, key = fc ? JSON.stringify(fc) : '';
-      if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark, _markK: fc.markK, _pain: fc.pain, _brow: fc.brow, _mouth: fc.mouth }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }
+      if (R.faceMat) { let v = R.faceBase; if (key) { v = R.faces[key] || (R.faces[key] = (() => { const ft = faceTextures(Object.assign({}, L, { _wink: fc.wink, _one: fc.one, _closed: fc.closed, _tint: fc.tint, _mark: fc.mark || L._mark, _markK: fc.mark ? fc.markK : L._markK, _pain: fc.pain, _brow: fc.brow, _mouth: fc.mouth }, fc.noBlind ? { blindfold: null } : {})); return { map: ft.map, emissiveMap: ft.emissiveMap || R.blackTex }; })()); }
         if (R.faceMat.map !== v.map) { R.faceMat.map = v.map; R.faceMat.emissiveMap = v.emissiveMap; R.faceMat.needsUpdate = true; } }
       if (R.blindMesh) R.blindMesh.visible = !(fc && fc.noBlind);   // Gojo pulls the blindfold off: the band goes, not just its texture
       if (R.hairMat) { const k = opt.hairTint ? opt.hairTint[1] : 0; R.hairMat.color.copy(R.hairBase); if (k > 0) R.hairMat.color.lerp(new T3.Color(opt.hairTint[0]), k);
         if (R.hairMat.emissive) R.hairMat.emissive.set(k > 0 ? opt.hairTint[0] : '#000000').multiplyScalar(.45 * k); }
       const pf = opt.puff || 0; R.torso.scale.set(1 + .55 * pf, 1 + .12 * pf, 1 + .7 * pf); R.arms.forEach(a => { a.p1.scale.set(1 + .9 * pf, 1 - .05 * pf, 1 + .9 * pf); });   // Gear Fourth "Boundman": inflated chest and arms
       const ig = opt.ignite ?? 1; R.wpn.forEach(Wp => { if (Wp && Wp.g) Wp.g.scale.set(1, Math.max(.04, ig), 1); }); }
+    // every pose starts from the rest position: motion capture turns and shifts these joints on all axes, and the lines below only set
+    // some of them, so without this a captured twist stays in the next hand-made pose (torso off the hips, head sideways)
+    { const J = R.rest || (R.rest = [R.body, R.torso, R.head, ...R.legs.flatMap(l => [l.p1, l.p2, l.end]), ...R.arms.flatMap(a => [a.p1, a.p2, a.end])].map(o => [o, o.position.clone(), o.quaternion.clone()]));
+      J.forEach(([o, p, q]) => { o.position.copy(p); o.quaternion.copy(q); }); }
     const yaw = opt.yaw ?? .62, spin = opt.spin || 0;
     R.root.rotation.set(0, (f > 0 ? -yaw : Math.PI + yaw) + spin * (f > 0 ? 1 : -1), 0);
     R.roll.rotation.z = -(opt.roll || 0);

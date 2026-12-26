@@ -445,11 +445,11 @@ const PU_BURST = { aL: 1.95, eL: .2, aR: 1.85, eR: .25, lL: .85, kL: -.55, lR: -
 // how each fighter powers up (canon): ki = glowing aura + light pillar; dark = black aura with a red rim (Sukuna, Itachi,
 // Madara, Bankai); force = colourless (rocks, ripples, refraction; lightning only for lightning users); intense = no aura,
 // shockwave / heat / dust in their colour; nopow = gear + dust + raw intensity (Batman, Cap, Levi, Zoro, Joker, Mando ...)
-const PU_FORM_COL = { 'ULTRA INSTINCT': '#dce6ff', 'SUPER SAIYAN BLUE': '#2fc8ff', 'SUPER SAIYAN': '#ffd83a', 'ULTRA EGO': '#c63cff', 'GEAR FIFTH': '#fff1d8', 'BARYON MODE': '#ff6a3a', 'SAGE MODE': '#ff9a1f' };
+const PU_FORM_COL = { 'ULTRA INSTINCT': '#dce6ff', 'SUPER SAIYAN BLUE': '#2fc8ff', 'SUPER SAIYAN': '#ffd83a', 'ULTRA EGO': '#c63cff', 'GEAR FIFTH': '#fff1d8', 'BARYON MODE': '#ff6a3a', 'SUN BREATHING': '#ff6a1f', 'DEMON SLAYER MARK': '#e0302a', 'SAGE MODE': '#ff9a1f' };
 const PU_DARK_IDS = ['sukuna', 'itachi', 'madara'], PU_NOPOW_IDS = ['zoro', 'saitama'];
 function _puStyle(F, L2, name) {
   const cn = CANON_ON ? (F.canon || {}) : { aura: true }, id = F.id || '', nm = (name || '').toUpperCase();
-  const zap = ['open', 'big', 'ult'].some(k => F.moves && F.moves[k] && /lightning|storm/.test(F.moves[k].kind || ''));
+  const zap = ['open', 'big', 'ult'].some(k => F.moves && F.moves[k] && !F.moves[k].clear && /lightning|storm/.test(F.moves[k].kind || ''));
   let kind;
   if (cn.powers === false || (CANON_ON && PU_NOPOW_IDS.includes(id))) kind = 'nopow';
   else if (CANON_ON && (PU_DARK_IDS.includes(id) || /BANKAI|GETSUGA/.test(nm))) kind = 'dark';

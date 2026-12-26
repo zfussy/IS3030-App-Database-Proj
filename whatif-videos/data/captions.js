@@ -21,4 +21,7 @@ module.exports = {
   'thanos-vs-ichigo': 'All six Infinity Stones vs Final Getsuga Ichigo. One of them can turn back time. Can the other one swing fast enough? 😳',
   'luffy-vs-thor': 'Gear 5 Luffy vs Stormbreaker Thor. Lightning against a man made of rubber... but the axe still cuts 😳',
   'zoro-vs-gojo': "Gojo's Infinity vs King of Hell Zoro. Can three swords cut what nothing can touch? 👀",
+  'flash-vs-ichigo': 'The Flash vs Final Getsuga Ichigo. Infinite Mass Punch against a blade that costs him everything. Who is actually faster? ⚡',
+  'tanjiro-vs-spiderman': 'Tanjiro vs Spider-Man. Sun Breathing against Spider-Sense, and both of them are way too nice for this 😭',
+  'gojo-vs-magneto': "Gojo's Infinity vs Omega level Magneto. Nothing can touch Gojo... so what happens when Magneto doesn't have to? 👀",
 };

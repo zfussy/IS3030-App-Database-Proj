@@ -120,7 +120,9 @@ const LOOK = { jinwoo: { weapon: { type: 'dagger', color: '#8b5cff' }, weapon2: 
   levi: { weapon: { type: 'odm', color: '#e6ecff', rev: true }, weapon2: { type: 'odm', color: '#e6ecff', rev: true } },                  // ODM gear blades, one per hand
   ahsoka: { weapon: { type: 'saber', color: '#e6ecff', rev: true }, weapon2: { type: 'saber', color: '#e6ecff' } },   // Rebels/Ahsoka era: two equal white sabers, main one in reverse grip
   maul: { weapon: { type: 'saberstaff', color: '#ff1f2b' }, grip: 'staff' },                                       // double-bladed saberstaff
-  tanjiro: { weapon: { type: 'katana', color: '#151515', hilt: '#1d3a8a', tsuba: '#c8501e' }, grip: 'two' },   // Rengoku's flame tsuba from the Swordsmith Village arc        // black Nichirin blade, two-handed kenjutsu
+  tanjiro: { weapon: { type: 'katana', color: '#151515', hilt: '#1d3a8a', tsuba: '#c8501e' }, grip: 'two',
+    hair: { style: 'swept', color: '#4a1418', tip: '#a32a2a' }, cloak: '#1f8a5a', check: '#0d1512', earrings: '#d4202a', belt: '#f2f0ea', scarBrow: '#a4504a' },   // checkered haori, hanafuda earrings, burn scar; Rengoku's flame tsuba from the Swordsmith Village arc        // black Nichirin blade, two-handed kenjutsu
+  magneto: { helmTrim: '#7c3aed' },                                                                                  // the brow of the helmet comes to a point
   vader: { grip: 'two' }, luke: { grip: 'two' }, mace: { grip: 'two' }, obiwan: { grip: 'two' } };                   // Form V / VII / Soresu: two hands on the hilt
 // what a thrown move actually looks like in flight (engine: drawThrown)
 const THROWN = { naruto: ['big', 'rasenshuriken'], batman: ['open', 'batarang'], thor: ['open', 'axe'], hulk: ['big', 'rock'], cap: ['open', 'shield'],
