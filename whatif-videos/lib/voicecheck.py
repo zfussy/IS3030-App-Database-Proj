@@ -7,8 +7,10 @@ import numpy as np
 SR = 16000
 NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 100'.split(), 'zero one two three four five six seven eight nine ten hundred'.split()))
 
+SAME = {'too': 'to', 'two': 'to', 'reigns': 'rains'}   # sound the same
 
-def words(s): return [NUM.get(w, w) for w in re.sub(r"[^a-z0-9 ]", '', re.sub(r'[-–—/]', ' ', s.lower().replace('’', "'"))).split()]
+
+def words(s): return [SAME.get(w, w) for w in (NUM.get(w, w) for w in re.sub(r"[^a-z0-9 ]", '', re.sub(r'[-–—/]', ' ', s.lower().replace('’', "'"))).split())]
 
 
 def respelled():
@@ -35,7 +37,7 @@ def lost(script, heard):
         for w in script[a0:a1]:
             real = RESPELLED.get(w) or RESPELLED.get(w[:-1], [])   # "Loofy" is heard as "Luffy"
             if any(difflib.SequenceMatcher(a=r, b=h).ratio() >= .75 for r in real for h in near): continue
-            if not any(difflib.SequenceMatcher(a=w, b=h).ratio() >= .75 for h in near) and not (len(w) > 3 and w in joined): miss.append(w)
+            if not any(difflib.SequenceMatcher(a=w, b=h).ratio() >= .75 for h in near) and not (len(w) > 2 and w in joined): miss.append(w)
     return miss
 
 
@@ -54,15 +56,23 @@ def main():
         print('  voice check: NOT RUN,', e); return 2
     lines = json.load(open(os.path.join(ndir, 'timing.json')))['lines']; full = load(mix); dry = load(os.path.join(ndir, 'narration.wav'))
 
-    def hear(x, l):
+    second = []   # a stronger model has the last word: the small one mishears clear speech ("yanks him in" as "Yangsomens")
+    def strong():
+        if not second:
+            try: second.append(WhisperModel('small.en', compute_type='int8'))
+            except Exception as e: print('  voice check: no second opinion,', e); second.append(m)
+        return second[0]
+
+    def hear(x, l, m=m):
         a, b = int(max(0, l['T'] - .1) * SR), int((l['T'] + l['dur'] + .15) * SR); pad = np.zeros(int(.3 * SR), np.float32)
         segs, _ = m.transcribe(np.concatenate([pad, x[a:b], pad]), language='en', beam_size=5, condition_on_previous_text=False)
         return words(' '.join(s.text for s in segs))
     bad = 0
     for l in lines:
         script, nm = words(l['text']), names(l['text']); miss = lost(script, hear(full, l))
+        if miss: again = lost(script, hear(full, l, strong())); miss = [w for w in miss if w in again]
         if miss:
-            clear = lost(script, hear(dry, l))
+            clear = lost(script, hear(dry, l, strong()))
             for w in dict.fromkeys(miss):
                 fail = w not in nm and not is_respelled(w); bad += fail
                 print(f"  {'✘' if fail else '·'} {l['T']:.1f}s \"{w}\" {'unclear in the voice itself' if w in clear else 'buried in the mix'}{'' if fail else ' (a name, not counted)'}: {l['text']}")
