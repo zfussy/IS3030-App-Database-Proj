@@ -157,3 +157,5 @@ Bug fixed (every fighter): after a motion-captured move the rig kept the capture
 could show the torso slid off the hips. Every pose now starts from rest. Videos up to 041 were rendered with the bug.
 Canon fixes: Tanjiro (checkered haori, hanafuda earrings, swept hair, scar and Mark on his left, orange Sun Breathing), Magneto (pointed helmet
 brow, a mouth, no red patches when he blinks, no lightning from his invisible magnetism).
+End card: the winner's name is now white on black (a red name on a red card could not be read; 041 Luffy vs Thor still has the old card).
+Delivered: 042-flash-vs-ichigo, 043-tanjiro-vs-spiderman, 044-gojo-vs-magneto.

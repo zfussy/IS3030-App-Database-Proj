@@ -187,6 +187,15 @@
         "005-zoro-vs-gojo"
       ],
       "version": "v14.1: v14 plus per-line narration delivery, no black bars, Gear 5 and unmasked Gojo looks, sound re-mixed so hits step back under the narrator"
+    },
+    {
+      "date": "2026-12-26",
+      "videos": [
+        "042-flash-vs-ichigo",
+        "043-tanjiro-vs-spiderman",
+        "044-gojo-vs-magneto"
+      ],
+      "version": "v14.2: rest-pose fix for every fighter, Tanjiro and Magneto canon looks, readable winner name on the end card"
     }
   ]
 }
