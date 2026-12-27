@@ -159,3 +159,21 @@ Canon fixes: Tanjiro (checkered haori, hanafuda earrings, swept hair, scar and M
 brow, a mouth, no red patches when he blinks, no lightning from his invisible magnetism).
 End card: the winner's name is now white on black (a red name on a red card could not be read; 041 Luffy vs Thor still has the old card).
 Delivered: 042-flash-vs-ichigo, 043-tanjiro-vs-spiderman, 044-gojo-vs-magneto.
+
+## 2026-12-27 (daily run)
+
+Account: follower series still reads 0 (latest day 12-26) · 0 profile views on 12-26 · 6 public videos, 2 new.
+
+| Video | Views | Δ vs 12-26 | Likes | Comments | Shares | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s | For You / Search |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Naruto vs Iron Man (v1) | 105 | +0 | 2 | 0 | 0 | 8.7s | 1.6% | 68% | 46% | 31% | 17% | 10% | 8% | 4% | 90% / 0% |
+| Zoro vs Itachi (v1) | 97 | +0 | 1 | 1 | 0 | 9.1s | 2.8% | 69% | 46% | 32% | 19% | 12% | 8% | 6% | 95% / 0% |
+| Doom vs Madara (v4, cold open) | 918 | +19 | 106 | 1 | 0 | 10.9s | 2.0% | 74% | 50% | 34% | 21% | 12% | 9% | 6% | 92% / 7% |
+| Doom vs Ichigo (v12.1) | 267 | +26 | 20 | 1 | 0 | 14.2s | 4.1% | 86% | 58% | 48% | 31% | 20% | 16% | 10% | 80% / 16% |
+| Jin-Woo vs Ichigo (new, posted 12-27 02:37 UTC) | 242 | new | 16 | 0 | 0 | 13.6s | 8.4% | 82% | 55% | 39% | 30% | 19% | 14% | 11% | 99% / 0% |
+| The Rock at the DMV (new, comedy, not made here, posted 12-27 04:39 UTC) | 182 | new | 15 | 0 | 0 | **20.2s** | **21.0%** | 75% | **61%** | **54%** | **41%** | **31%** | **24%** | 11% | 99% / 0% |
+
+Read: the comedy video holds viewers best so far (20.2 s average, 21% finish, against 14.2 s and 8.4% for the best fights). It is one video
+with 182 views after about 8 hours, so treat it as an early sign.
+Decision: no engine change and no new fights made or delivered. The account has moved to the comedy show, which is made and posted from the
+user's Mac, and nine finished fights (037-044, 005) are still unposted.
