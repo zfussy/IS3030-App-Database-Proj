@@ -177,3 +177,24 @@ Read: the comedy video holds viewers best so far (20.2 s average, 21% finish, ag
 with 182 views after about 8 hours, so treat it as an early sign.
 Decision: no engine change and no new fights made or delivered. The account has moved to the comedy show, which is made and posted from the
 user's Mac, and nine finished fights (037-044, 005) are still unposted.
+
+## 2026-12-28 (daily run)
+
+Account: follower series still reads 0, but the Frank Ocean video alone reports 4 new followers · 9 public videos, 5 new since yesterday's
+run. Naruto vs Iron Man and Zoro vs Itachi (both v1) no longer appear in the data (deleted, hidden, or dropped by the connector).
+
+| Video | Views | Δ vs 12-27 | Likes | Comments | Shares | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s | For You / Search |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Frank Ocean staircase (new, music true story, 12-28 03:53 UTC) | **3106** | new | 289 | 1 | 3 | 21.5s | 13.1% | 77% | 59% | 51% | 41% | 33% | 28% | 18% | 98% / 2% |
+| NFL refs follow you home (new, comedy, 12-27 14:35) | 274 | new | 23 | 0 | 0 | **22.8s** | **26.5%** | 80% | **65%** | **57%** | **46%** | **38%** | **30%** | **19%** | 91% / 1% |
+| Charlie Chaplin's body (new, true story, 12-28 01:00) | 256 | new | 22 | 0 | 0 | 14.8s | 13.5% | 76% | 51% | 42% | 23% | 17% | 14% | 9% | 98% / 0% |
+| Bowser returns desk (new, comedy, 12-27 18:02) | 156 | new | 6 | 0 | 0 | 11.7s | 12.1% | 72% | 46% | 31% | 23% | 17% | 14% | 10% | 92% / 1% |
+| Emu War (new, true story, 12-27 22:23) | 125 | new | 11 | 0 | 0 | 11.5s | 7.1% | 71% | 52% | 33% | 20% | 15% | 13% | 6% | 94% / 0% |
+| The Rock at the DMV (comedy) | 185 | +3 | 15 | 0 | 0 | 19.2s | 19.9% | 75% | 58% | 52% | 39% | 30% | 23% | 11% | 93% / 0% |
+| Doom vs Madara (v4, cold open) | 923 | +5 | 106 | 1 | 0 | 10.9s | 2.0% | 74% | 50% | 34% | 21% | 12% | 9% | 6% | 91% / 7% |
+| Doom vs Ichigo (v12.1) | 283 | +16 | 22 | 1 | 0 | 14.9s | 4.4% | 86% | 59% | 49% | 32% | 21% | 16% | 10% | 76% / 19% |
+| Jin-Woo vs Ichigo | 257 | +15 | 18 | 0 | 0 | 12.9s | 7.7% | 81% | 53% | 38% | 29% | 18% | 13% | 10% | 96% / 0% |
+
+Read: Frank Ocean passed every other video in about 9 hours. It was tied to a song that had just dropped; the two older-history stories got
+125 and 256 views, so the timely subject is the likely reason, not the true-story format alone. Among comedy, NFL refs and The Rock hold best.
+Decision: no engine change, no new fights made or delivered (same reason as 12-27: the account has moved on, nine fights are unposted).
