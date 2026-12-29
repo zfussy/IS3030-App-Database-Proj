@@ -198,3 +198,29 @@ run. Naruto vs Iron Man and Zoro vs Itachi (both v1) no longer appear in the dat
 Read: Frank Ocean passed every other video in about 9 hours. It was tied to a song that had just dropped; the two older-history stories got
 125 and 256 views, so the timely subject is the likely reason, not the true-story format alone. Among comedy, NFL refs and The Rock hold best.
 Decision: no engine change, no new fights made or delivered (same reason as 12-27: the account has moved on, nine fights are unposted).
+
+## 2026-12-29 (daily numbers)
+
+Account: follower series still reads 0; per-video counts add up to 12 new followers (Frank Ocean 11, Doja Cat 1) · profile views 4 on 12-27,
+0 so far for 12-28 · 13 public videos, 4 new, none missing since 12-28.
+
+| Video | Views | Δ vs 12-28 | Likes | Comments | Shares | New followers | Length | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s | For You / Search |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Frank Ocean staircase | **16478** | **+13372** | 1418 | 4 | 25 | 11 | 62.1s | **23.5s** | 15.4% | 77% | 59% | 51% | 40% | 32% | 28% | 18% | 97% / 2% |
+| Joe Burrow fossils (new, NFL, 12-28 18:34 UTC) | 334 | new | 19 | 0 | 0 | 0 | 76.0s | 16.5s | 9.0% | 77% | 47% | 39% | 27% | 20% | 16% | 9% | 75% / 23% |
+| Doja Cat 20 songs (new, music, 12-29 03:35) | 260 | new | 27 | 0 | 0 | 1 | 74.2s | 10.4s | 4.5% | 75% | 55% | 49% | 16% | 12% | 10% | 5% | 95% / 4% |
+| Stevie Nicks (new, music, 12-29 11:35) | 133 | new | 16 | 0 | 0 | 0 | 76.7s | 18.7s | 9.2% | 76% | 52% | 41% | 26% | 22% | 22% | 15% | 97% / 2% |
+| Superhero roommate (new, comedy, 12-28 14:35) | 105 | new | 5 | 0 | 0 | 0 | 76.2s | 10.9s | 3.6% | 78% | 63% | 47% | 28% | 14% | 10% | 5% | 92% / 0% |
+| NFL refs follow you home | 278 | +4 | 23 | 0 | 0 | 0 | 59.7s | 22.4s | **26.0%** | 80% | 64% | 57% | 46% | 37% | 29% | 19% | 89% / 1% |
+| Charlie Chaplin's body | 263 | +7 | 22 | 0 | 0 | 0 | 67.4s | 15.1s | 12.7% | 76% | 49% | 40% | 22% | 17% | 14% | 9% | 94% / 1% |
+| The Rock at the DMV | 188 | +3 | 15 | 0 | 0 | 0 | 55.3s | 19.0s | 19.4% | 74% | 57% | 51% | 39% | 30% | 23% | 11% | 91% / 1% |
+| Bowser returns desk | 167 | +11 | 7 | 0 | 0 | 0 | 48.5s | 12.4s | 12.6% | 72% | 48% | 33% | 24% | 18% | 14% | 11% | 90% / 1% |
+| Emu War | 148 | +23 | 13 | 0 | 0 | 0 | 67.7s | 13.2s | 9.3% | 71% | 53% | 35% | 22% | 18% | 15% | 9% | 90% / 0% |
+| Doom vs Madara | 931 | +8 | 106 | 1 | 0 | 0 | 58.1s | 10.9s | 2.0% | 74% | 50% | 34% | 21% | 12% | 9% | 6% | 91% / 8% |
+| Doom vs Ichigo | 296 | +13 | 22 | 1 | 0 | 0 | 60.6s | 14.7s | 4.2% | 85% | 59% | 49% | 32% | 21% | 16% | 10% | 73% / 21% |
+| Jin-Woo vs Ichigo | 263 | +6 | 18 | 0 | 0 | 0 | 54.6s | 12.8s | 7.8% | 80% | 53% | 38% | 29% | 18% | 13% | 10% | 94% / 1% |
+
+Read: a timely music subject is not enough by itself. Doja Cat was just as timely but had 260 views after about 9 hours, against 3106 for
+Frank Ocean at the same age. It matched Frank Ocean at 5 s (49% vs 51%) and then fell to 16% at 10 s (vs 40%), so seconds 5-10 lost the
+viewers. This corrects the 12-28 read. The four new videos run 74-77 s; the three best holders run 55-62 s (small sample, so only a hint).
+Joe Burrow gets 23% of its views from search. Stevie Nicks had been up only about 70 minutes, too early to judge.
