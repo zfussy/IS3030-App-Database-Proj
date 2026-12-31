@@ -254,3 +254,34 @@ Read: the Frank Ocean wave is over (+330 after +13372). The three new videos ope
 age). Travis Scott was only about 75 minutes old. So the opening is today's problem, before pacing or length matter. All three are under
 100 views, so the percentages are rough. All seven videos posted after Frank Ocean run 69-77 s.
 Stevie Nicks is the best of those seven (18.5 s average watch, 12% like rate).
+
+## 2026-12-31 (daily numbers)
+
+Account: follower series still reads 0; per-video counts still add up to 13 new followers (Frank Ocean 11, Doja Cat 1, Stevie Nicks 1) ·
+profile views 10 on 12-29, 0 so far for 12-30 · 16 public videos. The first Travis Scott post (12-30 11:34 UTC, 74 views yesterday) is gone
+and the same caption was posted again on 12-31 03:36 UTC under a new id. That repost is the only new video since 12-30.
+
+| Video | Views | Δ vs 12-30 | Likes | Comments | Shares | New followers | Length | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s | For You / Search |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Travis Scott, Hell of a Night (repost, 12-31 03:36 UTC) | 198 | new | 18 | 0 | 0 | 0 | 69.4s | 14.1s | 6.1% | 70% | 50% | 42% | 31% | 19% | 14% | 8% | 99% / 1% |
+| Frank Ocean staircase | 16906 | +98 | 1440 | 4 | 25 | 11 | 62.1s | **23.3s** | 15.2% | 77% | 59% | 51% | 40% | 32% | 28% | 18% | 97% / 2% |
+| Stevie Nicks | 303 | +37 | 33 | 0 | 1 | 1 | 76.7s | 18.3s | 10.1% | 77% | 52% | 40% | 25% | 20% | 18% | 13% | 85% / 12% |
+| Ohtani sleeps ten hours | 110 | +20 | 3 | 0 | 0 | 0 | 75.1s | 9.5s | 4.9% | 69% | 45% | 31% | 20% | 12% | 8% | 5% | 93% / 5% |
+| Joe Burrow fossils | 373 | +16 | 20 | 0 | 0 | 0 | 76.0s | 15.7s | 8.4% | 76% | 47% | 38% | 26% | 20% | 15% | 8% | 73% / 25% |
+| Fake Zombies / ZZ Top | 72 | +12 | 2 | 0 | 0 | 0 | 72.0s | 11.1s | 3.4% | 72% | 40% | 30% | 18% | 12% | 9% | 9% | 97% / 0% |
+| Doja Cat 20 songs | 274 | +3 | 28 | 0 | 0 | 1 | 74.2s | 10.2s | 4.5% | 73% | 53% | 47% | 15% | 12% | 10% | 5% | 92% / 6% |
+| Superhero roommate | 106 | +1 | 5 | 0 | 0 | 0 | 76.2s | 10.9s | 3.6% | 78% | 63% | 47% | 28% | 14% | 10% | 5% | 92% / 0% |
+| NFL refs follow you home | 280 | +0 | 23 | 0 | 0 | 0 | 59.7s | 22.6s | **26.4%** | 80% | 64% | 57% | 46% | 37% | 29% | 19% | 90% / 1% |
+| Charlie Chaplin's body | 265 | +0 | 22 | 0 | 0 | 0 | 67.4s | 15.0s | 12.5% | 75% | 48% | 40% | 22% | 16% | 14% | 9% | 93% / 1% |
+| The Rock at the DMV | 189 | +0 | 15 | 0 | 0 | 0 | 55.3s | 18.9s | 19.3% | 74% | 57% | 51% | 39% | 30% | 23% | 11% | 90% / 1% |
+| Bowser returns desk | 167 | +0 | 7 | 0 | 0 | 0 | 48.5s | 12.4s | 12.6% | 72% | 48% | 33% | 24% | 18% | 14% | 11% | 90% / 1% |
+| Emu War | 148 | +0 | 13 | 0 | 0 | 0 | 67.7s | 13.2s | 9.3% | 71% | 53% | 35% | 22% | 18% | 15% | 9% | 90% / 0% |
+| Doom vs Madara | 948 | +9 | 106 | 1 | 0 | 0 | 58.1s | 9.9s | 2.0% | 74% | 50% | 34% | 21% | 12% | 9% | 6% | 90% / 9% |
+| Doom vs Ichigo | 313 | +7 | 23 | 1 | 0 | 0 | 60.6s | 14.4s | 4.0% | 85% | 59% | 48% | 32% | 21% | 16% | 10% | 70% / 24% |
+| Jin-Woo vs Ichigo | 263 | +0 | 18 | 0 | 0 | 0 | 54.6s | 12.8s | 7.8% | 80% | 53% | 38% | 29% | 18% | 13% | 10% | 94% / 1% |
+
+Posts per UTC day (still public, plus the removed Travis Scott post): 12-27 five, 12-28 four, 12-29 three, 12-30 two, 12-31 one so far.
+Read: a quiet day because little was posted and Frank Ocean is finished (+98). The Travis Scott repost had 198 views in about 9 hours: under
+Doja Cat (260) and far under Frank Ocean (3106) at that age, over ZZ Top (60). It holds 31% at 10 s, second to Frank Ocean among the music
+stories (Stevie Nicks 25%, ZZ Top 18%, Doja Cat 15%). Videos that keep gaining after day one get views from search: Stevie Nicks 7% to 12%
+search since yesterday, Joe Burrow 25%, Doom vs Ichigo 24%. ZZ Top's numbers rose as it passed 60 views, so yesterday's 0% was thin data.
