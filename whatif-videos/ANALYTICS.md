@@ -285,3 +285,30 @@ Read: a quiet day because little was posted and Frank Ocean is finished (+98). T
 Doja Cat (260) and far under Frank Ocean (3106) at that age, over ZZ Top (60). It holds 31% at 10 s, second to Frank Ocean among the music
 stories (Stevie Nicks 25%, ZZ Top 18%, Doja Cat 15%). Videos that keep gaining after day one get views from search: Stevie Nicks 7% to 12%
 search since yesterday, Joe Burrow 25%, Doom vs Ichigo 24%. ZZ Top's numbers rose as it passed 60 views, so yesterday's 0% was thin data.
+
+## 2027-01-01 (daily numbers)
+
+Account: follower series still reads 0; per-video counts still add up to 13 new followers · profile views 7 on 12-30, 0 so far for 12-31 ·
+16 public videos, none new, none missing since 12-31. Last post: Travis Scott, 12-31 03:36 UTC, about 33 hours before this run.
+
+| Video | Views | Δ vs 12-31 | Likes | Comments | Shares | New followers | Length | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s | For You / Search |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Travis Scott, Hell of a Night | 266 | **+68** | 22 | 1 | 0 | 0 | 69.4s | 15.2s | 6.5% | 71% | 53% | 45% | 32% | 20% | 15% | 9% | 97% / 2% |
+| Frank Ocean staircase | 16968 | +62 | 1444 | 4 | 25 | 11 | 62.1s | **23.2s** | 15.2% | 77% | 59% | 51% | 40% | 32% | 28% | 18% | 97% / 2% |
+| Stevie Nicks | 327 | +24 | 34 | 0 | 1 | 1 | 76.7s | 17.9s | 9.5% | 77% | 51% | 40% | 25% | 20% | 18% | 13% | 81% / 16% |
+| Joe Burrow fossils | 383 | +10 | 20 | 0 | 0 | 0 | 76.0s | 15.6s | 8.4% | 76% | 46% | 38% | 26% | 20% | 16% | 8% | 71% / 27% |
+| Doja Cat 20 songs | 276 | +2 | 28 | 0 | 0 | 1 | 74.2s | 10.2s | 4.5% | 74% | 53% | 47% | 15% | 12% | 10% | 5% | 92% / 7% |
+| Ohtani sleeps ten hours | 111 | +1 | 3 | 0 | 0 | 0 | 75.1s | 9.4s | 4.8% | 68% | 44% | 31% | 20% | 12% | 8% | 5% | 92% / 5% |
+| Fake Zombies / ZZ Top | 73 | +1 | 2 | 0 | 0 | 0 | 72.0s | 10.9s | 3.3% | 71% | 40% | 29% | 17% | 12% | 9% | 9% | 95% / 0% |
+| Superhero roommate | 106 | +0 | 5 | 0 | 0 | 0 | 76.2s | 10.9s | 3.6% | 78% | 63% | 47% | 28% | 14% | 10% | 5% | 92% / 0% |
+| NFL refs follow you home | 283 | +3 | 23 | 0 | 0 | 0 | 59.7s | 22.4s | **26.2%** | 80% | 64% | 57% | 46% | 37% | 29% | 19% | 89% / 2% |
+| Charlie Chaplin's body | 265 | +0 | 22 | 0 | 0 | 0 | 67.4s | 15.0s | 12.5% | 75% | 48% | 40% | 22% | 16% | 14% | 9% | 93% / 1% |
+| The Rock at the DMV | 189 | +0 | 15 | 0 | 0 | 0 | 55.3s | 18.9s | 19.3% | 74% | 57% | 51% | 39% | 30% | 23% | 11% | 90% / 1% |
+| Bowser returns desk | 167 | +0 | 7 | 0 | 0 | 0 | 48.5s | 12.4s | 12.6% | 72% | 48% | 33% | 24% | 18% | 14% | 11% | 90% / 1% |
+| Emu War | 148 | +0 | 13 | 0 | 0 | 0 | 67.7s | 13.2s | 9.3% | 71% | 53% | 35% | 22% | 18% | 15% | 9% | 90% / 0% |
+| Doom vs Madara | 952 | +4 | 106 | 1 | 0 | 0 | 58.1s | 9.8s | 1.9% | 74% | 50% | 34% | 21% | 12% | 9% | 6% | 89% / 9% |
+| Doom vs Ichigo | 317 | +4 | 23 | 1 | 0 | 0 | 60.6s | 14.4s | 4.0% | 85% | 59% | 48% | 32% | 21% | 16% | 10% | 70% / 24% |
+| Jin-Woo vs Ichigo | 263 | +0 | 18 | 0 | 0 | 0 | 54.6s | 12.8s | 7.8% | 80% | 53% | 38% | 29% | 18% | 13% | 10% | 94% / 1% |
+
+Read: nothing new was posted, so the account gained only 179 views. Stevie Nicks' search share keeps rising (7%, 12%, 16% over three days)
+and Joe Burrow is at 27%. Travis Scott's caption names the song and "the story behind", but search is only 2% after 33 hours.
