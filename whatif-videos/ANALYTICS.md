@@ -312,3 +312,37 @@ Account: follower series still reads 0; per-video counts still add up to 13 new 
 
 Read: nothing new was posted, so the account gained only 179 views. Stevie Nicks' search share keeps rising (7%, 12%, 16% over three days)
 and Joe Burrow is at 27%. Travis Scott's caption names the song and "the story behind", but search is only 2% after 33 hours.
+
+## 2027-01-02 (daily numbers)
+
+Account: follower series still reads 0; per-video counts still add up to 13 new followers · profile views 3 on 12-31, 0 so far for 01-01 ·
+18 public videos, two new (MY EYES, 01-01 23:35 UTC; HUMBLE., 01-02 03:35 UTC), none missing since 01-01.
+
+| Video | Views | Δ vs 01-01 | Likes | Comments | Shares | New followers | Length | Avg watch | Full watch | Ret 1s | Ret 3s | Ret 5s | Ret 10s | Ret 20s | Ret 30s | Ret 45s | For You / Search |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Kendrick, HUMBLE. (new, 9 h) | 172 | new | 12 | 0 | 0 | 0 | 77.4s | 16.1s | 6.4% | 73% | 58% | 48% | 30% | 20% | 17% | 11% | 97% / 2% |
+| Travis Scott, MY EYES (new, 13 h) | 260 | new | 27 | 0 | 0 | 0 | 78.5s | 8.2s | 2.1% | 68% | 47% | 36% | 17% | 8% | 6% | 3% | 98% / 1% |
+| Stevie Nicks | 443 | **+116** | 58 | 0 | 1 | 1 | 76.7s | 16.2s | 7.8% | 75% | 49% | 37% | 22% | 18% | 15% | 12% | 84% / 14% |
+| Frank Ocean staircase | 17039 | +71 | 1449 | 4 | 25 | 11 | 62.1s | **23.2s** | 15.2% | 77% | 59% | 51% | 40% | 32% | 27% | 17% | 96% / 2% |
+| Travis Scott, Hell of a Night | 292 | +26 | 24 | 1 | 0 | 0 | 69.4s | 15.0s | 6.3% | 71% | 53% | 44% | 32% | 20% | 15% | 9% | 92% / 6% |
+| Joe Burrow fossils | 387 | +4 | 20 | 0 | 0 | 0 | 76.0s | 15.6s | 8.3% | 76% | 46% | 38% | 26% | 20% | 16% | 7% | 71% / 27% |
+| Doja Cat 20 songs | 277 | +1 | 28 | 0 | 0 | 1 | 74.2s | 10.2s | 4.5% | 73% | 53% | 47% | 15% | 12% | 10% | 5% | 92% / 7% |
+| Ohtani sleeps ten hours | 112 | +1 | 3 | 0 | 0 | 0 | 75.1s | 9.4s | 4.8% | 69% | 44% | 31% | 19% | 12% | 7% | 5% | 91% / 5% |
+| Fake Zombies / ZZ Top | 75 | +2 | 2 | 0 | 0 | 0 | 72.0s | 10.6s | 3.2% | 70% | 40% | 28% | 17% | 12% | 8% | 8% | 92% / 0% |
+| Superhero roommate | 106 | +0 | 5 | 0 | 0 | 0 | 76.2s | 10.9s | 3.6% | 78% | 63% | 47% | 28% | 14% | 10% | 5% | 92% / 0% |
+| NFL refs follow you home | 284 | +1 | 23 | 0 | 0 | 0 | 59.7s | 22.4s | **26.1%** | 80% | 64% | 57% | 46% | 37% | 29% | 19% | 88% / 2% |
+| Charlie Chaplin's body | 266 | +1 | 22 | 0 | 0 | 0 | 67.4s | 14.9s | 12.5% | 75% | 48% | 40% | 22% | 16% | 14% | 9% | 93% / 2% |
+| The Rock at the DMV | 191 | +2 | 15 | 0 | 0 | 0 | 55.3s | 18.8s | 19.1% | 74% | 58% | 51% | 39% | 29% | 23% | 11% | 89% / 1% |
+| Bowser returns desk | 168 | +1 | 7 | 0 | 0 | 0 | 48.5s | 12.3s | 12.5% | 72% | 48% | 33% | 24% | 18% | 14% | 10% | 90% / 1% |
+| Emu War | 148 | +0 | 13 | 0 | 0 | 0 | 67.7s | 13.2s | 9.3% | 71% | 53% | 35% | 22% | 18% | 15% | 9% | 90% / 0% |
+| Doom vs Madara | 958 | +6 | 106 | 1 | 0 | 0 | 58.1s | 9.8s | 1.9% | 74% | 50% | 34% | 21% | 12% | 9% | 6% | 89% / 10% |
+| Doom vs Ichigo | 320 | +3 | 23 | 1 | 0 | 0 | 60.6s | 12.8s | 3.9% | 85% | 59% | 48% | 32% | 21% | 16% | 10% | 68% / 26% |
+| Jin-Woo vs Ichigo | 263 | +0 | 18 | 0 | 0 | 0 | 54.6s | 12.8s | 7.8% | 80% | 53% | 38% | 29% | 18% | 13% | 10% | 94% / 1% |
+
+Read: posting resumed; 667 views added (432 on the two new posts, 235 on older ones). Stevie Nicks got a second For You push four days
+after posting: about 106 of its 116 new views came from For You and about 10 from search, so its search share slipped from 16% to 14%.
+HUMBLE. holds 30% at 10 s against 17% for MY EYES, but both have few views.
+
+Corrections: (1) the 33-hour gap was not shown to be caused by the permission prompt. The auto-post task that stalls on it is the backup
+poster, and when its prompt was approved on 01-01 (18:41 UTC) it reported an empty queue. (2) The earlier Travis Scott posts that vanished
+on 12-31 were set to private on purpose, as part of a planned swap.
